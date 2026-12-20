@@ -15,7 +15,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requireAuth = true 
 }) => {
   const location = useLocation();
-  const { isAuthenticated, user, isLoading, token } = useSelector((state: RootState) => state.auth);
+  const { isAuthenticated, user, isLoading } = useSelector((state: RootState) => state.auth);
   
   // Check if we have a token in localStorage (persisted session)
   const hasStoredToken = localStorage.getItem('token');

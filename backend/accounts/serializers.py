@@ -35,6 +35,11 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         if User.objects.filter(username=value).exists():
             raise serializers.ValidationError("A user with this username already exists.")
         return value
+
+    def validate_role(self, value):
+        if value not in ('citizen', 'official'):
+            raise serializers.ValidationError("Invalid role for self-registration.")
+        return value
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')

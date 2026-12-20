@@ -22,7 +22,7 @@ class UserAdmin(BaseUserAdmin):
             'fields': ('first_name', 'last_name', 'avatar', 'phone_number', 'address', 'bio')
         }),
         ('Role & Verification', {
-            'fields': ('role', 'is_verified', 'verification_document', 'department', 'position')
+            'fields': ('role', 'is_verified', 'verification_document', 'department_name', 'position')
         }),
         ('Permissions', {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),

@@ -1,7 +1,7 @@
 /**
  * Chatbot API Service
  */
-import api from './api';
+import api from './realApi';
 
 export interface ChatSession {
   session_id: string;

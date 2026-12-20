@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-globals */
-const CACHE_NAME = 'civic-platform-v2-localhost';
+const CACHE_NAME = 'civic-platform-v2';
 const RUNTIME_CACHE = 'civic-platform-runtime-v2';
 
 // Assets to cache on install

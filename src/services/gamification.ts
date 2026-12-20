@@ -1,7 +1,7 @@
 /**
  * Gamification API Service
  */
-import api from './api';
+import api from './realApi';
 
 export interface CivicLevel {
   id: number;

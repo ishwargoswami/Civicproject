@@ -2,6 +2,13 @@
 Assign existing official users to departments
 """
 import os
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 import django
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'civic_platform.settings')

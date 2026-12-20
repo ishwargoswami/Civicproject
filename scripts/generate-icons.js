@@ -8,16 +8,22 @@
  * 2. Place your source icon (512x512 or larger) as 'source-icon.png' in the project root
  * 
  * USAGE:
- * node generate-icons.js
+ * node scripts/generate-icons.js
  */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
 
 // Check if sharp is available
 let sharp;
 try {
-  sharp = require('sharp');
+  const sharpModule = await import('sharp');
+  sharp = sharpModule.default;
 } catch (error) {
   console.error('❌ Sharp is not installed. Please run: npm install --save-dev sharp');
   process.exit(1);
@@ -28,8 +34,8 @@ const ICON_SIZES = [
   16, 32, 72, 96, 128, 144, 152, 192, 384, 512
 ];
 
-const SOURCE_ICON = 'source-icon.png';
-const OUTPUT_DIR = 'public/icons';
+const SOURCE_ICON = path.join(ROOT_DIR, 'source-icon.png');
+const OUTPUT_DIR = path.join(ROOT_DIR, 'public', 'icons');
 
 async function generateIcons() {
   console.log('🎨 PWA Icon Generator\n');

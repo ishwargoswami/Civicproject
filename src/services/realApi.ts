@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Base API configuration
 // Force localhost for API - backend only runs on computer
-const API_BASE_URL = 'http://localhost:8000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -116,10 +116,11 @@ export const authAPI = {
     return apiClient.post('/auth/otp/verify/', data);
   },
 
-  changePassword: (currentPassword: string, newPassword: string) => {
-    return apiClient.post('/auth/change-password/', {
+  changePassword: (currentPassword: string, newPassword: string, newPasswordConfirm?: string) => {
+    return apiClient.post('/auth/password/change/', {
       current_password: currentPassword,
       new_password: newPassword,
+      new_password_confirm: newPasswordConfirm ?? newPassword,
     });
   },
 };

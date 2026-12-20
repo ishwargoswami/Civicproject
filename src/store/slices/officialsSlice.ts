@@ -270,7 +270,7 @@ const officialsSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
-    resetOfficialsState: (state) => {
+    resetOfficialsState: (_state) => {
       return initialState;
     },
   },

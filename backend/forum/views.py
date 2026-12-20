@@ -1,4 +1,5 @@
 from rest_framework import status, permissions, filters
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
@@ -44,7 +45,7 @@ class ForumPostViewSet(ModelViewSet):
     
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['category', 'post_type', 'author', 'is_pinned', 'is_featured']
+    filterset_fields = ['post_type', 'author', 'is_pinned', 'is_featured']
     search_fields = ['title', 'content', 'tags']
     ordering_fields = ['created_at', 'updated_at', 'views', 'upvotes', 'score']
     ordering = ['-is_pinned', '-created_at']
@@ -57,10 +58,13 @@ class ForumPostViewSet(ModelViewSet):
     def get_queryset(self):
         queryset = super().get_queryset()
         
-        # Filter by category if specified
+        # Filter by category if specified (accepts either slug or numeric ID)
         category = self.request.query_params.get('category')
         if category and category != 'all':
-            queryset = queryset.filter(category__slug=category)
+            if category.isdigit():
+                queryset = queryset.filter(category_id=int(category))
+            else:
+                queryset = queryset.filter(category__slug=category)
         
         # Filter by post type if specified
         post_type = self.request.query_params.get('post_type')
@@ -76,6 +80,17 @@ class ForumPostViewSet(ModelViewSet):
         
         return queryset
     
+    def perform_update(self, serializer):
+        post = self.get_object()
+        if post.author != self.request.user and not (self.request.user.is_staff or self.request.user.role == 'admin'):
+            raise PermissionDenied('You can only edit your own posts.')
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        if instance.author != self.request.user and not (self.request.user.is_staff or self.request.user.role == 'admin'):
+            raise PermissionDenied('You can only delete your own posts.')
+        instance.delete()
+
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
         # Increment views
@@ -197,8 +212,12 @@ class ForumPostViewSet(ModelViewSet):
         if len(option_ids) > 1 and not poll.allow_multiple:
             return Response({'error': 'Multiple selection not allowed'}, status=status.HTTP_400_BAD_REQUEST)
         
-        # Remove existing votes
-        PollVote.objects.filter(poll=poll, user=request.user).delete()
+        # Remove existing votes and decrement option vote counts
+        existing_votes = PollVote.objects.filter(poll=poll, user=request.user)
+        old_option_ids = list(existing_votes.values_list('option_id', flat=True))
+        if old_option_ids:
+            PollOption.objects.filter(id__in=old_option_ids, votes__gt=0).update(votes=F('votes') - 1)
+            existing_votes.delete()
         
         # Add new votes
         for option in options:
