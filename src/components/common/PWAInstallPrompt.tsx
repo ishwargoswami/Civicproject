@@ -1,30 +1,50 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, X, Smartphone } from 'lucide-react';
+import { Download, X, Smartphone, Share } from 'lucide-react';
 import { pwaInstaller } from '../../utils/pwaInstall';
+
+const DISMISS_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
+const SHOW_DELAY_MS = 5000; // 5 seconds
+
+function isDismissedRecently(): boolean {
+  const dismissedAt = localStorage.getItem('pwa-prompt-dismissed');
+  if (!dismissedAt) return false;
+  const elapsed = Date.now() - Number(dismissedAt);
+  return !Number.isNaN(elapsed) && elapsed < DISMISS_COOLDOWN_MS;
+}
 
 const PWAInstallPrompt: React.FC = () => {
   const [showPrompt, setShowPrompt] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
+  const [canNativeInstall, setCanNativeInstall] = useState(false);
+  const [showManualHint, setShowManualHint] = useState(false);
 
   useEffect(() => {
-    // Check if install is available
-    const checkInstall = () => {
-      if (pwaInstaller.canInstall() && !localStorage.getItem('pwa-prompt-dismissed')) {
-        // Show prompt after 30 seconds on the site
-        setTimeout(() => {
-          setShowPrompt(true);
-        }, 30000);
-      }
+    if (
+      pwaInstaller.isAppInstalled() ||
+      localStorage.getItem('pwa-installed') === 'true' ||
+      isDismissedRecently()
+    ) {
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const schedulePrompt = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setCanNativeInstall(pwaInstaller.canInstall());
+        setShowPrompt(true);
+      }, SHOW_DELAY_MS);
     };
 
-    // Listen for install available event
     const handleInstallAvailable = () => {
-      checkInstall();
+      setCanNativeInstall(true);
+      schedulePrompt();
     };
 
-    // Listen for app installed event
     const handleInstalled = () => {
+      if (timer) clearTimeout(timer);
       setShowPrompt(false);
       localStorage.setItem('pwa-installed', 'true');
     };
@@ -32,24 +52,32 @@ const PWAInstallPrompt: React.FC = () => {
     window.addEventListener('pwa-install-available', handleInstallAvailable);
     window.addEventListener('pwa-installed', handleInstalled);
 
-    checkInstall();
+    // Show on ALL devices/browsers (native prompt when available, instructions fallback on iOS/mobile/etc.)
+    schedulePrompt();
 
     return () => {
+      if (timer) clearTimeout(timer);
       window.removeEventListener('pwa-install-available', handleInstallAvailable);
       window.removeEventListener('pwa-installed', handleInstalled);
     };
   }, []);
 
   const handleInstall = async () => {
-    setIsInstalling(true);
-    const accepted = await pwaInstaller.showInstallPrompt();
-    
-    if (accepted) {
-      setShowPrompt(false);
-      localStorage.setItem('pwa-installed', 'true');
-    } else {
-      setIsInstalling(false);
+    if (pwaInstaller.canInstall()) {
+      setIsInstalling(true);
+      const accepted = await pwaInstaller.showInstallPrompt();
+
+      if (accepted) {
+        setShowPrompt(false);
+        localStorage.setItem('pwa-installed', 'true');
+      } else {
+        setIsInstalling(false);
+      }
+      return;
     }
+
+    // Fallback for iOS Safari & browsers without beforeinstallprompt
+    setShowManualHint(true);
   };
 
   const handleDismiss = () => {
@@ -61,6 +89,8 @@ const PWAInstallPrompt: React.FC = () => {
     return null;
   }
 
+  const instructions = pwaInstaller.getInstallInstructions();
+
   return (
     <AnimatePresence>
       <motion.div
@@ -69,7 +99,7 @@ const PWAInstallPrompt: React.FC = () => {
         exit={{ opacity: 0, y: 50 }}
         className="fixed bottom-4 right-4 left-4 md:left-auto md:w-96 z-50"
       >
-        <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg shadow-2xl p-6 text-white">
+        <div className="relative bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl shadow-2xl p-5 text-white">
           {/* Close button */}
           <button
             onClick={handleDismiss}
@@ -79,49 +109,57 @@ const PWAInstallPrompt: React.FC = () => {
             <X className="w-4 h-4" />
           </button>
 
-          {/* Icon */}
-          <div className="flex items-start space-x-4">
+          <div className="flex items-start space-x-3">
             <div className="flex-shrink-0">
-              <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center">
+              <div className="w-11 h-11 bg-white/20 rounded-xl flex items-center justify-center">
                 <Smartphone className="w-6 h-6" />
               </div>
             </div>
 
-            <div className="flex-1">
-              <h3 className="font-semibold text-lg mb-2">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-base mb-1">
                 Install Civic Platform
               </h3>
-              <p className="text-sm text-white/90 mb-4">
-                Install our app for quick access, offline support, and a better experience!
+              <p className="text-xs sm:text-sm text-white/90 mb-3">
+                Install our app for quick access, offline support, and a native experience on any device.
               </p>
 
-              {/* Benefits */}
-              <ul className="text-xs text-white/80 mb-4 space-y-1">
-                <li>✓ Works offline</li>
-                <li>✓ Faster loading</li>
-                <li>✓ Push notifications</li>
-                <li>✓ Home screen access</li>
-              </ul>
+              {/* Show platform-specific instructions when native prompt isn't supported */}
+              {(!canNativeInstall || showManualHint) && (
+                <div className="bg-white/15 rounded-lg p-2.5 mb-3 text-xs text-white flex items-start space-x-2">
+                  <Share className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                  <span>{instructions}</span>
+                </div>
+              )}
 
               {/* Actions */}
               <div className="flex space-x-2">
-                <button
-                  onClick={handleInstall}
-                  disabled={isInstalling}
-                  className="flex-1 bg-white text-blue-600 px-4 py-2 rounded-lg font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 flex items-center justify-center"
-                >
-                  {isInstalling ? (
-                    <span>Installing...</span>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4 mr-2" />
-                      Install App
-                    </>
-                  )}
-                </button>
+                {canNativeInstall ? (
+                  <button
+                    onClick={handleInstall}
+                    disabled={isInstalling}
+                    className="flex-1 bg-white text-blue-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors disabled:opacity-50 flex items-center justify-center"
+                  >
+                    {isInstalling ? (
+                      <span>Installing...</span>
+                    ) : (
+                      <>
+                        <Download className="w-4 h-4 mr-1.5" />
+                        Install App
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleDismiss}
+                    className="flex-1 bg-white text-blue-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-100 transition-colors"
+                  >
+                    Got It
+                  </button>
+                )}
                 <button
                   onClick={handleDismiss}
-                  className="px-4 py-2 rounded-lg font-medium hover:bg-white/10 transition-colors"
+                  className="px-3 py-2 rounded-lg text-sm font-medium hover:bg-white/10 transition-colors"
                 >
                   Not Now
                 </button>
@@ -135,4 +173,3 @@ const PWAInstallPrompt: React.FC = () => {
 };
 
 export default PWAInstallPrompt;
-

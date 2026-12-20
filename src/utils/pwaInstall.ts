@@ -26,8 +26,11 @@ class PWAInstaller {
       window.dispatchEvent(new CustomEvent('pwa-install-available'));
     });
 
-    // Check if already installed
-    if (window.matchMedia('(display-mode: standalone)').matches) {
+    // Check if already installed (including iOS Safari standalone mode)
+    if (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+    ) {
       this.isInstalled = true;
       console.log('[PWA] App is running in standalone mode');
     }

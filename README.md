@@ -1,190 +1,75 @@
-# Social Good & Civic Tech Platform
+# Civic Platform
 
-A comprehensive web application that connects citizens, government officials, and community leaders to create meaningful social impact through technology.
+A full-stack civic tech platform connecting citizens, government officials, and administrators to report community issues, collaborate in forums, manage events, track public transparency data, and earn civic rewards.
+
+## Live Links
+
+- **Frontend (Vercel)**: https://civic-platform-pink.vercel.app
+- **Backend API (Render)**: https://civic-platform-api-fgiy.onrender.com/api
+- **Health Check**: https://civic-platform-api-fgiy.onrender.com/
 
 ## Features
 
-### 🏛️ Civic Engagement
-- **Issue Reporting**: Citizens can report community problems with photos, location, and detailed descriptions
-- **Issue Tracking**: Real-time status updates with timelines and progress tracking
-- **Community Forum**: Discussions, polls, and petitions for community engagement
-- **Interactive Maps**: Visualize reported issues and events with filtering capabilities
-
-### 📅 Event Management
-- **Event Calendar**: Discover community events and volunteer opportunities
-- **RSVP System**: Easy event registration and attendance tracking
-- **Volunteer Management**: Coordinate volunteers and track contributions
-
-### 📊 Transparency Dashboard
-- **Public Spending**: Track how public funds are allocated and spent
-- **Project Progress**: Monitor government initiatives and infrastructure projects
-- **Performance Metrics**: View key performance indicators and service quality
-- **Public Records**: Access meeting minutes, reports, and official documents
-
-### 🔔 Communication
-- **Real-time Notifications**: Stay updated on issues, events, and community activities
-- **Multi-channel Alerts**: In-app notifications with optional email/SMS
-- **Customizable Preferences**: Control what notifications you receive
+- **Issues**: Report with photos & location, vote, comment, and track status timelines.
+- **Forum**: Discussions, polls, and petitions.
+- **Events**: Browse, create, RSVP, and volunteer.
+- **Maps**: Interactive Leaflet map with layers, clustering, and filters.
+- **Transparency**: Public spending, projects, milestones, and performance charts.
+- **Auth & Rewards**: Role-based JWT auth with email OTP verification, civic points/achievements, leaderboard, and AI assistant widget.
+- **PWA**: Installable web app with service worker and offline banner.
 
 ## Tech Stack
 
-### Frontend
-- **React 18** with TypeScript
-- **Redux Toolkit** for state management
-- **React Router** for navigation
-- **Framer Motion** for animations
-- **Tailwind CSS** for styling
-- **Aceternity UI** components
-- **Leaflet** for interactive maps
-- **Recharts** for data visualization
+- **Frontend**: React 18, TypeScript, Vite, Redux Toolkit, React Router 7, Tailwind CSS, Leaflet, Recharts
+- **Backend**: Django 5, DRF, SimpleJWT, PostgreSQL (prod) / SQLite (dev), Gunicorn, Brevo/Resend HTTP API for OTP emails
 
-### Backend (Planned)
-- **Django** with Django Rest Framework
-- **PostgreSQL** database
-- **JWT** authentication
-- **Celery** for background tasks
-- **Redis** for caching and task queue
-- **AI integration** for issue categorization
-
-## Getting Started
+## Local Setup
 
 ### Prerequisites
-- Node.js 18+ 
-- npm or yarn
+- Node.js 20+
+- Python 3.12+
 
-### Installation
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd bolt-project-social
-```
-
-2. Install dependencies:
+### Frontend
 ```bash
 npm install
-```
-
-3. Create environment file:
-```bash
 cp .env.example .env
-```
-
-4. Start the development server:
-```bash
 npm run dev
 ```
+Runs at `http://localhost:5173`.
 
-5. Open your browser and navigate to `http://localhost:5173`
-
-## Project Structure
-
+### Backend
+```bash
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1   # Windows PowerShell (use `source venv/bin/activate` on macOS/Linux)
+pip install -r requirements.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py runserver
 ```
-src/
-├── components/           # Reusable UI components
-│   ├── auth/            # Authentication forms
-│   ├── common/          # Shared components
-│   ├── layout/          # Layout components
-│   └── ui/              # Aceternity UI components
-├── pages/               # Page components
-├── router/              # Routing configuration
-├── services/            # API services
-├── store/               # Redux store and slices
-├── types/               # TypeScript type definitions
-└── utils/               # Utility functions
+Runs at `http://localhost:8000/api/`.
+
+## Key Environment Variables
+
+- **Frontend (`.env` / Vercel)**: `VITE_API_BASE_URL`
+- **Backend (`backend/.env` / Render)**:
+  - `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`
+  - `CORS_ALLOWED_ORIGINS` (your exact Vercel URL, no trailing slash)
+  - `BREVO_API_KEY` (or `RESEND_API_KEY`) + `DEFAULT_FROM_EMAIL` for OTP emails on Render Free tier (SMTP ports are blocked)
+
+## Deployment
+
+- **Backend**: Deploy `render.yaml` as a Render Blueprint (PostgreSQL + Gunicorn).
+- **Frontend**: Deploy root via Vercel (`vercel.json` handles SPA routing and headers) with `VITE_API_BASE_URL` pointing to your Render `/api` URL.
+
+## Useful Commands
+
+```bash
+npm run build       # Production build
+npm run typecheck   # TypeScript check
+npm run lint        # ESLint
 ```
-
-## User Roles
-
-### Citizens
-- Report issues in their community
-- Participate in forums and discussions
-- RSVP to events and volunteer
-- View transparency data
-
-### Government Officials
-- Manage and respond to reported issues
-- Update project status and timelines
-- Create official announcements
-- Access analytics and reports
-
-### Administrators
-- Manage users and permissions
-- Moderate content and discussions
-- Configure system settings
-- Access comprehensive analytics
-
-## Development Features
-
-### Authentication System
-- Role-based access control
-- JWT token authentication
-- Protected routes
-- User profile management
-
-### Issue Management
-- Photo upload with preview
-- Location services integration
-- Category and priority assignment
-- Status workflow management
-- Voting and commenting system
-
-### State Management
-- Redux Toolkit for global state
-- Async thunks for API calls
-- Optimistic updates
-- Error handling
-
-### UI/UX
-- Responsive design
-- Dark theme
-- Smooth animations
-- Accessibility features
-- Mobile-first approach
-
-## API Integration
-
-The frontend is designed to work with a Django REST API backend. Key endpoints include:
-
-- `/auth/` - Authentication and user management
-- `/issues/` - Issue reporting and tracking
-- `/forum/` - Community discussions and polls
-- `/events/` - Event management and RSVPs
-- `/transparency/` - Public data and analytics
-- `/notifications/` - User notifications
-- `/maps/` - Geographic data and markers
-
-## Future Enhancements
-
-- [ ] Real-time chat and messaging
-- [ ] Mobile app (React Native)
-- [ ] AI-powered issue categorization
-- [ ] Advanced analytics dashboard
-- [ ] Multi-language support
-- [ ] Push notifications
-- [ ] Social media integration
-- [ ] Document management system
-- [ ] Workflow automation
-- [ ] API rate limiting and caching
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-For support, email support@civicplatform.org or create an issue in the repository.
-
-## Acknowledgments
-
-- Built with modern web technologies
-- Inspired by civic tech initiatives worldwide
-- Designed for community impact and engagement
+MIT
