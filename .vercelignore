@@ -1,0 +1,7 @@
+backend
+docs
+scripts
+render.yaml
+.env
+.env.*
+!.env.example
