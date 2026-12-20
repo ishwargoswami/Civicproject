@@ -198,6 +198,15 @@ class UserProfileView(RetrieveUpdateAPIView):
             description='User updated their profile'
         )
 
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+        response_serializer = UserProfileSerializer(instance)
+        return Response(response_serializer.data)
+
 
 class ExtendedUserProfileView(RetrieveUpdateAPIView):
     """Get and update extended user profile"""
@@ -292,7 +301,7 @@ def verify_user(request, user_id):
 
 class SendOTPView(APIView):
     """Send OTP for verification"""
-    permission_classes = []  # Allow unauthenticated access for registration OTP
+    permission_classes = [permissions.AllowAny]  # Allow unauthenticated access for registration OTP
     
     def post(self, request):
         serializer = OTPVerificationSerializer(data=request.data)
@@ -308,7 +317,7 @@ class SendOTPView(APIView):
 
 class VerifyOTPView(APIView):
     """Verify OTP code"""
-    permission_classes = []  # Allow unauthenticated access for registration OTP verification
+    permission_classes = [permissions.AllowAny]  # Allow unauthenticated access for registration OTP verification
     
     def post(self, request):
         serializer = OTPVerifySerializer(data=request.data)

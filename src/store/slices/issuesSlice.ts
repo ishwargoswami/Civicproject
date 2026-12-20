@@ -166,7 +166,7 @@ export const createIssue = createAsyncThunk(
 
 export const updateIssueStatus = createAsyncThunk(
   'issues/updateIssueStatus',
-  async ({ issueId, status, comment }: {
+  async ({ issueId, status }: {
     issueId: string;
     status: string;
     comment?: string;
@@ -229,11 +229,11 @@ const issuesSlice = createSlice({
       })
       .addCase(fetchIssues.fulfilled, (state, action) => {
         state.isLoading = false;
-        // Handle Django REST framework pagination format
+        // Handle Django REST framework pagination format (PAGE_SIZE = 20)
         state.issues = action.payload.results || action.payload.issues || [];
         state.pagination = {
-          currentPage: 1, // Will need to calculate from next/previous URLs
-          totalPages: Math.ceil((action.payload.count || 0) / 10), // Assuming 10 items per page
+          currentPage: 1,
+          totalPages: Math.max(1, Math.ceil((action.payload.count || 0) / 20)),
           totalItems: action.payload.count || 0,
         };
       })
@@ -278,17 +278,24 @@ const issuesSlice = createSlice({
       // Update issue status
       .addCase(updateIssueStatus.fulfilled, (state, action) => {
         const updatedIssue = action.payload;
-        const index = state.issues.findIndex(issue => issue.id === updatedIssue.id);
+        const issueId = updatedIssue?.id || action.meta.arg.issueId;
+        const newStatus = updatedIssue?.status || action.meta.arg.status;
+        const index = state.issues.findIndex(issue => issue.id === issueId);
         if (index !== -1) {
-          state.issues[index] = updatedIssue;
+          state.issues[index] = updatedIssue?.id
+            ? updatedIssue
+            : { ...state.issues[index], status: newStatus as Issue['status'] };
         }
-        if (state.currentIssue?.id === updatedIssue.id) {
-          state.currentIssue = updatedIssue;
+        if (state.currentIssue?.id === issueId) {
+          state.currentIssue = updatedIssue?.id
+            ? updatedIssue
+            : { ...state.currentIssue, status: newStatus as Issue['status'] };
         }
       })
       // Vote on issue
       .addCase(voteOnIssue.fulfilled, (state, action) => {
-        const { issueId, votes } = action.payload;
+        const issueId = action.payload?.issueId || action.meta.arg;
+        const { votes } = action.payload;
         const index = state.issues.findIndex(issue => issue.id === issueId);
         if (index !== -1) {
           state.issues[index].votes = votes;
@@ -302,7 +309,7 @@ const issuesSlice = createSlice({
         state.comments.push(action.payload);
         // Update comment count in current issue
         if (state.currentIssue) {
-          state.currentIssue.comments_count = (state.currentIssue.comments_count || 0) + 1;
+          state.currentIssue.comments = (state.currentIssue.comments || 0) + 1;
         }
       });
   },

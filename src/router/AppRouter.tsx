@@ -125,7 +125,8 @@ const AppRouter: React.FC = () => {
     
     if (storedToken && !isAuthenticated && !user) {
       dispatch(getCurrentUser())
-        .catch((error) => {
+        .unwrap()
+        .catch(() => {
           // If token is invalid, clear it
           localStorage.removeItem('token');
           localStorage.removeItem('refreshToken');
@@ -154,8 +155,12 @@ const AppRouter: React.FC = () => {
         <Route path="/register" element={
           isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterForm />
         } />
-        <Route path="/debug" element={<DebugAuth />} />
-        <Route path="/test-otp" element={<TestOTP />} />
+        {import.meta.env.DEV && (
+          <>
+            <Route path="/debug" element={<DebugAuth />} />
+            <Route path="/test-otp" element={<TestOTP />} />
+          </>
+        )}
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
         
         {/* Protected dashboard routes */}

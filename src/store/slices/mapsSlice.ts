@@ -34,7 +34,7 @@ const initialState: MapsState = {
 // Async thunks
 export const fetchMapData = createAsyncThunk(
   'maps/fetchMapData',
-  async (filters?: MapFilters, { rejectWithValue }) => {
+  async (filters: MapFilters | undefined, { rejectWithValue }) => {
     try {
       console.log('fetchMapData called with filters:', filters);
       const response = await mapsAPI.getMapData(filters);

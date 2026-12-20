@@ -11,7 +11,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const ICON_SIZES = [16, 32, 72, 96, 128, 144, 152, 192, 384, 512];
-const OUTPUT_DIR = path.join('public', 'icons');
+const OUTPUT_DIR = path.resolve(__dirname, '..', 'public', 'icons');
 
 // Create a simple SVG icon
 function createSVGIcon(size) {

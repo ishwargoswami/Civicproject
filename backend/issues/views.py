@@ -1,4 +1,6 @@
 from rest_framework import status, permissions, filters
+from rest_framework.exceptions import PermissionDenied
+import math
 from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
@@ -63,7 +65,8 @@ class IssueViewSet(ModelViewSet):
                 radius = float(radius)
                 # This is a simplified distance filter - in production, use PostGIS
                 lat_range = radius / 111.0  # Rough km to degree conversion
-                lng_range = radius / (111.0 * abs(lat))
+                cos_lat = max(abs(math.cos(math.radians(lat))), 0.01)
+                lng_range = radius / (111.0 * cos_lat)
                 
                 queryset = queryset.filter(
                     latitude__range=[lat - lat_range, lat + lat_range],
@@ -76,6 +79,19 @@ class IssueViewSet(ModelViewSet):
     
     def perform_create(self, serializer):
         serializer.save()
+
+    def perform_update(self, serializer):
+        issue = self.get_object()
+        user = self.request.user
+        if not (user == issue.reported_by or user == issue.assigned_to or user.role in ['official', 'admin'] or user.is_staff):
+            raise PermissionDenied('You do not have permission to update this issue.')
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        user = self.request.user
+        if not (user == instance.reported_by or user.role == 'admin' or user.is_staff):
+            raise PermissionDenied('You do not have permission to delete this issue.')
+        instance.delete()
     
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -105,12 +121,14 @@ class IssueViewSet(ModelViewSet):
                 user=user
             )
             
-            return Response({'message': 'Vote added', 'votes': issue.votes + 1})
+            issue.refresh_from_db(fields=['votes'])
+            return Response({'message': 'Vote added', 'votes': issue.votes})
         else:
             # Remove vote
             vote.delete()
             Issue.objects.filter(id=issue.id).update(votes=F('votes') - 1)
-            return Response({'message': 'Vote removed', 'votes': max(0, issue.votes - 1)})
+            issue.refresh_from_db(fields=['votes'])
+            return Response({'message': 'Vote removed', 'votes': max(0, issue.votes)})
     
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def subscribe(self, request, pk=None):

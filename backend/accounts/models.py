@@ -3,7 +3,7 @@ from django.db import models
 from django.core.validators import RegexValidator
 from PIL import Image
 import os
-import random
+import secrets
 import string
 from datetime import timedelta
 from django.utils import timezone
@@ -64,9 +64,6 @@ class User(AbstractUser):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     last_active = models.DateTimeField(null=True, blank=True)
-    
-    USERNAME_FIELD = 'email'
-    REQUIRED_FIELDS = ['username', 'first_name', 'last_name']
     
     class Meta:
         db_table = 'users'
@@ -193,6 +190,7 @@ class OTPVerification(models.Model):
         ('registration', 'Registration'),
         ('login', 'Login'),
         ('password_reset', 'Password Reset'),
+        ('phone_verification', 'Phone Verification'),
     ]
     
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='otp_verifications', null=True, blank=True)
@@ -223,8 +221,8 @@ class OTPVerification(models.Model):
     
     @staticmethod
     def generate_otp():
-        """Generate a 6-digit OTP"""
-        return ''.join(random.choices(string.digits, k=6))
+        """Generate a cryptographically secure 6-digit OTP"""
+        return ''.join(secrets.choice(string.digits) for _ in range(6))
     
     def is_expired(self):
         """Check if OTP has expired"""

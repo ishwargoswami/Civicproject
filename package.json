@@ -6,14 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "lint": "eslint .",
     "preview": "vite preview",
-    "generate-icons": "node generate-icons.js"
+    "generate-icons": "node scripts/generate-icons.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.2.1",
     "@tabler/icons-react": "^3.34.1",
-    "@types/react-router-dom": "^5.3.3",
     "axios": "^1.6.7",
     "clsx": "^2.1.1",
     "date-fns": "^3.3.1",

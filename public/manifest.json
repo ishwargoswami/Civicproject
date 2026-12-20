@@ -58,41 +58,27 @@
     }
   ],
   "categories": ["social", "government", "community"],
-  "screenshots": [
-    {
-      "src": "/screenshots/desktop-1.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide"
-    },
-    {
-      "src": "/screenshots/mobile-1.png",
-      "sizes": "750x1334",
-      "type": "image/png",
-      "form_factor": "narrow"
-    }
-  ],
   "shortcuts": [
     {
       "name": "Report Issue",
       "short_name": "Report",
       "description": "Report a community issue",
       "url": "/dashboard/issues/new",
-      "icons": [{ "src": "/icons/shortcut-report.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/icons/icon-96x96.svg", "sizes": "96x96", "type": "image/svg+xml" }]
     },
     {
       "name": "View Events",
       "short_name": "Events",
       "description": "Browse community events",
       "url": "/dashboard/events",
-      "icons": [{ "src": "/icons/shortcut-events.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/icons/icon-96x96.svg", "sizes": "96x96", "type": "image/svg+xml" }]
     },
     {
       "name": "Community Forum",
       "short_name": "Forum",
       "description": "Join community discussions",
       "url": "/dashboard/forum",
-      "icons": [{ "src": "/icons/shortcut-forum.png", "sizes": "96x96" }]
+      "icons": [{ "src": "/icons/icon-96x96.svg", "sizes": "96x96", "type": "image/svg+xml" }]
     }
   ],
   "share_target": {

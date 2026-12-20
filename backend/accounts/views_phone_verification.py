@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.utils import timezone
 from datetime import timedelta
-import random
+import secrets
 import string
 
 from .models import User, OTPVerification
@@ -45,8 +45,8 @@ def send_phone_verification(request):
             status=status.HTTP_503_SERVICE_UNAVAILABLE
         )
     
-    # Generate 6-digit OTP
-    otp_code = ''.join(random.choices(string.digits, k=6))
+    # Generate cryptographically secure 6-digit OTP
+    otp_code = ''.join(secrets.choice(string.digits) for _ in range(6))
     
     # Save OTP to database
     try:
@@ -184,7 +184,7 @@ def remove_phone_number(request):
     """
     try:
         user = request.user
-        user.phone_number = ''
+        user.phone_number = None
         
         # Clean up metadata
         if user.metadata and 'pending_phone_number' in user.metadata:

@@ -2,6 +2,14 @@
 Script to create test data for the Officials Module
 """
 import os
+import secrets
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 import django
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'civic_platform.settings')
@@ -102,8 +110,9 @@ admin, created = User.objects.get_or_create(
         'is_superuser': True
     }
 )
+admin_password = os.environ.get('DJANGO_SUPERUSER_PASSWORD') or secrets.token_urlsafe(12)
 if created:
-    admin.set_password('admin123')
+    admin.set_password(admin_password)
     admin.save()
 print(f"  {'Created' if created else 'Exists'}: {admin.email} (Admin)")
 
@@ -448,7 +457,7 @@ print("  Password: official123")
 print()
 print("ADMIN:")
 print("  Email: admin@city.gov")
-print("  Password: admin123")
+print("  Password:", admin_password if created else "(unchanged)")
 print("-" * 60)
 print("\nYou can now:")
 print("  1. Refresh pgAdmin to see the data")
