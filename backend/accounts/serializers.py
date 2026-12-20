@@ -297,6 +297,37 @@ class OTPVerificationSerializer(serializers.ModelSerializer):
         
         # Send OTP email asynchronously so SMTP timeouts never cause 502 Bad Gateway
         def _deliver():
+            brevo_api_key = getattr(settings, 'BREVO_API_KEY', '')
+            if brevo_api_key:
+                try:
+                    import requests
+                    resp = requests.post(
+                        'https://api.brevo.com/v3/smtp/email',
+                        headers={
+                            'api-key': brevo_api_key,
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                        },
+                        json={
+                            'sender': {
+                                'name': 'Civic Platform',
+                                'email': getattr(settings, 'DEFAULT_FROM_EMAIL', ''),
+                            },
+                            'to': [{'email': otp.email}],
+                            'subject': subject,
+                            'textContent': text_message,
+                            'htmlContent': html_message,
+                        },
+                        timeout=10,
+                    )
+                    if resp.status_code in (200, 201, 202):
+                        print(f"✅ OTP email sent via Brevo to {otp.email}")
+                    else:
+                        print(f"❌ Brevo API error ({resp.status_code}): {resp.text}")
+                except Exception as e:
+                    print(f"❌ Failed to send OTP via Brevo to {otp.email}: {e}")
+                return
+
             resend_api_key = getattr(settings, 'RESEND_API_KEY', '')
             if resend_api_key:
                 try:
