@@ -295,25 +295,55 @@ class OTPVerificationSerializer(serializers.ModelSerializer):
         Building stronger communities together
         '''
         
-        # For development, also print to console
-        print(f"📧 OTP Email sent to {otp.email}: {otp.otp_code}")
-        
-        try:
-            # Send the actual email
-            from django.core.mail import send_mail
-            send_mail(
-                subject=subject,
-                message=text_message,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[otp.email],
-                fail_silently=False,
-                html_message=html_message
-            )
-            print(f"✅ Email successfully sent to {otp.email}")
-        except Exception as e:
-            print(f"❌ Failed to send email to {otp.email}: {str(e)}")
-            # Don't raise the exception to prevent OTP creation failure
-            # The OTP is still created and can be used for development
+        # Send OTP email asynchronously so SMTP timeouts never cause 502 Bad Gateway
+        def _deliver():
+            resend_api_key = getattr(settings, 'RESEND_API_KEY', '')
+            if resend_api_key:
+                try:
+                    import requests
+                    resp = requests.post(
+                        'https://api.resend.com/emails',
+                        headers={
+                            'Authorization': f'Bearer {resend_api_key}',
+                            'Content-Type': 'application/json',
+                        },
+                        json={
+                            'from': getattr(settings, 'DEFAULT_FROM_EMAIL', 'onboarding@resend.dev'),
+                            'to': [otp.email],
+                            'subject': subject,
+                            'text': text_message,
+                            'html': html_message,
+                        },
+                        timeout=10,
+                    )
+                    if resp.status_code in (200, 201):
+                        print(f"✅ OTP email sent via Resend to {otp.email}")
+                    else:
+                        print(f"❌ Resend API error ({resp.status_code}): {resp.text}")
+                except Exception as e:
+                    print(f"❌ Failed to send OTP via Resend to {otp.email}: {e}")
+                return
+
+            if not getattr(settings, 'EMAIL_HOST_USER', '') or not getattr(settings, 'EMAIL_HOST_PASSWORD', ''):
+                print(f"ℹ️ SMTP credentials not configured; OTP for {otp.email}: {otp.otp_code}")
+                return
+
+            try:
+                from django.core.mail import send_mail
+                send_mail(
+                    subject=subject,
+                    message=text_message,
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[otp.email],
+                    fail_silently=False,
+                    html_message=html_message
+                )
+                print(f"✅ Email successfully sent to {otp.email}")
+            except Exception as e:
+                print(f"❌ Failed to send email to {otp.email}: {str(e)}")
+
+        import threading
+        threading.Thread(target=_deliver, daemon=True).start()
 
 
 class OTPVerifySerializer(serializers.Serializer):
