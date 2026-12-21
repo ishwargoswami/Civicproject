@@ -1,26 +1,29 @@
-import { Github, Twitter, Linkedin, Mail, Heart } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Github, Linkedin, Heart } from 'lucide-react';
 
 const Footer = () => {
   const socialLinks = [
-    { icon: Github, href: '#', label: 'GitHub' },
-    { icon: Twitter, href: '#', label: 'Twitter' },
-    { icon: Linkedin, href: '#', label: 'LinkedIn' },
-    { icon: Mail, href: '#', label: 'Email' },
+    {
+      icon: Github,
+      href: 'https://github.com/ishwargoswami/Civicproject',
+      label: 'GitHub',
+    },
+    {
+      icon: Linkedin,
+      href: 'https://www.linkedin.com/in/ishwar-goswami',
+      label: 'LinkedIn',
+    },
   ];
 
   const footerSections = [
     {
       title: 'Platform',
-      links: ['Projects', 'Community', 'Resources', 'Events']
+      links: [{ label: 'Events', to: '/dashboard/events' }],
     },
     {
       title: 'Support',
-      links: ['Documentation', 'Help Center', 'Contact Us', 'Report Issue']
+      links: [{ label: 'Report Issue', to: '/dashboard/issues/new' }],
     },
-    {
-      title: 'Legal',
-      links: ['Privacy Policy', 'Terms of Service', 'Code of Conduct', 'Licenses']
-    }
   ];
 
   return (
@@ -28,7 +31,7 @@ const Footer = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Brand Section */}
-          <div className="md:col-span-1">
+          <div className="md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
               <Heart className="h-6 w-6 text-blue-500" />
               <span className="text-lg font-bold text-white">Social Good & Civic Tech</span>
@@ -41,6 +44,8 @@ const Footer = () => {
                 <a
                   key={social.label}
                   href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-gray-400 hover:text-white transition-colors duration-200"
                   aria-label={social.label}
                 >
@@ -56,13 +61,13 @@ const Footer = () => {
               <h4 className="text-white font-semibold mb-4">{section.title}</h4>
               <ul className="space-y-2">
                 {section.links.map((link) => (
-                  <li key={link}>
-                    <a
-                      href="#"
+                  <li key={link.label}>
+                    <Link
+                      to={link.to}
                       className="text-gray-400 hover:text-white transition-colors duration-200"
                     >
-                      {link}
-                    </a>
+                      {link.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
