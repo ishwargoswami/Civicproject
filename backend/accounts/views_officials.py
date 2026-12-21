@@ -9,17 +9,17 @@ from django.utils import timezone
 from datetime import timedelta
 from issues.constants import OPEN_STATUSES
 from issues.models import Issue, IssueCategory
-from issues.services import transition_issue_status
+from issues.services import transition_issue_status, is_official_or_admin
 from events.models import Event
 from transparency.models import PublicProject, PublicSpending, Department, PerformanceMetric
 from .models import User
 
 
 class IsOfficialOrAdmin(permissions.BasePermission):
-    """Custom permission to only allow officials and admins"""
-    
+    """Custom permission to only allow verified officials and admins."""
+
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ['official', 'admin']
+        return is_official_or_admin(request.user)
 
 
 @api_view(['GET'])
@@ -215,15 +215,21 @@ def assign_issue(request, issue_id):
     
     if assignee_id:
         try:
-            assignee = User.objects.get(id=assignee_id, role__in=['official', 'admin'])
+            assignee = User.objects.get(
+                Q(role='admin')
+                | Q(is_staff=True)
+                | Q(is_superuser=True)
+                | Q(role='official', is_verified=True),
+                id=assignee_id,
+            )
         except User.DoesNotExist:
-            return Response({'error': 'Assignee not found or not an official'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'Assignee not found or not a verified official'}, status=status.HTTP_400_BAD_REQUEST)
     else:
         # Assign to self
         assignee = user
     
-    # Check permissions - only admins or officials can assign
-    if user.role not in ['official', 'admin']:
+    # Check permissions - only admins or verified officials can assign
+    if not is_official_or_admin(user):
         return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
     
     old_assignee = issue.assigned_to

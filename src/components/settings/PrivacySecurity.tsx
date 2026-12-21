@@ -68,8 +68,7 @@ const PrivacySecurity: React.FC<PrivacySecurityProps> = ({ extendedProfile, onUp
     setIsLoading(true);
 
     try {
-      const response = await settingsAPI.security.changePassword(passwordData);
-      console.log('✅ Password changed:', response);
+      await settingsAPI.security.changePassword(passwordData);
       setSuccess('Password changed successfully!');
       setPasswordData({
         current_password: '',

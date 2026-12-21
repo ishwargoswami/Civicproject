@@ -1,3 +1,4 @@
+import logging
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
@@ -6,6 +7,8 @@ from .models import User, UserProfile, UserActivity, OTPVerification
 from .notification_models import NotificationPreference
 from django.core.mail import send_mail
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):
@@ -20,6 +23,9 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             'email', 'username', 'first_name', 'last_name', 'password', 
             'password_confirm', 'role'
         ]
+        extra_kwargs = {
+            'role': {'required': False, 'default': 'citizen'},
+        }
     
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
@@ -37,30 +43,37 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         return value
 
     def validate_role(self, value):
-        if value not in ('citizen', 'official'):
-            raise serializers.ValidationError("Invalid role for self-registration.")
-        return value
+        if value != 'citizen':
+            raise serializers.ValidationError(
+                "Self-registration is restricted to citizen accounts."
+            )
+        return 'citizen'
     
     def create(self, validated_data):
         validated_data.pop('password_confirm')
+        validated_data.pop('role', None)
         password = validated_data.pop('password')
         
-        # Create user with basic fields only
+        # Public registration always creates citizen accounts regardless of input
         user = User.objects.create_user(
             username=validated_data['username'],
             email=validated_data['email'],
             first_name=validated_data['first_name'],
             last_name=validated_data['last_name'],
-            role=validated_data.get('role', 'citizen')
+            role='citizen',
         )
         user.set_password(password)
         user.save()
         
-        # Create user profile
+        # Create user profile without leaking internal exceptions to the client
         try:
-            UserProfile.objects.create(user=user)
-        except:
-            pass  # Profile creation is optional
+            UserProfile.objects.get_or_create(user=user)
+        except Exception:
+            logger.warning(
+                "Optional profile creation failed during registration for user_id=%s",
+                user.pk,
+                exc_info=True,
+            )
         
         return user
 
@@ -356,7 +369,7 @@ class OTPVerificationSerializer(serializers.ModelSerializer):
                 return
 
             if not getattr(settings, 'EMAIL_HOST_USER', '') or not getattr(settings, 'EMAIL_HOST_PASSWORD', ''):
-                print(f"ℹ️ SMTP credentials not configured; OTP for {otp.email}: {otp.otp_code}")
+                logger.info("SMTP credentials not configured; skipping OTP email delivery for %s", otp.email)
                 return
 
             try:

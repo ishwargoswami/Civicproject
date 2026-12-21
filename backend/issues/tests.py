@@ -74,6 +74,25 @@ class CoreLoopIssueTests(TestCase):
             first_name='Ward',
             last_name='Officer',
             role='official',
+            is_verified=True,
+        )
+        self.unverified_official = User.objects.create_user(
+            username='official_unverified',
+            email='unverified@private.example.com',
+            password='test-pass-123',
+            first_name='Pending',
+            last_name='Officer',
+            role='official',
+            is_verified=False,
+        )
+        self.admin_user = User.objects.create_user(
+            username='admin1',
+            email='admin1@private.example.com',
+            password='test-pass-123',
+            first_name='Platform',
+            last_name='Admin',
+            role='admin',
+            is_verified=False,
         )
         self.pothole_cat = IssueCategory.objects.get(slug='road_pothole')
         self.garbage_cat = IssueCategory.objects.get(slug='garbage')
@@ -511,3 +530,58 @@ class CoreLoopIssueTests(TestCase):
         with self.assertNumQueries(3):
             res = self.client.get('/api/issues/')
             self.assertEqual(res.status_code, 200)
+
+    def test_unverified_official_cannot_perform_official_actions(self):
+        issue = Issue.objects.create(
+            title='Drain overflow',
+            description='Needs official action',
+            category=self.pothole_cat,
+            address='Sector 9',
+            reported_by=self.citizen,
+            status='reported',
+        )
+
+        # Unverified official is blocked from official transitions, patches, and dashboard endpoints
+        self.client.force_authenticate(self.unverified_official)
+        for target_status in ('assigned', 'resolved', 'reopened'):
+            res = self.client.post(
+                f'/api/issues/{issue.id}/update_status/',
+                {'status': target_status},
+                format='json',
+            )
+            self.assertEqual(res.status_code, 403)
+
+        patch_res = self.client.patch(
+            f'/api/issues/{issue.id}/',
+            {'status': 'resolved'},
+            format='json',
+        )
+        self.assertEqual(patch_res.status_code, 403)
+
+        stats_res = self.client.get('/api/auth/officials/dashboard/stats/')
+        self.assertEqual(stats_res.status_code, 403)
+
+        # Verified official cannot assign an issue to an unverified official
+        self.client.force_authenticate(self.official)
+        bad_assign = self.client.post(
+            f'/api/issues/{issue.id}/update_status/',
+            {'status': 'assigned', 'assigned_to': self.unverified_official.id},
+            format='json',
+        )
+        self.assertEqual(bad_assign.status_code, 400)
+
+        # Verified official and admin can transition status
+        ok_official = self.client.post(
+            f'/api/issues/{issue.id}/update_status/',
+            {'status': 'resolved', 'note': 'Fixed by verified official'},
+            format='json',
+        )
+        self.assertEqual(ok_official.status_code, 200)
+
+        self.client.force_authenticate(self.admin_user)
+        ok_admin = self.client.post(
+            f'/api/issues/{issue.id}/update_status/',
+            {'status': 'reopened', 'note': 'Admin reopened for inspection'},
+            format='json',
+        )
+        self.assertEqual(ok_admin.status_code, 200)

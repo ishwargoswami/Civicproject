@@ -37,9 +37,7 @@ export const fetchMapData = createAsyncThunk(
   'maps/fetchMapData',
   async (filters: MapFilters | undefined, { rejectWithValue }) => {
     try {
-      console.log('fetchMapData called with filters:', filters);
       const response = await mapsAPI.getMapData(filters);
-      console.log('fetchMapData response:', response.data);
       return response.data;
     } catch (error: any) {
       console.error('fetchMapData error:', error);

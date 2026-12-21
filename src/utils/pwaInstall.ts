@@ -2,6 +2,12 @@
  * PWA Installation utilities
  */
 
+const devLog = (...args: unknown[]) => {
+  if (import.meta.env.DEV) {
+    console.log(...args);
+  }
+};
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -20,7 +26,7 @@ class PWAInstaller {
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       this.deferredPrompt = e as BeforeInstallPromptEvent;
-      console.log('[PWA] Install prompt available');
+      devLog('[PWA] Install prompt available');
       
       // Dispatch custom event for app to show install button
       window.dispatchEvent(new CustomEvent('pwa-install-available'));
@@ -32,13 +38,13 @@ class PWAInstaller {
       (window.navigator as Navigator & { standalone?: boolean }).standalone === true
     ) {
       this.isInstalled = true;
-      console.log('[PWA] App is running in standalone mode');
+      devLog('[PWA] App is running in standalone mode');
     }
 
     // Listen for app installed event
     window.addEventListener('appinstalled', () => {
       this.isInstalled = true;
-      console.log('[PWA] App installed successfully');
+      devLog('[PWA] App installed successfully');
       window.dispatchEvent(new CustomEvent('pwa-installed'));
     });
   }
@@ -62,7 +68,7 @@ class PWAInstaller {
    */
   async showInstallPrompt(): Promise<boolean> {
     if (!this.deferredPrompt) {
-      console.log('[PWA] Install prompt not available');
+      devLog('[PWA] Install prompt not available');
       return false;
     }
 
@@ -70,7 +76,7 @@ class PWAInstaller {
       await this.deferredPrompt.prompt();
       const { outcome } = await this.deferredPrompt.userChoice;
       
-      console.log(`[PWA] User ${outcome} the install prompt`);
+      devLog(`[PWA] User ${outcome} the install prompt`);
       
       // Clear the prompt
       this.deferredPrompt = null;
@@ -126,7 +132,7 @@ export const pwaInstaller = new PWAInstaller();
  */
 export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) {
-    console.log('[PWA] Service Worker not supported');
+    devLog('[PWA] Service Worker not supported');
     return null;
   }
 
@@ -135,7 +141,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
       scope: '/',
     });
 
-    console.log('[PWA] Service Worker registered:', registration.scope);
+    devLog('[PWA] Service Worker registered:', registration.scope);
 
     // Check for updates periodically
     setInterval(() => {
@@ -149,7 +155,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
         newWorker.addEventListener('statechange', () => {
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             // New service worker available
-            console.log('[PWA] New version available');
+            devLog('[PWA] New version available');
             window.dispatchEvent(new CustomEvent('pwa-update-available'));
           }
         });
@@ -175,7 +181,7 @@ export async function unregisterServiceWorker(): Promise<boolean> {
     const registration = await navigator.serviceWorker.getRegistration();
     if (registration) {
       const result = await registration.unregister();
-      console.log('[PWA] Service Worker unregistered:', result);
+      devLog('[PWA] Service Worker unregistered:', result);
       return result;
     }
     return false;
@@ -190,7 +196,7 @@ export async function unregisterServiceWorker(): Promise<boolean> {
  */
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
   if (!('Notification' in window)) {
-    console.log('[PWA] Notifications not supported');
+    devLog('[PWA] Notifications not supported');
     return 'denied';
   }
 
@@ -200,7 +206,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 
   if (Notification.permission !== 'denied') {
     const permission = await Notification.requestPermission();
-    console.log('[PWA] Notification permission:', permission);
+    devLog('[PWA] Notification permission:', permission);
     return permission;
   }
 

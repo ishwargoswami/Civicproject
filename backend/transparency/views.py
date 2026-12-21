@@ -1,11 +1,12 @@
 from rest_framework import viewsets, status
-from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import AllowAny, BasePermission
 from django.db.models import Sum, Count, Avg, Q, F
 from django.db.models.functions import TruncMonth, TruncYear
 from django.utils import timezone
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from datetime import datetime, timedelta
 import calendar
 
@@ -21,6 +22,45 @@ from .serializers import (
     ProjectStatusDistributionSerializer, BudgetOverviewSerializer,
     TransparencyDashboardStatsSerializer
 )
+from issues.services import is_official_or_admin
+
+
+def _is_admin_or_staff(user):
+    return bool(
+        user
+        and user.is_authenticated
+        and (user.is_staff or user.is_superuser or getattr(user, 'role', None) == 'admin')
+    )
+
+
+def _is_same_department(user, department_name):
+    return bool(user.department_name and department_name and user.department_name == department_name)
+
+
+def _check_project_update_permission(user, project):
+    """Return a 403 Response if user is not an admin/staff or verified department official."""
+    if not is_official_or_admin(user):
+        return Response(
+            {'error': 'Only verified officials or administrators can update projects'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if not _is_admin_or_staff(user) and not _is_same_department(user, project.department.name):
+        return Response(
+            {'error': 'You can only update projects from your department'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    return None
+
+
+def _resolve_model_by_identifier(model_cls, raw_value):
+    if raw_value in (None, ''):
+        return None
+    text = str(raw_value).strip()
+    if text.isdigit():
+        found = model_cls.objects.filter(pk=int(text)).first()
+        if found is not None:
+            return found
+    return model_cls.objects.filter(Q(slug=text) | Q(name=text)).first()
 
 
 class DepartmentViewSet(viewsets.ReadOnlyModelViewSet):
@@ -156,14 +196,28 @@ class PublicSpendingViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
+class _IsVerifiedOfficialOrAdmin(BasePermission):
+    """Allow write actions only to admins/staff or verified officials in the project's department."""
+
+    message = 'You can only modify projects from your department.'
+
+    def has_permission(self, request, view):
+        return is_official_or_admin(request.user)
+
+    def has_object_permission(self, request, view, obj):
+        if _is_admin_or_staff(request.user):
+            return True
+        return _is_same_department(request.user, obj.department.name)
+
+
 class PublicProjectViewSet(viewsets.ModelViewSet):
     serializer_class = PublicProjectSerializer
     
     def get_permissions(self):
-        """Allow public read access, require authentication for updates"""
+        """Allow public read access, require verified official or admin for writes."""
         if self.action in ['list', 'retrieve', 'status_distribution', 'overdue', 'over_budget']:
             return [AllowAny()]
-        return [IsAuthenticated()]
+        return [_IsVerifiedOfficialOrAdmin()]
     
     def get_queryset(self):
         # For read operations, show public projects
@@ -171,18 +225,12 @@ class PublicProjectViewSet(viewsets.ModelViewSet):
             queryset = PublicProject.objects.filter(is_public=True).select_related(
                 'department', 'category', 'manager'
             ).prefetch_related('milestones')
+        elif is_official_or_admin(self.request.user):
+            queryset = PublicProject.objects.all().select_related(
+                'department', 'category', 'manager'
+            ).prefetch_related('milestones')
         else:
-            # For update operations, show user's department projects
-            if self.request.user.is_authenticated:
-                # Use department_name field directly from User model
-                if self.request.user.department_name:
-                    queryset = PublicProject.objects.filter(
-                        department__name=self.request.user.department_name
-                    ).select_related('department', 'category', 'manager').prefetch_related('milestones')
-                else:
-                    queryset = PublicProject.objects.none()
-            else:
-                queryset = PublicProject.objects.none()
+            queryset = PublicProject.objects.none()
         
         # Filter parameters
         status_param = self.request.query_params.get('status')
@@ -202,6 +250,48 @@ class PublicProjectViewSet(viewsets.ModelViewSet):
         if self.action == 'list':
             return PublicProjectSummarySerializer
         return PublicProjectSerializer
+
+    def perform_create(self, serializer):
+        user = self.request.user
+        if not _is_admin_or_staff(user) and not user.department_name:
+            raise PermissionDenied('You must belong to a department to create projects.')
+
+        raw_dept = self.request.data.get('department')
+        if raw_dept in (None, ''):
+            raw_dept = self.request.data.get('department_id')
+
+        if raw_dept not in (None, ''):
+            dept = _resolve_model_by_identifier(Department, raw_dept)
+            if dept is None:
+                raise ValidationError({'department': 'Invalid department.'})
+            if not _is_admin_or_staff(user) and not _is_same_department(user, dept.name):
+                raise PermissionDenied('You can only create projects for your department.')
+        elif _is_admin_or_staff(user):
+            raise ValidationError({'department': 'Department is required.'})
+        else:
+            dept = Department.objects.filter(name=user.department_name).first()
+            if dept is None:
+                raise ValidationError({'department': 'Department not found for your account.'})
+
+        raw_cat = self.request.data.get('category')
+        if raw_cat in (None, ''):
+            raw_cat = self.request.data.get('category_id')
+        cat = _resolve_model_by_identifier(BudgetCategory, raw_cat)
+        if cat is None:
+            raise ValidationError({'category': 'Valid budget category is required.'})
+
+        serializer.save(department=dept, category=cat)
+
+    def perform_update(self, serializer):
+        user = self.request.user
+        raw_dept = self.request.data.get('department')
+        if raw_dept in (None, ''):
+            raw_dept = self.request.data.get('department_id')
+        if raw_dept not in (None, '') and not _is_admin_or_staff(user):
+            target_dept = _resolve_model_by_identifier(Department, raw_dept)
+            if target_dept is None or not _is_same_department(user, target_dept.name):
+                raise PermissionDenied('You can only update projects from your department.')
+        serializer.save()
     
     @action(detail=False, methods=['get'])
     def status_distribution(self, request):
@@ -227,26 +317,13 @@ class PublicProjectViewSet(viewsets.ModelViewSet):
         serializer = PublicProjectSummarySerializer(queryset, many=True)
         return Response(serializer.data)
     
-    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated])
+    @action(detail=True, methods=['post'], permission_classes=[_IsVerifiedOfficialOrAdmin])
     def update_progress(self, request, pk=None):
-        """Update project progress and status (officials only)"""
+        """Update project progress and status (verified officials or admins only)."""
         project = self.get_object()
-        user = request.user
-        
-        # Check permissions - only officials from the same department or admins
-        if user.role not in ['official', 'admin']:
-            return Response(
-                {'error': 'Only officials can update projects'}, 
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        if user.role == 'official':
-            # Check if user has a department assigned and it matches the project's department
-            if not user.department_name or user.department_name != project.department.name:
-                return Response(
-                    {'error': 'You can only update projects from your department'}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
+        denied = _check_project_update_permission(request.user, project)
+        if denied is not None:
+            return denied
         
         # Update progress
         progress = request.data.get('progress_percentage')
@@ -350,80 +427,6 @@ class PublicDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({'message': 'No file attached to this document.'},
                             status=status.HTTP_404_NOT_FOUND)
         return redirect(document.file.url)
-
-
-# Standalone view for project updates (works without server restart)
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def update_project_progress(request, pk):
-    """Update project progress and status (officials only)"""
-    try:
-        project = get_object_or_404(PublicProject, pk=pk)
-        user = request.user
-        
-        # Check permissions - only officials from the same department or admins
-        if user.role not in ['official', 'admin']:
-            return Response(
-                {'error': 'Only officials can update projects'}, 
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        if user.role == 'official':
-            # Check if user has a department assigned and it matches the project's department
-            if not user.department_name or user.department_name != project.department.name:
-                return Response(
-                    {'error': 'You can only update projects from your department'}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
-        
-        # Update progress
-        progress = request.data.get('progress_percentage')
-        if progress is not None:
-            if not (0 <= progress <= 100):
-                return Response(
-                    {'error': 'Progress must be between 0 and 100'}, 
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            project.progress_percentage = progress
-        
-        # Update status
-        new_status = request.data.get('status')
-        if new_status:
-            if new_status not in dict(PublicProject.PROJECT_STATUSES):
-                return Response(
-                    {'error': 'Invalid status'}, 
-                    status=status.HTTP_400_BAD_REQUEST
-                )
-            project.status = new_status
-            
-            # If marking as completed, set actual end date
-            if new_status == 'completed' and not project.actual_end_date:
-                project.actual_end_date = timezone.now().date()
-        
-        project.save()
-        
-        # Create a milestone for this update if comment provided
-        comment = request.data.get('comment')
-        if comment:
-            ProjectMilestone.objects.create(
-                project=project,
-                title=f"Progress Update: {progress}%" if progress else "Status Update",
-                description=comment,
-                status='completed' if new_status == 'completed' else 'in_progress',
-                completed_at=timezone.now() if new_status == 'completed' else None
-            )
-        
-        from .serializers import PublicProjectSerializer
-        serializer = PublicProjectSerializer(project)
-        return Response({
-            'message': 'Project updated successfully',
-            'project': serializer.data
-        })
-    except Exception as e:
-        return Response(
-            {'error': str(e)}, 
-            status=status.HTTP_500_INTERNAL_SERVER_ERROR
-        )
 
 
 class TransparencyDashboardViewSet(viewsets.ViewSet):

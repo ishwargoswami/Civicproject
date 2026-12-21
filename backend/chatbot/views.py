@@ -12,7 +12,6 @@ import uuid
 
 from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion, ChatAnalytics
 from .ai_engine import get_chatbot_ai
-from accounts.gamification_views import award_points
 
 
 @api_view(['POST'])
@@ -26,25 +25,13 @@ def start_chat_session(request):
         user = request.user if request.user.is_authenticated else None
         session_id = str(uuid.uuid4())
         
-        # Get user metadata for context
+        # Get user metadata for context (no points/level gamification fields)
         user_metadata = {}
         if user:
-            try:
-                civic_profile = user.civic_profile
-                user_metadata = {
-                    'name': user.get_full_name(),
-                    'email': user.email,
-                    'role': user.role,
-                    'level': civic_profile.current_level.level if civic_profile.current_level else 1,
-                    'level_name': civic_profile.current_level.name if civic_profile.current_level else 'New Citizen',
-                    'points': civic_profile.total_points,
-                    'credits': civic_profile.community_credits,
-                }
-            except Exception:
-                user_metadata = {
-                    'name': user.get_full_name(),
-                    'role': user.role,
-                }
+            user_metadata = {
+                'name': user.get_full_name(),
+                'role': user.role,
+            }
         
         # Create session
         session = ChatSession.objects.create(
@@ -162,18 +149,7 @@ def send_message(request):
         response_time_ms=response_time_ms,
         quick_replies=quick_replies
     )
-    
-    # Award points for using chatbot (first time in session)
-    if session.user and session.messages.filter(sender='user').count() == 1:
-        try:
-            award_points(
-                session.user,
-                'helpful_vote',  # Small reward for engagement
-                'Used civic assistant chatbot'
-            )
-        except Exception:
-            pass
-    
+
     return Response({
         'user_message': {
             'id': user_msg.id,

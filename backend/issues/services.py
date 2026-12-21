@@ -34,12 +34,12 @@ from .models import (
 
 
 def is_official_or_admin(user):
-    """Return True if user holds an official/admin role or is Django staff."""
-    return bool(
-        user
-        and user.is_authenticated
-        and (user.is_staff or getattr(user, 'role', None) in OFFICIAL_ROLES)
-    )
+    """Return True if user is an admin/staff/superuser or a verified official."""
+    if not user or not user.is_authenticated:
+        return False
+    if user.is_staff or user.is_superuser or getattr(user, 'role', None) == 'admin':
+        return True
+    return getattr(user, 'role', None) == 'official' and bool(getattr(user, 'is_verified', False))
 
 
 def get_sla_days(category_slug):

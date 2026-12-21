@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Mail, Lock, User, UserPlus, Heart } from 'lucide-react';
 import { AppDispatch, RootState } from '../../store';
-import { registerUser, clearError, sendOTP, verifyOTP, clearOTPState, getRoleDashboardRoute, setRegistrationStep, setPendingRegistrationData } from '../../store/slices/authSlice';
+import { registerUser, clearError, sendOTP, clearOTPState, getRoleDashboardRoute, setRegistrationStep, setPendingRegistrationData } from '../../store/slices/authSlice';
 import OTPVerification from './OTPVerification';
 
 const RegisterForm: React.FC = () => {
@@ -14,7 +14,6 @@ const RegisterForm: React.FC = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    role: 'citizen' as 'citizen' | 'official',
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -30,7 +29,7 @@ const RegisterForm: React.FC = () => {
   React.useEffect(() => {
   }, [registrationStep]);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -74,13 +73,13 @@ const RegisterForm: React.FC = () => {
     // Preserve email before sending OTP
     setOtpEmail(formData.email);
     
-    // Save registration data to Redux so it persists through OTP flow
+    // Save registration data to Redux so it persists through OTP flow (always citizen)
     const registrationData = {
       firstName: formData.firstName,
       lastName: formData.lastName,
       email: formData.email,
       password: formData.password,
-      role: formData.role,
+      role: 'citizen' as const,
     };
     dispatch(setPendingRegistrationData(registrationData));
     
@@ -117,12 +116,12 @@ const RegisterForm: React.FC = () => {
       }
       
       // After OTP is verified, proceed with registration
-      const result = await dispatch(registerUser(userData));
+      const result = await dispatch(registerUser({ ...userData, role: 'citizen' }));
       
       if (registerUser.fulfilled.match(result)) {
         // Registration successful, clear OTP state and redirect
         dispatch(clearOTPState());
-        const redirectTo = getRoleDashboardRoute(userData.role);
+        const redirectTo = getRoleDashboardRoute('citizen');
         navigate(redirectTo);
       }
     } catch (error) {
@@ -261,25 +260,6 @@ const RegisterForm: React.FC = () => {
                   placeholder="Enter your email"
                 />
               </div>
-            </div>
-
-            <div>
-              <label htmlFor="role" className="block text-sm font-medium text-gray-300 mb-2">
-                Account type
-              </label>
-              <select
-                id="role"
-                name="role"
-                value={formData.role}
-                onChange={handleChange}
-                className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-              >
-                <option value="citizen">Citizen</option>
-                <option value="official">Government Official</option>
-              </select>
-              <p className="text-xs text-gray-400 mt-1">
-                Officials require verification before approval
-              </p>
             </div>
 
             <div>
