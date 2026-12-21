@@ -142,9 +142,13 @@ class Issue(models.Model):
     @property
     def coordinates(self):
         if self.latitude is not None and self.longitude is not None:
+            lat = float(self.latitude)
+            lng = float(self.longitude)
+            if lat == 0.0 and lng == 0.0:
+                return None
             return {
-                'latitude': float(self.latitude),
-                'longitude': float(self.longitude),
+                'latitude': lat,
+                'longitude': lng,
             }
         return None
 

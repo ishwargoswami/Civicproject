@@ -656,6 +656,22 @@ class CoreLoopIssueTests(TestCase):
         )
         self.assertEqual(partial_res.status_code, 400)
 
+        # GPS accuracy cannot be stored with null coordinates
+        orphan_accuracy_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Orphan accuracy',
+                'description': 'Accuracy without coordinates',
+                'category': 'road_pothole',
+                'latitude': None,
+                'longitude': None,
+                'accuracy_m': 18.0,
+                'address': 'CG Road',
+            },
+            format='json',
+        )
+        self.assertEqual(orphan_accuracy_res.status_code, 400)
+
     def test_zero_zero_normalized_and_single_axis_zero_preserved(self):
         self.client.force_authenticate(self.citizen)
 
@@ -741,16 +757,25 @@ class CoreLoopIssueTests(TestCase):
             latitude=None,
             longitude=None,
         )
-        Issue.objects.create(
+        legacy_zero = Issue.objects.create(
             title='Legacy zero-zero row',
             description='Legacy sentinel row in DB',
             category=self.pothole_cat,
             reported_by=self.citizen,
             latitude=0.0,
             longitude=0.0,
+            accuracy_m=15.0,
         )
+        self.assertIsNone(legacy_zero.coordinates)
 
         self.client.force_authenticate(self.citizen)
+        detail_res = self.client.get(f'/api/issues/{legacy_zero.id}/')
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertIsNone(detail_res.data['latitude'])
+        self.assertIsNone(detail_res.data['longitude'])
+        self.assertIsNone(detail_res.data['coordinates'])
+        self.assertIsNone(detail_res.data['accuracy_m'])
+
         nearby_res = self.client.get(
             '/api/issues/nearby/?lat=0.0&lng=0.0&category=road_pothole&radius_m=5000'
         )
@@ -767,3 +792,21 @@ class CoreLoopIssueTests(TestCase):
         titles = {item['title'] for item in maps_res.data['issues']}
         self.assertNotIn('No coords issue', titles)
         self.assertNotIn('Legacy zero-zero row', titles)
+
+    def test_map_search_matches_area_field(self):
+        Issue.objects.create(
+            title='Broken culvert',
+            description='Waterlogging near crossing',
+            category=self.pothole_cat,
+            reported_by=self.citizen,
+            latitude=23.0120,
+            longitude=72.5620,
+            area='Paldi',
+            address='Street 4',
+        )
+
+        self.client.force_authenticate(self.citizen)
+        maps_res = self.client.get('/api/maps/data/?layers=issues&search=Paldi')
+        self.assertEqual(maps_res.status_code, 200)
+        titles = [item['title'] for item in maps_res.data['issues']]
+        self.assertEqual(titles, ['Broken culvert'])

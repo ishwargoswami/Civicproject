@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from .models import MapLayer, PublicFacility, District
 from issues.models import Issue, IssueCategory
+from issues.serializers import normalize_legacy_zero_zero_output
 from events.models import Event, EventCategory
 from accounts.models import User
 
@@ -32,6 +33,9 @@ class PublicFacilitySerializer(serializers.ModelSerializer):
             'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'coordinates', 'created_at', 'updated_at']
+
+    def to_representation(self, instance):
+        return normalize_legacy_zero_zero_output(super().to_representation(instance))
 
 
 class DistrictSerializer(serializers.ModelSerializer):
@@ -67,6 +71,9 @@ class IssueMapSerializer(serializers.ModelSerializer):
             'coordinates', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'coordinates', 'created_at', 'updated_at']
+
+    def to_representation(self, instance):
+        return normalize_legacy_zero_zero_output(super().to_representation(instance))
 
 
 class EventMapSerializer(serializers.ModelSerializer):

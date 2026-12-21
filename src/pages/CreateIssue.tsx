@@ -83,11 +83,15 @@ const CreateIssue: React.FC = () => {
   const [isGettingLocation, setIsGettingLocation] = useState(false);
 
   const geocodeAbortRef = useRef<AbortController | null>(null);
+  const geocodeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const addressEditedRef = useRef(false);
   const pinRequestSeqRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      if (geocodeTimerRef.current) {
+        clearTimeout(geocodeTimerRef.current);
+      }
       geocodeAbortRef.current?.abort();
     };
   }, []);
@@ -135,6 +139,27 @@ const CreateIssue: React.FC = () => {
         },
       }));
     }
+  };
+
+  const scheduleReverseGeocode = (
+    latitude: number,
+    longitude: number,
+    requestSeq: number,
+    delayMs = 400,
+  ) => {
+    if (geocodeTimerRef.current) {
+      clearTimeout(geocodeTimerRef.current);
+      geocodeTimerRef.current = null;
+    }
+    geocodeAbortRef.current?.abort();
+    if (delayMs <= 0) {
+      void runReverseGeocode(latitude, longitude, requestSeq);
+      return;
+    }
+    geocodeTimerRef.current = setTimeout(() => {
+      geocodeTimerRef.current = null;
+      void runReverseGeocode(latitude, longitude, requestSeq);
+    }, delayMs);
   };
 
   const handleInputChange = (
@@ -199,7 +224,7 @@ const CreateIssue: React.FC = () => {
       },
     }));
 
-    void runReverseGeocode(latitude, longitude, requestSeq);
+    scheduleReverseGeocode(latitude, longitude, requestSeq, 400);
   };
 
   const getCurrentLocation = () => {
@@ -245,7 +270,7 @@ const CreateIssue: React.FC = () => {
           },
         }));
 
-        void runReverseGeocode(latitude, longitude, requestSeq);
+        scheduleReverseGeocode(latitude, longitude, requestSeq, 0);
       },
       (error) => {
         setIsGettingLocation(false);

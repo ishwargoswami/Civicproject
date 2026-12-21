@@ -186,6 +186,7 @@ class MapDataViewSet(viewsets.ViewSet):
             queryset = queryset.filter(
                 Q(title__icontains=search_term) |
                 Q(description__icontains=search_term) |
+                Q(area__icontains=search_term) |
                 Q(address__icontains=search_term)
             )
         

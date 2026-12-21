@@ -76,25 +76,44 @@ const Maps: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
 
-  // Passive initial GPS center attempt if browser permission is granted/available.
+  // Passive initial GPS center ONLY when geolocation permission is already granted
+  // (avoids triggering an unsolicited browser prompt on page load).
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.geolocation ||
+      !navigator.permissions?.query
+    ) {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        if (!isValidCoordinatePair(latitude, longitude)) return;
-        setUserCoords({ latitude, longitude });
-        hasAutoCenteredRef.current = true;
-        updateViewport([latitude, longitude], LOCAL_MAP_ZOOM);
-      },
-      () => {
-        // Silent on initial load; user can explicitly click "Locate Me" for error guidance.
-      },
-      HIGH_ACCURACY_GEO_OPTIONS,
-    );
+    let cancelled = false;
+    navigator.permissions
+      .query({ name: 'geolocation' as PermissionName })
+      .then((status) => {
+        if (cancelled || status.state !== 'granted') return;
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            if (cancelled) return;
+            const { latitude, longitude } = position.coords;
+            if (!isValidCoordinatePair(latitude, longitude)) return;
+            setUserCoords({ latitude, longitude });
+            hasAutoCenteredRef.current = true;
+            updateViewport([latitude, longitude], LOCAL_MAP_ZOOM);
+          },
+          () => {
+            // Silent when pre-granted check fails; user can click "Locate Me".
+          },
+          HIGH_ACCURACY_GEO_OPTIONS,
+        );
+      })
+      .catch(() => {
+        // Permissions API unavailable; fall back to issue center and explicit "Locate Me".
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Once real issues arrive and user hasn't centered via GPS or search, center on first pinned issue.

@@ -148,6 +148,24 @@ class IssueVerificationSerializer(serializers.ModelSerializer):
         return _public_display_name(obj.user)
 
 
+def normalize_legacy_zero_zero_output(data):
+    """Ensure legacy (0, 0) coordinate pairs serialize as null end-to-end."""
+    lat = data.get('latitude')
+    lng = data.get('longitude')
+    if lat is not None and lng is not None:
+        try:
+            if float(lat) == 0.0 and float(lng) == 0.0:
+                data['latitude'] = None
+                data['longitude'] = None
+                if 'coordinates' in data:
+                    data['coordinates'] = None
+                if 'accuracy_m' in data:
+                    data['accuracy_m'] = None
+        except (TypeError, ValueError):
+            pass
+    return data
+
+
 class IssueLocationValidationMixin:
     """Shared coordinate and GPS accuracy validation without duplicating logic."""
 
@@ -198,8 +216,17 @@ class IssueLocationValidationMixin:
             attrs['latitude'] = None
             attrs['longitude'] = None
             attrs['accuracy_m'] = None
+            return attrs
+
+        if lat is None and attrs.get('accuracy_m') is not None:
+            raise serializers.ValidationError(
+                'GPS accuracy cannot be stored without coordinates.'
+            )
 
         return attrs
+
+    def to_representation(self, instance):
+        return normalize_legacy_zero_zero_output(super().to_representation(instance))
 
 
 class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer):
