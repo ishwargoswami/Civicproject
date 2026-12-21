@@ -22,6 +22,7 @@ from .serializers import (
     MapLayerSerializer, PublicFacilitySerializer, DistrictSerializer,
     IssueMapSerializer, EventMapSerializer, MapDataSerializer, MapFilterSerializer
 )
+from issues.constants import OPEN_STATUSES
 from issues.models import Issue, IssueCategory
 from events.models import Event, EventCategory
 import math
@@ -301,7 +302,7 @@ class MapDataViewSet(viewsets.ViewSet):
         
         stats = {
             'total_issues': Issue.objects.filter(latitude__isnull=False, longitude__isnull=False).count(),
-            'open_issues': Issue.objects.filter(status='open', latitude__isnull=False, longitude__isnull=False).count(),
+            'open_issues': Issue.objects.filter(status__in=OPEN_STATUSES, latitude__isnull=False, longitude__isnull=False).count(),
             'total_events': Event.objects.filter(latitude__isnull=False, longitude__isnull=False).count(),
             'upcoming_events': Event.objects.filter(
                 start_date__gt=timezone.now(),

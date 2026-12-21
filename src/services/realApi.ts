@@ -125,6 +125,32 @@ export const authAPI = {
   },
 };
 
+// Canonical Phase 1 core-loop issue types
+export type IssueCategorySlug =
+  | 'road_pothole'
+  | 'garbage'
+  | 'water_drainage'
+  | 'streetlight';
+
+export type IssueCoreStatus =
+  | 'reported'
+  | 'assigned'
+  | 'in_progress'
+  | 'resolved'
+  | 'reopened'
+  | 'closed';
+
+export interface IssueStatusHistoryEntry {
+  id: number;
+  from_status: IssueCoreStatus | null;
+  to_status: IssueCoreStatus;
+  actor: number | null;
+  actor_name: string;
+  actor_role: string | null;
+  note: string;
+  created_at: string;
+}
+
 // Real Issues API
 export const issuesAPI = {
   // Get all issues with filtering
@@ -133,6 +159,7 @@ export const issuesAPI = {
     category?: string;
     status?: string;
     priority?: string;
+    area?: string;
     search?: string;
     lat?: number;
     lng?: number;
@@ -254,9 +281,71 @@ export const issuesAPI = {
     return apiClient.get(`/issues/${issueId}/timeline/`);
   },
 
+  // Support / unsupport (Phase 1 core loop)
+  supportIssue: (issueId: string) => {
+    return apiClient.post(`/issues/${issueId}/support/`);
+  },
+
+  unsupportIssue: (issueId: string) => {
+    return apiClient.delete(`/issues/${issueId}/support/`);
+  },
+
+  // Verify resolved issue (Phase 1 core loop)
+  verifyIssue: (
+    issueId: string,
+    payload: { actually_fixed: boolean; photo?: File; note?: string },
+  ) => {
+    if (payload.photo) {
+      const formData = new FormData();
+      formData.append('actually_fixed', String(payload.actually_fixed));
+      formData.append('photo', payload.photo);
+      if (payload.note) formData.append('note', payload.note);
+      return apiClient.post(`/issues/${issueId}/verify/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    }
+    return apiClient.post(`/issues/${issueId}/verify/`, {
+      actually_fixed: payload.actually_fixed,
+      note: payload.note ?? '',
+    });
+  },
+
+  // Duplicate check (Phase 1 core loop)
+  getNearbyIssues: (params: {
+    lat: number;
+    lng: number;
+    category: IssueCategorySlug | string;
+    radius_m?: number;
+  }) => {
+    return apiClient.get('/issues/nearby/', { params });
+  },
+
   // Update issue status (for officials)
-  updateStatus: (issueId: string, status: string) => {
-    return apiClient.post(`/issues/${issueId}/update_status/`, { status });
+  updateStatus: (
+    issueId: string,
+    status: IssueCoreStatus | string,
+    options?: {
+      note?: string;
+      official_token?: string;
+      after_photo?: File;
+      assigned_to?: string | number;
+    },
+  ) => {
+    if (options?.after_photo) {
+      const formData = new FormData();
+      formData.append('status', status);
+      formData.append('after_photo', options.after_photo);
+      if (options.note) formData.append('note', options.note);
+      if (options.official_token) formData.append('official_token', options.official_token);
+      if (options.assigned_to !== undefined) formData.append('assigned_to', String(options.assigned_to));
+      return apiClient.post(`/issues/${issueId}/update_status/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+    }
+    return apiClient.post(`/issues/${issueId}/update_status/`, {
+      status,
+      ...options,
+    });
   },
 
   // Get issue statistics
