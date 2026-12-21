@@ -152,6 +152,7 @@ def create_issue_with_history(
     priority='medium',
     latitude=None,
     longitude=None,
+    accuracy_m=None,
     area='',
     address='',
     before_photo=None,
@@ -162,6 +163,16 @@ def create_issue_with_history(
     resolved_category = resolve_category(category)
     sla_due_at = compute_sla_due_at(resolved_category.slug)
 
+    if (
+        latitude is not None
+        and longitude is not None
+        and float(latitude) == 0.0
+        and float(longitude) == 0.0
+    ):
+        latitude = None
+        longitude = None
+        accuracy_m = None
+
     issue = Issue.objects.create(
         title=title,
         description=description,
@@ -170,6 +181,7 @@ def create_issue_with_history(
         status='reported',
         latitude=latitude,
         longitude=longitude,
+        accuracy_m=accuracy_m,
         area=area or '',
         address=address or '',
         before_photo=before_photo,
@@ -396,6 +408,7 @@ def find_nearby_issues(*, lat, lng, category, radius_m=200.0):
             latitude__range=(lat - lat_delta, lat + lat_delta),
             longitude__range=(lng - lng_delta, lng + lng_delta),
         )
+        .exclude(latitude=0, longitude=0)
     )
 
     matches = []

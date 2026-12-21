@@ -196,36 +196,59 @@ export const issuesAPI = {
     category: string;
     priority: string;
     location: {
-      latitude: number;
-      longitude: number;
+      latitude: number | null;
+      longitude: number | null;
+      accuracy_m?: number | null;
+      area?: string;
       address: string;
     };
     images: File[];
   }) => {
-    // Map frontend category names to backend category IDs
-    const categoryMap: { [key: string]: number } = {
-      'infrastructure': 1,
-      'environment': 2,
-      'safety': 3,
-      'transportation': 4,
-      'utilities': 5,
-      'other': 6
+    // Map legacy frontend category keys to canonical backend category slugs while
+    // passing canonical slugs (road_pothole, garbage, water_drainage, streetlight) directly.
+    const categoryMap: { [key: string]: string } = {
+      infrastructure: 'road_pothole',
+      environment: 'garbage',
+      safety: 'streetlight',
+      transportation: 'road_pothole',
+      utilities: 'water_drainage',
+      other: 'road_pothole',
     };
-    
+    const resolvedCategory = categoryMap[issueData.category] || issueData.category || 'road_pothole';
+
     // Create FormData for multipart upload
     const formData = new FormData();
     formData.append('title', issueData.title);
     formData.append('description', issueData.description);
-    formData.append('category', String(categoryMap[issueData.category] || 6));
+    formData.append('category', resolvedCategory);
     formData.append('priority', issueData.priority);
-    
-    // Only include latitude/longitude if they're not 0 (user got location)
-    if (issueData.location.latitude !== 0 && issueData.location.longitude !== 0) {
-      formData.append('latitude', String(issueData.location.latitude));
-      formData.append('longitude', String(issueData.location.longitude));
+
+    const { latitude, longitude, accuracy_m, area, address } = issueData.location;
+    const hasCoords =
+      latitude !== null &&
+      latitude !== undefined &&
+      longitude !== null &&
+      longitude !== undefined &&
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      !(latitude === 0 && longitude === 0);
+
+    if (hasCoords) {
+      formData.append('latitude', String(latitude));
+      formData.append('longitude', String(longitude));
     }
-    
-    formData.append('address', issueData.location.address);
+    if (
+      accuracy_m !== null &&
+      accuracy_m !== undefined &&
+      Number.isFinite(accuracy_m)
+    ) {
+      formData.append('accuracy_m', String(accuracy_m));
+    }
+    if (area && area.trim()) {
+      formData.append('area', area.trim());
+    }
+
+    formData.append('address', address || '');
     
     // Don't send tags if empty - let backend use default
     // Sending JSON string in FormData can cause parsing issues

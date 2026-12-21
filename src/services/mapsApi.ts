@@ -65,9 +65,11 @@ export interface IssueMapData {
   category_color: string;
   category_icon: string;
   priority: 'low' | 'medium' | 'high' | 'critical';
-  status: 'open' | 'in_progress' | 'resolved' | 'closed';
-  latitude: number;
-  longitude: number;
+  status: 'reported' | 'assigned' | 'in_progress' | 'resolved' | 'reopened' | 'closed' | 'open';
+  latitude: number | null;
+  longitude: number | null;
+  accuracy_m?: number | null;
+  area?: string;
   address: string;
   reporter_name: string;
   votes: number;
@@ -75,7 +77,7 @@ export interface IssueMapData {
   coordinates: {
     latitude: number;
     longitude: number;
-  };
+  } | null;
   created_at: string;
   updated_at: string;
 }

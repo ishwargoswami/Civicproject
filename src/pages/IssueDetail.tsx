@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { AppDispatch, RootState } from '../store';
 import { fetchIssueById, clearCurrentIssue, voteOnIssue, addComment } from '../store/slices/issuesSlice';
+import PinPickerMap from '../components/maps/PinPickerMap';
+import { extractIssueCoordinates, formatAccuracyLabel } from '../utils/location';
 
 const IssueDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -74,8 +76,11 @@ const IssueDetail: React.FC = () => {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
+      case 'reported':
+      case 'reopened':
       case 'open':
         return <AlertTriangle className="h-5 w-5 text-red-400" />;
+      case 'assigned':
       case 'in_progress':
         return <Clock className="h-5 w-5 text-yellow-400" />;
       case 'resolved':
@@ -89,8 +94,11 @@ const IssueDetail: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
+      case 'reported':
+      case 'reopened':
       case 'open':
         return 'border-red-400 text-red-400 bg-red-400/10';
+      case 'assigned':
       case 'in_progress':
         return 'border-yellow-400 text-yellow-400 bg-yellow-400/10';
       case 'resolved':
@@ -143,23 +151,23 @@ const IssueDetail: React.FC = () => {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 pb-24 sm:pb-8 max-w-4xl mx-auto overflow-x-hidden">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="flex items-center mb-8"
+        className="flex items-start sm:items-center mb-6 sm:mb-8"
       >
         <button
           onClick={() => navigate('/dashboard/issues')}
-          className="mr-4 p-2 text-gray-400 hover:text-white transition-colors"
+          className="mr-3 p-2 text-gray-400 hover:text-white transition-colors shrink-0"
         >
           <ArrowLeft className="h-6 w-6" />
         </button>
-        <div>
-          <h1 className="text-3xl font-bold text-white mb-2">{currentIssue.title || 'Issue Detail'}</h1>
-          <p className="text-gray-400">Issue ID: {currentIssue.id}</p>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 break-words">{currentIssue.title || 'Issue Detail'}</h1>
+          <p className="text-xs sm:text-sm text-gray-400 break-all">Issue ID: {currentIssue.id}</p>
         </div>
       </motion.div>
 
@@ -168,7 +176,7 @@ const IssueDetail: React.FC = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.1 }}
-        className="bg-white/5 border border-white/10 rounded-xl p-8 space-y-8"
+        className="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-8 space-y-6 sm:space-y-8"
       >
         {/* Status and Priority */}
         <div className="flex flex-wrap items-center gap-4">
@@ -222,17 +230,40 @@ const IssueDetail: React.FC = () => {
         )}
 
         {/* Location */}
-        <div className="flex items-start space-x-3">
-          <MapPin className="h-5 w-5 text-gray-400 mt-1" />
-          <div>
-            <h3 className="text-lg font-medium text-white mb-1">Location</h3>
-            <p className="text-gray-300">{currentIssue.address || 'Location not specified'}</p>
-            {currentIssue.coordinates && (
-              <p className="text-gray-400 text-sm mt-1">
-                Coordinates: {currentIssue.coordinates.latitude}, {currentIssue.coordinates.longitude}
+        <div className="space-y-3">
+          <div className="flex items-start space-x-3">
+            <MapPin className="h-5 w-5 text-red-400 mt-1 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-lg font-medium text-white mb-1">Location</h3>
+              {currentIssue.area && (
+                <p className="text-sm font-medium text-blue-300">{currentIssue.area}</p>
+              )}
+              <p className="text-gray-200">
+                {currentIssue.address || currentIssue.area || 'Location not specified'}
               </p>
-            )}
+            </div>
           </div>
+
+          {(() => {
+            const coords = extractIssueCoordinates(currentIssue);
+            if (!coords) return null;
+            const accuracyText = formatAccuracyLabel(currentIssue.accuracy_m);
+            return (
+              <div className="space-y-1.5 pl-0 sm:pl-8">
+                <PinPickerMap
+                  latitude={coords.latitude}
+                  longitude={coords.longitude}
+                  readOnly
+                  heightClassName="h-52"
+                  ariaLabel="Pinned issue location on map"
+                />
+                <p className="text-xs text-gray-400">
+                  Pinned coordinates: {coords.latitude.toFixed(5)}, {coords.longitude.toFixed(5)}
+                  {accuracyText ? ` (${accuracyText})` : ''}
+                </p>
+              </div>
+            );
+          })()}
         </div>
 
         {/* Metadata */}
@@ -305,7 +336,7 @@ const IssueDetail: React.FC = () => {
           
           {/* Comment Form */}
           <form onSubmit={handleCommentSubmit} className="mb-6">
-            <div className="flex space-x-4">
+            <div className="flex flex-col sm:flex-row gap-3">
               <textarea
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
@@ -316,7 +347,7 @@ const IssueDetail: React.FC = () => {
               <button
                 type="submit"
                 disabled={!newComment.trim() || isSubmittingComment}
-                className="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
+                className="w-full sm:w-auto px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 shrink-0"
               >
                 {isSubmittingComment ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

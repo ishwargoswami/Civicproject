@@ -1,4 +1,5 @@
 """DRF serializers for the issues core loop."""
+import math
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
@@ -147,7 +148,61 @@ class IssueVerificationSerializer(serializers.ModelSerializer):
         return _public_display_name(obj.user)
 
 
-class IssueSerializer(serializers.ModelSerializer):
+class IssueLocationValidationMixin:
+    """Shared coordinate and GPS accuracy validation without duplicating logic."""
+
+    def validate_latitude(self, value):
+        if value is not None:
+            numeric = float(value)
+            if not math.isfinite(numeric) or not (-90 <= numeric <= 90):
+                raise serializers.ValidationError(
+                    'Latitude must be between -90 and 90.'
+                )
+        return value
+
+    def validate_longitude(self, value):
+        if value is not None:
+            numeric = float(value)
+            if not math.isfinite(numeric) or not (-180 <= numeric <= 180):
+                raise serializers.ValidationError(
+                    'Longitude must be between -180 and 180.'
+                )
+        return value
+
+    def validate_accuracy_m(self, value):
+        if value is not None:
+            numeric = float(value)
+            if not math.isfinite(numeric) or not (0.0 <= numeric <= 100000.0):
+                raise serializers.ValidationError(
+                    'Accuracy (in meters) must be between 0 and 100000.'
+                )
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        instance = getattr(self, 'instance', None)
+        lat = attrs['latitude'] if 'latitude' in attrs else getattr(instance, 'latitude', None)
+        lng = attrs['longitude'] if 'longitude' in attrs else getattr(instance, 'longitude', None)
+
+        if (lat is None) != (lng is None):
+            raise serializers.ValidationError(
+                'Both latitude and longitude must be provided together.'
+            )
+
+        if (
+            lat is not None
+            and lng is not None
+            and float(lat) == 0.0
+            and float(lng) == 0.0
+        ):
+            attrs['latitude'] = None
+            attrs['longitude'] = None
+            attrs['accuracy_m'] = None
+
+        return attrs
+
+
+class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer):
     """Public/detail issue serializer with annotated supporter_count and no PII."""
 
     category = CategoryReferenceField()
@@ -182,6 +237,7 @@ class IssueSerializer(serializers.ModelSerializer):
             'after_photo',
             'latitude',
             'longitude',
+            'accuracy_m',
             'coordinates',
             'area',
             'address',
@@ -266,20 +322,6 @@ class IssueSerializer(serializers.ModelSerializer):
     def validate_after_photo(self, value):
         return validate_uploaded_image(value, field_name='after_photo')
 
-    def validate_latitude(self, value):
-        if value is not None and not (-90 <= float(value) <= 90):
-            raise serializers.ValidationError(
-                'Latitude must be between -90 and 90.'
-            )
-        return value
-
-    def validate_longitude(self, value):
-        if value is not None and not (-180 <= float(value) <= 180):
-            raise serializers.ValidationError(
-                'Longitude must be between -180 and 180.'
-            )
-        return value
-
 
 class NearbyIssueSerializer(IssueSerializer):
     """Issue serializer including distance_m for /api/issues/nearby/."""
@@ -290,7 +332,7 @@ class NearbyIssueSerializer(IssueSerializer):
         fields = IssueSerializer.Meta.fields + ['distance_m']
 
 
-class IssueCreateSerializer(serializers.ModelSerializer):
+class IssueCreateSerializer(IssueLocationValidationMixin, serializers.ModelSerializer):
     """Serializer for creating issues with validated photos, coordinates, and SLA."""
 
     category = CategoryReferenceField()
@@ -313,6 +355,7 @@ class IssueCreateSerializer(serializers.ModelSerializer):
             'priority',
             'latitude',
             'longitude',
+            'accuracy_m',
             'area',
             'address',
             'before_photo',
@@ -327,20 +370,6 @@ class IssueCreateSerializer(serializers.ModelSerializer):
         for image_file in values:
             validate_uploaded_image(image_file, field_name='images')
         return values
-
-    def validate_latitude(self, value):
-        if value is not None and not (-90 <= float(value) <= 90):
-            raise serializers.ValidationError(
-                'Latitude must be between -90 and 90.'
-            )
-        return value
-
-    def validate_longitude(self, value):
-        if value is not None and not (-180 <= float(value) <= 180):
-            raise serializers.ValidationError(
-                'Longitude must be between -180 and 180.'
-            )
-        return value
 
     def create(self, validated_data):
         images_data = validated_data.pop('images', [])

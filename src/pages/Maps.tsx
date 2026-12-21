@@ -1,74 +1,193 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Filter, 
-  Layers, 
+import {
+  Filter,
+  Layers,
   Search,
-  Settings,
   BarChart3,
   X,
-  MapPin,
-  Calendar,
   AlertTriangle,
-  Building2,
   Eye,
-  EyeOff
+  EyeOff,
+  Navigation,
+  Loader2,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store';
-import { 
-  fetchMapData, 
-  fetchMapStatistics, 
-  setFilters, 
-  toggleLayer, 
-  setClustering,
-  clearError 
+import {
+  fetchMapData,
+  fetchMapStatistics,
+  setFilters,
+  toggleLayer,
+  clearError,
 } from '../store/slices/mapsSlice';
-import InteractiveMap from '../components/maps/InteractiveMap';
+import InteractiveMap, {
+  MapViewportTarget,
+} from '../components/maps/InteractiveMap';
 import MapFilters from '../components/maps/MapFilters';
 import MapStatistics from '../components/maps/MapStatistics';
 import LayerControl from '../components/maps/LayerControl';
+import {
+  HIGH_ACCURACY_GEO_OPTIONS,
+  LOCAL_MAP_ZOOM,
+  filterPinnedItems,
+  forwardGeocodeNominatim,
+  getGeolocationErrorMessage,
+  isValidCoordinatePair,
+  pickInitialMapViewport,
+} from '../utils/location';
 
 const Maps: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { mapData, statistics, isLoading, error, selectedLayers, filters } = useAppSelector(
-    (state) => state.maps
-  );
+  const { mapData, statistics, isLoading, error, selectedLayers, filters } =
+    useAppSelector((state) => state.maps);
 
   const [showFilters, setShowFilters] = useState(false);
   const [showLayers, setShowLayers] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSearching, setIsSearching] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [mapNotice, setMapNotice] = useState<string | null>(null);
+  const [userCoords, setUserCoords] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const [viewportTarget, setViewportTarget] = useState<MapViewportTarget | null>(
+    null,
+  );
+  const hasAutoCenteredRef = useRef(false);
+
+  const pinnedIssues = useMemo(
+    () => filterPinnedItems(mapData?.issues),
+    [mapData?.issues],
+  );
+
+  const updateViewport = (center: [number, number], zoom: number) => {
+    setViewportTarget((prev) => ({
+      center,
+      zoom,
+      version: (prev?.version ?? 0) + 1,
+    }));
+  };
 
   useEffect(() => {
-    // Load initial map data and statistics
     dispatch(fetchMapData(filters));
     dispatch(fetchMapStatistics());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
 
+  // Passive initial GPS center attempt if browser permission is granted/available.
   useEffect(() => {
-    // Reload data when filters change
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        if (!isValidCoordinatePair(latitude, longitude)) return;
+        setUserCoords({ latitude, longitude });
+        hasAutoCenteredRef.current = true;
+        updateViewport([latitude, longitude], LOCAL_MAP_ZOOM);
+      },
+      () => {
+        // Silent on initial load; user can explicitly click "Locate Me" for error guidance.
+      },
+      HIGH_ACCURACY_GEO_OPTIONS,
+    );
+  }, []);
+
+  // Once real issues arrive and user hasn't centered via GPS or search, center on first pinned issue.
+  useEffect(() => {
+    if (hasAutoCenteredRef.current || pinnedIssues.length === 0) {
+      return;
+    }
+    const nextViewport = pickInitialMapViewport(
+      mapData?.issues || [],
+      userCoords,
+    );
+    if (nextViewport.source !== 'fallback') {
+      hasAutoCenteredRef.current = true;
+      updateViewport(nextViewport.center, nextViewport.zoom);
+    }
+  }, [mapData?.issues, pinnedIssues.length, userCoords]);
+
+  useEffect(() => {
     if (Object.keys(filters).length > 0) {
       dispatch(fetchMapData(filters));
     }
   }, [dispatch, filters]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (searchQuery.trim()) {
-      const newFilters = { ...filters, search: searchQuery.trim() };
-      dispatch(setFilters(newFilters));
-    } else {
-      const { search, ...filtersWithoutSearch } = filters;
-      dispatch(setFilters(filtersWithoutSearch));
+  const handleLocateMe = () => {
+    setMapNotice(null);
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setMapNotice(getGeolocationErrorMessage(null));
+      return;
     }
+
+    setIsLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setIsLocating(false);
+        if (!isValidCoordinatePair(latitude, longitude)) {
+          setMapNotice('Received invalid GPS coordinates from your device.');
+          return;
+        }
+        hasAutoCenteredRef.current = true;
+        setUserCoords({ latitude, longitude });
+        updateViewport([latitude, longitude], LOCAL_MAP_ZOOM);
+      },
+      (geoError) => {
+        setIsLocating(false);
+        setMapNotice(getGeolocationErrorMessage(geoError));
+      },
+      HIGH_ACCURACY_GEO_OPTIONS,
+    );
   };
 
-  const layerStats = {
-    issues: statistics?.total_issues || 0,
-    events: statistics?.total_events || 0,
-    facilities: statistics?.total_facilities || 0,
-    districts: statistics?.total_districts || 0,
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    setMapNotice(null);
+
+    if (!trimmed) {
+      const nextFilters = { ...filters };
+      delete nextFilters.search;
+      dispatch(setFilters(nextFilters));
+      return;
+    }
+
+    dispatch(setFilters({ ...filters, search: trimmed }));
+
+    const lower = trimmed.toLowerCase();
+    const matchedIssue = pinnedIssues.find(({ issue }) => {
+      const titleMatch = issue.title?.toLowerCase().includes(lower);
+      const addrMatch = issue.address?.toLowerCase().includes(lower);
+      const areaMatch = issue.area?.toLowerCase().includes(lower);
+      return Boolean(titleMatch || addrMatch || areaMatch);
+    });
+
+    if (matchedIssue) {
+      hasAutoCenteredRef.current = true;
+      updateViewport(
+        [matchedIssue.latitude, matchedIssue.longitude],
+        LOCAL_MAP_ZOOM,
+      );
+      return;
+    }
+
+    setIsSearching(true);
+    const placeCandidates = await forwardGeocodeNominatim(trimmed);
+    setIsSearching(false);
+
+    if (placeCandidates.length > 0) {
+      const firstPlace = placeCandidates[0];
+      hasAutoCenteredRef.current = true;
+      updateViewport([firstPlace.latitude, firstPlace.longitude], 14);
+    } else {
+      setMapNotice(`No matching issues or places found for "${trimmed}".`);
+    }
   };
 
   if (error) {
@@ -76,9 +195,12 @@ const Maps: React.FC = () => {
       <div className="p-6">
         <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-8 text-center">
           <AlertTriangle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">Error Loading Maps</h3>
+          <h3 className="text-xl font-semibold text-white mb-2">
+            Error Loading Maps
+          </h3>
           <p className="text-red-400 mb-4">{error}</p>
           <button
+            type="button"
             onClick={() => {
               dispatch(clearError());
               dispatch(fetchMapData(filters));
@@ -93,162 +215,210 @@ const Maps: React.FC = () => {
   }
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="min-h-screen lg:h-screen flex flex-col">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="flex-shrink-0 p-6 pb-4"
+        className="flex-shrink-0 p-4 sm:p-6 pb-3 sm:pb-4 space-y-3"
       >
-        <div className="flex justify-between items-start mb-6">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Interactive Maps</h1>
-            <p className="text-gray-400">Visualize community data on interactive maps</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">
+              Issue Map
+            </h1>
+            <p className="text-sm text-gray-400">
+              Explore pinned civic issues near you
+            </p>
           </div>
-          
+
           {/* Action Buttons */}
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
+              onClick={handleLocateMe}
+              disabled={isLocating}
+              aria-label="Center map on my location"
+              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 text-white text-sm font-medium transition-colors"
+            >
+              {isLocating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Navigation className="h-4 w-4" />
+              )}
+              <span>{isLocating ? 'Locating...' : 'Locate Me'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowStats(!showStats)}
-              className={`p-3 rounded-xl transition-all duration-200 ${
-                showStats 
-                  ? 'bg-blue-500 text-white' 
+              className={`p-2.5 rounded-xl transition-all duration-200 ${
+                showStats
+                  ? 'bg-blue-500 text-white'
                   : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
               }`}
               title="Statistics"
+              aria-label="Toggle issue statistics"
             >
               <BarChart3 className="h-5 w-5" />
             </button>
-            
+
             <button
+              type="button"
               onClick={() => setShowLayers(!showLayers)}
-              className={`p-3 rounded-xl transition-all duration-200 ${
-                showLayers 
-                  ? 'bg-purple-500 text-white' 
+              className={`p-2.5 rounded-xl transition-all duration-200 ${
+                showLayers
+                  ? 'bg-purple-500 text-white'
                   : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
               }`}
               title="Layers"
+              aria-label="Toggle map layers"
             >
               <Layers className="h-5 w-5" />
             </button>
-            
+
             <button
+              type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center space-x-2 px-4 py-3 rounded-xl transition-all duration-200 ${
-                showFilters 
-                  ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white' 
+              className={`flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${
+                showFilters
+                  ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white'
                   : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Filter className="h-5 w-5" />
-              <span className="hidden sm:inline">Filters</span>
+              <Filter className="h-4 w-4" />
+              <span>Filters</span>
             </button>
           </div>
         </div>
 
-        {/* Search Bar */}
-        <form onSubmit={handleSearch} className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search locations, issues, events..."
-            className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          />
-          {searchQuery && (
+        {/* Search + Issues Toggle Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <form onSubmit={handleSearch} className="relative flex-1 max-w-md flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search area, street, or issue..."
+                className="w-full pl-9 pr-8 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setMapNotice(null);
+                    const nextFilters = { ...filters };
+                    delete nextFilters.search;
+                    dispatch(setFilters(nextFilters));
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={isSearching}
+              className="px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm rounded-xl transition-colors shrink-0"
+            >
+              {isSearching ? '...' : 'Search'}
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => dispatch(toggleLayer('issues'))}
+            className={`self-start sm:self-auto flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
+              selectedLayers.includes('issues')
+                ? 'bg-white/10 text-white border border-white/20'
+                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            {selectedLayers.includes('issues') ? (
+              <Eye className="h-4 w-4" />
+            ) : (
+              <EyeOff className="h-4 w-4" />
+            )}
+            <AlertTriangle className="h-4 w-4 text-red-400" />
+            <span>Pinned Issues</span>
+            <span className="text-xs bg-white/10 px-1.5 py-0.5 rounded">
+              {pinnedIssues.length}
+            </span>
+          </button>
+        </div>
+
+        {mapNotice && (
+          <div
+            role="status"
+            className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:text-sm text-amber-200 flex items-center justify-between gap-2"
+          >
+            <span>{mapNotice}</span>
             <button
               type="button"
-              onClick={() => {
-                setSearchQuery('');
-                const { search, ...filtersWithoutSearch } = filters;
-                dispatch(setFilters(filtersWithoutSearch));
-              }}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+              onClick={() => setMapNotice(null)}
+              aria-label="Dismiss map notice"
+              className="text-amber-300 hover:text-white shrink-0"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
             </button>
-          )}
-        </form>
-
-        {/* Quick Layer Toggles */}
-        <div className="flex flex-wrap gap-2 mt-4">
-          {[
-            { key: 'issues', label: 'Issues', icon: AlertTriangle, color: 'text-red-400' },
-            { key: 'events', label: 'Events', icon: Calendar, color: 'text-green-400' },
-            { key: 'facilities', label: 'Facilities', icon: Building2, color: 'text-blue-400' },
-            { key: 'districts', label: 'Districts', icon: MapPin, color: 'text-purple-400' },
-          ].map(({ key, label, icon: Icon, color }) => (
-            <button
-              key={key}
-              onClick={() => dispatch(toggleLayer(key))}
-              className={`flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
-                selectedLayers.includes(key)
-                  ? 'bg-white/10 text-white border border-white/20'
-                  : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              {selectedLayers.includes(key) ? (
-                <Eye className="h-4 w-4" />
-              ) : (
-                <EyeOff className="h-4 w-4" />
-              )}
-              <Icon className={`h-4 w-4 ${color}`} />
-              <span>{label}</span>
-              <span className="text-xs bg-white/10 px-1.5 py-0.5 rounded">
-                {layerStats[key as keyof typeof layerStats]}
-              </span>
-            </button>
-          ))}
-        </div>
+          </div>
+        )}
       </motion.div>
 
       {/* Map Container */}
-      <div className="flex-1 relative min-h-[600px]">
-        {/* Removed loading overlay to allow map interaction */}
-        
-        <InteractiveMap mapData={mapData} />
+      <div className="relative h-[520px] lg:flex-1 lg:h-auto lg:min-h-[540px] px-4 sm:px-6 pb-20 sm:pb-6">
+        <InteractiveMap mapData={mapData} viewport={viewportTarget} />
+
+        {!isLoading && pinnedIssues.length === 0 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-24 sm:bottom-10 flex justify-center z-20 px-4">
+            <div className="bg-slate-900/90 border border-white/15 text-gray-200 text-xs sm:text-sm px-4 py-2 rounded-full shadow-lg">
+              No pinned civic issues match this view yet.
+            </div>
+          </div>
+        )}
 
         {/* Side Panels */}
         <AnimatePresence>
-          {/* Statistics Panel */}
           {showStats && (
             <motion.div
               initial={{ opacity: 0, x: 300 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 300 }}
-              className="absolute top-4 right-4 z-40"
+              className="absolute top-4 right-6 z-40"
             >
-              <MapStatistics 
-                statistics={statistics} 
-                onClose={() => setShowStats(false)} 
+              <MapStatistics
+                statistics={statistics}
+                onClose={() => setShowStats(false)}
               />
             </motion.div>
           )}
 
-          {/* Layer Control Panel */}
           {showLayers && (
             <motion.div
               initial={{ opacity: 0, x: -300 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -300 }}
-              className="absolute top-4 left-4 z-40"
+              className="absolute top-4 left-6 z-40"
             >
-              <LayerControl 
-                layers={mapData?.layers || []} 
-                onClose={() => setShowLayers(false)} 
+              <LayerControl
+                layers={mapData?.layers || []}
+                onClose={() => setShowLayers(false)}
               />
             </motion.div>
           )}
 
-          {/* Filters Panel */}
           {showFilters && (
             <motion.div
-              initial={{ opacity: 0, y: -300 }}
+              initial={{ opacity: 0, y: -40 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -300 }}
-              className="absolute top-4 left-1/2 transform -translate-x-1/2 z-40 w-full max-w-2xl mx-4"
+              exit={{ opacity: 0, y: -40 }}
+              className="absolute top-4 inset-x-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-40 sm:w-full sm:max-w-xl"
             >
               <MapFilters onClose={() => setShowFilters(false)} />
             </motion.div>

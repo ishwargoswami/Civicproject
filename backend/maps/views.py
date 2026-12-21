@@ -189,8 +189,10 @@ class MapDataViewSet(viewsets.ViewSet):
                 Q(address__icontains=search_term)
             )
         
-        # Only return issues with coordinates
-        queryset = queryset.filter(latitude__isnull=False, longitude__isnull=False)
+        # Only return issues with real coordinates (exclude nulls and legacy 0,0 sentinel)
+        queryset = queryset.filter(
+            latitude__isnull=False, longitude__isnull=False
+        ).exclude(latitude=0, longitude=0)
         
         return queryset
     

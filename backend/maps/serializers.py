@@ -61,10 +61,10 @@ class IssueMapSerializer(serializers.ModelSerializer):
     class Meta:
         model = Issue
         fields = [
-            'id', 'title', 'description', 'category_name', 'category_color', 
+            'id', 'title', 'description', 'category_name', 'category_color',
             'category_icon', 'priority', 'status', 'latitude', 'longitude',
-            'address', 'reporter_name', 'votes', 'views', 'coordinates',
-            'created_at', 'updated_at'
+            'accuracy_m', 'area', 'address', 'reporter_name', 'votes', 'views',
+            'coordinates', 'created_at', 'updated_at',
         ]
         read_only_fields = ['id', 'coordinates', 'created_at', 'updated_at']
 
