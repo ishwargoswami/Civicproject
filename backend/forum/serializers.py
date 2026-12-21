@@ -144,7 +144,8 @@ class ForumPostSerializer(serializers.ModelSerializer):
             'tags', 'poll', 'petition', 'created_at', 'updated_at'
         ]
         read_only_fields = [
-            'author', 'views', 'upvotes', 'downvotes', 'is_approved', 'is_flagged'
+            'author', 'views', 'upvotes', 'downvotes', 'is_approved', 'is_flagged',
+            'is_pinned', 'is_locked', 'is_featured', 'score',
         ]
     
     def get_author_avatar(self, obj):

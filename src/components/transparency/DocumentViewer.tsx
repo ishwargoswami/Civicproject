@@ -10,7 +10,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { PublicDocument } from '../../store/slices/transparencySlice';
-import { transparencyAPI } from '../../services/api';
+import { transparencyAPI } from '../../services/realApi';
 
 interface DocumentViewerProps {
   documents: PublicDocument[];
@@ -59,51 +59,28 @@ const DocumentViewer: React.FC<DocumentViewerProps> = ({
     return <FileText className="h-5 w-5" />;
   };
 
-  const handleDownload = async (document: PublicDocument) => {
-    if (downloadingIds.has(document.id)) return;
-    
-    setDownloadingIds(prev => new Set(prev).add(document.id));
-    
+  const handleDownload = async (doc: PublicDocument) => {
+    if (downloadingIds.has(doc.id)) return;
+    setDownloadingIds(prev => new Set(prev).add(doc.id));
     try {
-      // For demo purposes, create a sample PDF content
-      const sampleContent = `
-        ${document.title}
-        
-        Department: ${document.department.name}
-        Document Type: ${getDocumentTypeLabel(document.document_type)}
-        Date: ${formatDate(document.date_created)}
-        
-        ${document.description}
-        
-        This is a sample document for demonstration purposes.
-        In a real implementation, this would be the actual document content.
-        
-        Tags: ${document.tags.join(', ')}
-      `;
-      
-      // Create blob and download
-      const blob = new Blob([sampleContent], { type: 'text/plain' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const response = await transparencyAPI.downloadDocument(doc.id);
+      const url = window.URL.createObjectURL(response.data as Blob);
+      const link = window.document.createElement('a');
       link.href = url;
-      link.download = `${document.title.replace(/[^a-z0-9]/gi, '_')}.txt`;
-      document.body.appendChild(link);
+      link.download = doc.title.replace(/[^a-z0-9]/gi, '_');
+      window.document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      window.document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
-      if (onDocumentDownload) {
-        onDocumentDownload(document);
-      }
+      onDocumentDownload?.(doc);
     } catch (error) {
       console.error('Failed to download document:', error);
-      // Show a more user-friendly message
-      alert('Demo download completed! In a real implementation, this would download the actual document file.');
+      alert('This document could not be downloaded. Please try again later.');
     } finally {
       setDownloadingIds(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(document.id);
-        return newSet;
+        const next = new Set(prev);
+        next.delete(doc.id);
+        return next;
       });
     }
   };

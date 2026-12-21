@@ -38,10 +38,10 @@ const Community = () => {
   ];
 
   const stats = [
-    { icon: Users, label: 'Active Members', value: '12,500+' },
-    { icon: Code2, label: 'Projects Completed', value: '850+' },
-    { icon: Calendar, label: 'Events This Year', value: '120+' },
-    { icon: Award, label: 'Awards Won', value: '25+' },
+    { icon: Users, label: 'Citizens reporting together', value: 'Local' },
+    { icon: Code2, label: 'Issues tracked to resolution', value: 'Tracked' },
+    { icon: Calendar, label: 'Community events', value: 'Open' },
+    { icon: Award, label: 'Verified fixes, not claims', value: 'Verified' },
   ];
 
   return (

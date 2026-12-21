@@ -43,171 +43,97 @@ const Dashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'my_activity' | 'community' | 'local_updates'>('overview');
 
   useEffect(() => {
-    // Temporarily disabled to prevent 401 errors during login redirect
-    // dispatch(fetchIssues({ limit: 5 }));
-    // dispatch(fetchPosts({ limit: 5 }));
-    // dispatch(fetchEvents({ limit: 5 }));
+    // Real data only: a fresh account must show real zeros, not the
+    // hardcoded demo numbers this page used to display.
+    dispatch(fetchIssues({ limit: 20 }));
+    dispatch(fetchPosts({ limit: 20 }));
+    dispatch(fetchEvents({ limit: 20 } as never));
   }, [dispatch]);
+
+  const resolvedCount = issues.filter((i: any) => i.status === 'resolved').length;
+  const openCount = issues.filter((i: any) => i.status === 'open').length;
 
   const personalStats = [
     {
-      title: 'My Issues Reported',
-      value: 8,
+      title: 'Issues Reported',
+      value: issues.length,
       icon: AlertTriangle,
       color: 'text-red-400',
       bgColor: 'bg-red-500/10',
       borderColor: 'border-red-500/20',
-      change: '2 resolved this week',
-      details: 'Open: 3 | In Progress: 2 | Resolved: 3'
+      change: issues.length ? `${resolvedCount} resolved` : 'No issues yet',
+      details: `Open: ${openCount} | Resolved: ${resolvedCount}`
     },
     {
       title: 'Community Posts',
-      value: 12,
+      value: posts.length,
       icon: MessageSquare,
       color: 'text-blue-400',
       bgColor: 'bg-blue-500/10',
       borderColor: 'border-blue-500/20',
-      change: '156 total likes',
-      details: 'Discussions: 8 | Polls: 2 | Announcements: 2'
+      change: posts.length ? 'From the community forum' : 'No posts yet',
+      details: 'Real posts from the forum'
     },
     {
-      title: 'Events Attended',
-      value: 6,
+      title: 'Upcoming Events',
+      value: events.length,
       icon: Calendar,
       color: 'text-green-400',
       bgColor: 'bg-green-500/10',
       borderColor: 'border-green-500/20',
-      change: '3 upcoming',
-      details: 'This month: 2 | This year: 6 | Volunteered: 4'
+      change: events.length ? 'See Events tab' : 'No events scheduled',
+      details: 'Real events from the platform'
     },
     {
-      title: 'Community Impact',
-      value: '4.8',
+      title: 'Resolved Issues',
+      value: resolvedCount,
       icon: Award,
       color: 'text-purple-400',
       bgColor: 'bg-purple-500/10',
       borderColor: 'border-purple-500/20',
-      change: 'Community Score',
-      details: 'Helpful votes: 89 | Contributions: 24'
+      change: 'Verified outcomes',
+      details: 'Counted from real issue data'
     }
   ];
 
-  const myRecentIssues = [
-    {
-      id: '1',
-      title: 'Broken streetlight on Oak Street',
-      status: 'resolved',
-      priority: 'medium',
-      reportedDate: '2024-09-15',
-      resolvedDate: '2024-09-18',
-      department: 'Public Works',
-      likes: 12,
-      comments: 3
-    },
-    {
-      id: '2',
-      title: 'Pothole near downtown intersection',
-      status: 'in_progress',
-      priority: 'high',
-      reportedDate: '2024-09-20',
-      department: 'Transportation',
-      likes: 8,
-      comments: 5
-    },
-    {
-      id: '3',
-      title: 'Graffiti removal needed in park',
-      status: 'open',
-      priority: 'low',
-      reportedDate: '2024-09-21',
-      department: 'Parks & Recreation',
-      likes: 4,
-      comments: 2
-    }
-  ];
+  const myRecentIssues = issues.slice(0, 5).map((issue: any) => ({
+    id: String(issue.id),
+    title: issue.title,
+    status: issue.status,
+    priority: issue.priority,
+    reportedDate: issue.created_at,
+    department: issue.category_name || 'Civic issue',
+    likes: issue.votes ?? 0,
+    comments: issue.comments_count ?? 0,
+  }));
 
-  const communityHighlights = [
-    {
-      type: 'achievement',
-      title: 'Community Clean-up Success!',
-      description: '150 volunteers helped clean up downtown park last weekend',
-      image: '/api/placeholder/300/200',
-      likes: 234,
-      comments: 45,
-      timeAgo: '2 days ago'
-    },
-    {
-      type: 'project_update',
-      title: 'New Bike Lane Project Update',
-      description: 'Construction is 75% complete on the new downtown bike lanes',
-      image: '/api/placeholder/300/200',
-      likes: 89,
-      comments: 23,
-      timeAgo: '1 week ago'
-    },
-    {
-      type: 'announcement',
-      title: 'Town Hall Meeting Next Week',
-      description: 'Join us for the monthly town hall meeting to discuss community issues',
-      likes: 67,
-      comments: 18,
-      timeAgo: '3 days ago'
-    }
-  ];
+  const communityHighlights = posts.slice(0, 3).map((post: any) => ({
+    type: post.post_type,
+    title: post.title,
+    description: post.content,
+    image: undefined as string | undefined,
+    likes: post.upvotes ?? 0,
+    comments: post.comments_count ?? 0,
+    timeAgo: new Date(post.created_at).toLocaleDateString(),
+  }));
 
-  const localUpdates = [
-    {
-      type: 'traffic',
-      title: 'Road Closure on Main Street',
-      description: 'Temporary closure for utility work, detour available via Oak Street',
-      severity: 'medium',
-      timeAgo: '2 hours ago'
-    },
-    {
-      type: 'event',
-      title: 'Farmers Market This Saturday',
-      description: 'Weekly farmers market featuring local vendors and fresh produce',
-      severity: 'low',
-      timeAgo: '1 day ago'
-    },
-    {
-      type: 'alert',
-      title: 'Water Service Maintenance',
-      description: 'Brief water service interruption scheduled for Sunday 2-4 AM',
-      severity: 'high',
-      timeAgo: '3 hours ago'
-    }
-  ];
+  const localUpdates = issues.slice(0, 3).map((issue: any) => ({
+    type: 'alert',
+    title: issue.title,
+    description: `${issue.address || 'Local area'} — status: ${String(issue.status).replace('_', ' ')}`,
+    severity: issue.priority === 'high' || issue.priority === 'critical' ? 'high' : 'medium',
+    timeAgo: new Date(issue.created_at).toLocaleDateString(),
+  }));
 
-  const upcomingEvents = [
-    {
-      id: '1',
-      title: 'Community Garden Workshop',
-      date: '2024-09-28',
-      time: '10:00 AM',
-      location: 'Central Park',
-      attendees: 24,
-      category: 'Environment'
-    },
-    {
-      id: '2',
-      title: 'Town Hall Meeting',
-      date: '2024-09-30',
-      time: '7:00 PM',
-      location: 'City Hall',
-      attendees: 156,
-      category: 'Government'
-    },
-    {
-      id: '3',
-      title: 'Youth Soccer Registration',
-      date: '2024-10-05',
-      time: '9:00 AM',
-      location: 'Recreation Center',
-      attendees: 45,
-      category: 'Sports'
-    }
-  ];
+  const upcomingEvents = events.slice(0, 3).map((event: any) => ({
+    id: String(event.id),
+    title: event.title,
+    date: event.start_date || event.date || event.created_at,
+    time: '',
+    location: event.location || 'To be announced',
+    attendees: event.attendees_count ?? event.current_attendees ?? 0,
+    category: event.category_name || 'Community',
+  }));
 
   const tabs = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -353,6 +279,7 @@ const Dashboard: React.FC = () => {
               My Recent Issues
             </h3>
             <div className="space-y-4">
+              {myRecentIssues.length === 0 && (<p className="text-gray-400 text-sm">No issues reported yet — report the first one near you.</p>)}
               {myRecentIssues.map((issue) => (
                 <div key={issue.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
                   <div className="flex items-start justify-between">
@@ -407,6 +334,7 @@ const Dashboard: React.FC = () => {
               Community Highlights
             </h3>
             <div className="space-y-6">
+              {communityHighlights.length === 0 && (<p className="text-gray-400 text-sm">No community posts yet.</p>)}
               {communityHighlights.map((highlight, index) => (
                 <div key={index} className="bg-white/5 rounded-lg p-4 border border-white/10">
                   <div className="flex items-start space-x-4">
@@ -454,6 +382,7 @@ const Dashboard: React.FC = () => {
               Upcoming Community Events
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {upcomingEvents.length === 0 && (<p className="text-gray-400 text-sm">No upcoming events scheduled.</p>)}
               {upcomingEvents.map((event) => (
                 <div key={event.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
                   <h4 className="text-white font-medium mb-2">{event.title}</h4>
@@ -495,6 +424,7 @@ const Dashboard: React.FC = () => {
               Local Updates & Alerts
             </h3>
             <div className="space-y-4">
+              {localUpdates.length === 0 && (<p className="text-gray-400 text-sm">No local updates yet.</p>)}
               {localUpdates.map((update, index) => (
                 <div key={index} className="bg-white/5 rounded-lg p-4 border border-white/10">
                   <div className="flex items-start space-x-3">

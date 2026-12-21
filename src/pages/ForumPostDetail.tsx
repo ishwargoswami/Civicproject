@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store';
 import { fetchPostById, voteOnPost, voteOnPoll, signPetition, setComments } from '../store/slices/forumSlice';
-import { forumAPI } from '../services/api';
+import { forumAPI } from '../services/realApi';
 import { formatDistanceToNow } from 'date-fns';
 
 const ForumPostDetail: React.FC = () => {
@@ -80,10 +80,12 @@ const ForumPostDetail: React.FC = () => {
     try {
       await forumAPI.addComment(currentPost.id, newComment.trim());
       setNewComment('');
-      // Refresh comments
-      dispatch(fetchPostById(currentPost.id));
+      // Refresh the comment list itself so the new comment appears.
+      const response = await forumAPI.getPostComments(currentPost.id);
+      dispatch(setComments(response.data || []));
     } catch (error) {
       console.error('Failed to add comment:', error);
+      alert('Your comment could not be posted. Please try again.');
     } finally {
       setIsSubmittingComment(false);
     }

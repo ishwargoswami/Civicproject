@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { createPost } from '../../store/slices/forumSlice';
-import { forumAPI } from '../../services/api';
+import { forumAPI } from '../../services/realApi';
 
 interface CreatePostModalProps {
   isOpen: boolean;

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { forumAPI } from '../../services/api';
+import { forumAPI } from '../../services/realApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface ForumPost {
   id: string;
@@ -131,7 +132,7 @@ export const fetchPosts = createAsyncThunk(
       const response = await forumAPI.getPosts(params);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch posts');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch posts'));
     }
   }
 );
@@ -143,7 +144,7 @@ export const fetchPostById = createAsyncThunk(
       const response = await forumAPI.getPostById(postId);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch post');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch post'));
     }
   }
 );
@@ -173,7 +174,7 @@ export const createPost = createAsyncThunk(
       const response = await forumAPI.createPost(postData);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to create post');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to create post'));
     }
   }
 );
@@ -185,7 +186,7 @@ export const voteOnPost = createAsyncThunk(
       const response = await forumAPI.voteOnPost(postId, voteType);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to vote on post');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to vote on post'));
     }
   }
 );
@@ -197,7 +198,7 @@ export const voteOnPoll = createAsyncThunk(
       const response = await forumAPI.voteOnPoll(postId, optionIds);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to vote on poll');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to vote on poll'));
     }
   }
 );
@@ -209,7 +210,7 @@ export const signPetition = createAsyncThunk(
       const response = await forumAPI.signPetition(postId);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to sign petition');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to sign petition'));
     }
   }
 );

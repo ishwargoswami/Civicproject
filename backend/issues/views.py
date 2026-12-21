@@ -85,6 +85,12 @@ class IssueViewSet(ModelViewSet):
         user = self.request.user
         if not (user == issue.reported_by or user == issue.assigned_to or user.role in ['official', 'admin'] or user.is_staff):
             raise PermissionDenied('You do not have permission to update this issue.')
+        # Citizens may edit their own report, but status/assignment are
+        # official actions (see update_status); never let a reporter
+        # self-assign or self-resolve via PATCH.
+        if not (user.role in ['official', 'admin'] or user.is_staff or user == issue.assigned_to):
+            for field in ('status', 'assigned_to'):
+                serializer.validated_data.pop(field, None)
         serializer.save()
 
     def perform_destroy(self, instance):

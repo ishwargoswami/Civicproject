@@ -6,14 +6,12 @@ const Newsletter = () => {
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
 
+  const [notice, setNotice] = useState('');
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate subscription
-    setIsSubscribed(true);
-    setTimeout(() => {
-      setIsSubscribed(false);
-      setEmail('');
-    }, 3000);
+    // No newsletter backend exists yet — say so instead of faking success.
+    setNotice('Newsletter signup is not live yet. Please check back soon.');
+    setIsSubscribed(false);
   };
 
   return (
@@ -69,6 +67,7 @@ const Newsletter = () => {
               )}
             </motion.button>
           </motion.form>
+          {notice && <p className="mt-4 text-blue-100">{notice}</p>}
         </motion.div>
       </div>
     </section>

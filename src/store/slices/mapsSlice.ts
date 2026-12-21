@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { mapsAPI, MapData, MapFilters, MapStatistics, MapBounds } from '../../services/mapsApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 interface MapsState {
   mapData: MapData | null;
@@ -42,7 +43,7 @@ export const fetchMapData = createAsyncThunk(
       return response.data;
     } catch (error: any) {
       console.error('fetchMapData error:', error);
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch map data');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch map data'));
     }
   }
 );
@@ -54,7 +55,7 @@ export const fetchMapStatistics = createAsyncThunk(
       const response = await mapsAPI.getStatistics();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch map statistics');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch map statistics'));
     }
   }
 );
@@ -66,7 +67,7 @@ export const fetchMapBounds = createAsyncThunk(
       const response = await mapsAPI.getBounds();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch map bounds');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch map bounds'));
     }
   }
 );

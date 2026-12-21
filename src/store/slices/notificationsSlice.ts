@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { notificationsAPI } from '../../services/api';
+import { notificationsAPI } from '../../services/realApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface Notification {
   id: string;
@@ -53,7 +54,7 @@ export const fetchNotifications = createAsyncThunk(
       const response = await notificationsAPI.getNotifications(params);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch notifications');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch notifications'));
     }
   }
 );
@@ -65,7 +66,7 @@ export const markAsRead = createAsyncThunk(
       const response = await notificationsAPI.markAsRead(notificationId);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to mark notification as read');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to mark notification as read'));
     }
   }
 );
@@ -77,7 +78,7 @@ export const markAllAsRead = createAsyncThunk(
       const response = await notificationsAPI.markAllAsRead();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to mark all notifications as read');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to mark all notifications as read'));
     }
   }
 );
@@ -89,7 +90,7 @@ export const updateNotificationSettings = createAsyncThunk(
       const response = await notificationsAPI.updateSettings(settings);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to update notification settings');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to update notification settings'));
     }
   }
 );

@@ -11,6 +11,7 @@ import gamificationService, {
   LeaderboardEntry,
   CommunityCredit,
 } from '../../services/gamification';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface GamificationState {
   profile: UserCivicProfile | null;
@@ -50,7 +51,7 @@ export const fetchMyProfile = createAsyncThunk(
       const data = await gamificationService.getMyProfile();
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch profile');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch profile'));
     }
   }
 );
@@ -65,7 +66,7 @@ export const fetchLevels = createAsyncThunk(
       const data = await gamificationService.getLevels();
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch levels');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch levels'));
     }
   }
 );
@@ -80,7 +81,7 @@ export const fetchAchievements = createAsyncThunk(
       const data = await gamificationService.getAchievements(category);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch achievements');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch achievements'));
     }
   }
 );
@@ -95,7 +96,7 @@ export const fetchMyAchievements = createAsyncThunk(
       const data = await gamificationService.getMyAchievements();
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch user achievements');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch user achievements'));
     }
   }
 );
@@ -110,7 +111,7 @@ export const fetchRecentActivities = createAsyncThunk(
       const data = await gamificationService.getRecentActivities(limit);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch activities');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch activities'));
     }
   }
 );
@@ -125,7 +126,7 @@ export const fetchLeaderboard = createAsyncThunk(
       const data = await gamificationService.getLeaderboard(timeframe);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch leaderboard');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch leaderboard'));
     }
   }
 );
@@ -140,7 +141,7 @@ export const fetchAvailableRedemptions = createAsyncThunk(
       const data = await gamificationService.getAvailableRedemptions();
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch redemptions');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch redemptions'));
     }
   }
 );
@@ -155,7 +156,7 @@ export const redeemCredits = createAsyncThunk(
       const data = await gamificationService.redeemCredits(benefitType);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to redeem credits');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to redeem credits'));
     }
   }
 );
@@ -170,7 +171,7 @@ export const fetchMyRedemptions = createAsyncThunk(
       const data = await gamificationService.getMyRedemptions();
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to fetch redemption history');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch redemption history'));
     }
   }
 );

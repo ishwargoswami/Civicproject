@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { transparencyAPI } from '../../services/api';
+import { transparencyAPI } from '../../services/realApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 // Types
 export interface Department {
@@ -296,7 +297,7 @@ export const fetchDashboardStats = createAsyncThunk(
       const response = await transparencyAPI.getDashboardStats();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch dashboard stats');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch dashboard stats'));
     }
   }
 );
@@ -308,7 +309,7 @@ export const fetchDepartments = createAsyncThunk(
       const response = await transparencyAPI.getDepartments();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch departments');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch departments'));
     }
   }
 );
@@ -320,7 +321,7 @@ export const fetchCategories = createAsyncThunk(
       const response = await transparencyAPI.getCategories();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch categories');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch categories'));
     }
   }
 );
@@ -335,7 +336,7 @@ export const fetchPublicSpending = createAsyncThunk(
       });
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch public spending');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch public spending'));
     }
   }
 );
@@ -347,7 +348,7 @@ export const fetchSpendingDetails = createAsyncThunk(
       const response = await transparencyAPI.getSpendingDetails(id);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch spending details');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch spending details'));
     }
   }
 );
@@ -362,7 +363,7 @@ export const fetchPublicProjects = createAsyncThunk(
       });
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch public projects');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch public projects'));
     }
   }
 );
@@ -374,7 +375,7 @@ export const fetchProjectDetails = createAsyncThunk(
       const response = await transparencyAPI.getProjectDetails(id);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch project details');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch project details'));
     }
   }
 );
@@ -386,7 +387,7 @@ export const fetchPerformanceMetrics = createAsyncThunk(
       const response = await transparencyAPI.getPerformanceMetrics(filters);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch performance metrics');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch performance metrics'));
     }
   }
 );
@@ -401,7 +402,7 @@ export const fetchPublicDocuments = createAsyncThunk(
       });
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch public documents');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch public documents'));
     }
   }
 );
@@ -414,7 +415,7 @@ export const fetchSpendingByDepartment = createAsyncThunk(
       const response = await transparencyAPI.getSpendingByDepartment(year);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch spending by department');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch spending by department'));
     }
   }
 );
@@ -426,7 +427,7 @@ export const fetchSpendingByCategory = createAsyncThunk(
       const response = await transparencyAPI.getSpendingByCategory(year);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch spending by category');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch spending by category'));
     }
   }
 );
@@ -438,7 +439,7 @@ export const fetchSpendingTrends = createAsyncThunk(
       const response = await transparencyAPI.getSpendingTrends(year);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch spending trends');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch spending trends'));
     }
   }
 );
@@ -450,7 +451,7 @@ export const fetchProjectStatusDistribution = createAsyncThunk(
       const response = await transparencyAPI.getProjectStatusDistribution();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch project status distribution');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch project status distribution'));
     }
   }
 );
@@ -462,7 +463,7 @@ export const fetchBudgetOverview = createAsyncThunk(
       const response = await transparencyAPI.getBudgetOverview();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch budget overview');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch budget overview'));
     }
   }
 );

@@ -5,7 +5,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.db.models import Sum, Count, Avg, Q, F
 from django.db.models.functions import TruncMonth, TruncYear
 from django.utils import timezone
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from datetime import datetime, timedelta
 import calendar
 
@@ -161,13 +161,13 @@ class PublicProjectViewSet(viewsets.ModelViewSet):
     
     def get_permissions(self):
         """Allow public read access, require authentication for updates"""
-        if self.action in ['list', 'retrieve', 'status_distribution', 'overdue']:
+        if self.action in ['list', 'retrieve', 'status_distribution', 'overdue', 'over_budget']:
             return [AllowAny()]
         return [IsAuthenticated()]
     
     def get_queryset(self):
         # For read operations, show public projects
-        if self.action in ['list', 'retrieve', 'status_distribution', 'overdue']:
+        if self.action in ['list', 'retrieve', 'status_distribution', 'overdue', 'over_budget']:
             queryset = PublicProject.objects.filter(is_public=True).select_related(
                 'department', 'category', 'manager'
             ).prefetch_related('milestones')
@@ -339,8 +339,17 @@ class PublicDocumentViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(document_type=document_type)
         if department:
             queryset = queryset.filter(department__slug=department)
-            
+
         return queryset
+
+    @action(detail=True, methods=['get'])
+    def download(self, request, pk=None):
+        """Redirect to the stored document file (frontend expects this)."""
+        document = self.get_object()
+        if not document.file:
+            return Response({'message': 'No file attached to this document.'},
+                            status=status.HTTP_404_NOT_FOUND)
+        return redirect(document.file.url)
 
 
 # Standalone view for project updates (works without server restart)

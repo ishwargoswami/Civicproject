@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { AppDispatch, RootState } from '../store';
 import { createIssue, fetchIssues } from '../store/slices/issuesSlice';
+import { compressImages } from '../utils/imageCompression';
 
 const CreateIssue: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -34,6 +35,7 @@ const CreateIssue: React.FC = () => {
   const [images, setImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [locationError, setLocationError] = useState('');
+  const [submitError, setSubmitError] = useState('');
   const [isGettingLocation, setIsGettingLocation] = useState(false);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -133,17 +135,27 @@ const CreateIssue: React.FC = () => {
       return;
     }
 
+    setSubmitError('');
     try {
+      // Compress proof photos before upload (mobile data + storage).
+      const compressed = await compressImages(images);
       const result = await dispatch(createIssue({
         ...formData,
-        images
+        images: compressed
       }));
 
       if (createIssue.fulfilled.match(result)) {
         navigate('/dashboard/issues');
+      } else {
+        // Never fail silently: show why the issue was not saved.
+        setSubmitError(
+          (result.payload as string) ||
+          'Your issue could not be saved. Please check your connection and try again.'
+        );
       }
     } catch (error) {
       console.error('Failed to create issue:', error);
+      setSubmitError('Your issue could not be saved. Please try again.');
     }
   };
 
@@ -176,6 +188,11 @@ const CreateIssue: React.FC = () => {
         onSubmit={handleSubmit}
         className="bg-white/5 border border-white/10 rounded-xl p-8 space-y-6"
       >
+        {submitError && (
+          <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {submitError}
+          </div>
+        )}
         {/* Title */}
         <div>
           <label htmlFor="title" className="block text-sm font-medium text-gray-300 mb-2">
