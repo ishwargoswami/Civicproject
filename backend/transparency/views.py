@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from django.db.models import Sum, Count, Avg, Q, F
 from django.db.models.functions import TruncMonth, TruncYear
 from django.utils import timezone
@@ -21,6 +21,23 @@ from .serializers import (
     ProjectStatusDistributionSerializer, BudgetOverviewSerializer,
     TransparencyDashboardStatsSerializer
 )
+from issues.services import is_official_or_admin
+
+
+def _check_project_update_permission(user, project):
+    """Return a 403 Response if user is not an admin/staff or verified department official."""
+    if not is_official_or_admin(user):
+        return Response(
+            {'error': 'Only verified officials or administrators can update projects'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    if getattr(user, 'role', None) == 'official' and not (user.is_staff or user.is_superuser):
+        if not user.department_name or user.department_name != project.department.name:
+            return Response(
+                {'error': 'You can only update projects from your department'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+    return None
 
 
 class DepartmentViewSet(viewsets.ReadOnlyModelViewSet):
@@ -156,14 +173,23 @@ class PublicSpendingViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
+class _IsVerifiedOfficialOrAdmin(BasePermission):
+    """Allow write actions only to verified officials, admins, or staff."""
+
+    message = 'Only verified officials or administrators can perform this action.'
+
+    def has_permission(self, request, view):
+        return is_official_or_admin(request.user)
+
+
 class PublicProjectViewSet(viewsets.ModelViewSet):
     serializer_class = PublicProjectSerializer
     
     def get_permissions(self):
-        """Allow public read access, require authentication for updates"""
+        """Allow public read access, require verified official or admin for writes."""
         if self.action in ['list', 'retrieve', 'status_distribution', 'overdue', 'over_budget']:
             return [AllowAny()]
-        return [IsAuthenticated()]
+        return [_IsVerifiedOfficialOrAdmin()]
     
     def get_queryset(self):
         # For read operations, show public projects
@@ -171,18 +197,12 @@ class PublicProjectViewSet(viewsets.ModelViewSet):
             queryset = PublicProject.objects.filter(is_public=True).select_related(
                 'department', 'category', 'manager'
             ).prefetch_related('milestones')
+        elif is_official_or_admin(self.request.user):
+            queryset = PublicProject.objects.all().select_related(
+                'department', 'category', 'manager'
+            ).prefetch_related('milestones')
         else:
-            # For update operations, show user's department projects
-            if self.request.user.is_authenticated:
-                # Use department_name field directly from User model
-                if self.request.user.department_name:
-                    queryset = PublicProject.objects.filter(
-                        department__name=self.request.user.department_name
-                    ).select_related('department', 'category', 'manager').prefetch_related('milestones')
-                else:
-                    queryset = PublicProject.objects.none()
-            else:
-                queryset = PublicProject.objects.none()
+            queryset = PublicProject.objects.none()
         
         # Filter parameters
         status_param = self.request.query_params.get('status')
@@ -227,26 +247,13 @@ class PublicProjectViewSet(viewsets.ModelViewSet):
         serializer = PublicProjectSummarySerializer(queryset, many=True)
         return Response(serializer.data)
     
-    @action(detail=True, methods=['post'], permission_classes=[IsAuthenticated])
+    @action(detail=True, methods=['post'], permission_classes=[_IsVerifiedOfficialOrAdmin])
     def update_progress(self, request, pk=None):
-        """Update project progress and status (officials only)"""
+        """Update project progress and status (verified officials or admins only)."""
         project = self.get_object()
-        user = request.user
-        
-        # Check permissions - only officials from the same department or admins
-        if user.role not in ['official', 'admin']:
-            return Response(
-                {'error': 'Only officials can update projects'}, 
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        if user.role == 'official':
-            # Check if user has a department assigned and it matches the project's department
-            if not user.department_name or user.department_name != project.department.name:
-                return Response(
-                    {'error': 'You can only update projects from your department'}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
+        denied = _check_project_update_permission(request.user, project)
+        if denied is not None:
+            return denied
         
         # Update progress
         progress = request.data.get('progress_percentage')
@@ -356,25 +363,12 @@ class PublicDocumentViewSet(viewsets.ReadOnlyModelViewSet):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def update_project_progress(request, pk):
-    """Update project progress and status (officials only)"""
+    """Update project progress and status (verified officials or admins only)."""
     try:
         project = get_object_or_404(PublicProject, pk=pk)
-        user = request.user
-        
-        # Check permissions - only officials from the same department or admins
-        if user.role not in ['official', 'admin']:
-            return Response(
-                {'error': 'Only officials can update projects'}, 
-                status=status.HTTP_403_FORBIDDEN
-            )
-        
-        if user.role == 'official':
-            # Check if user has a department assigned and it matches the project's department
-            if not user.department_name or user.department_name != project.department.name:
-                return Response(
-                    {'error': 'You can only update projects from your department'}, 
-                    status=status.HTTP_403_FORBIDDEN
-                )
+        denied = _check_project_update_permission(request.user, project)
+        if denied is not None:
+            return denied
         
         # Update progress
         progress = request.data.get('progress_percentage')
