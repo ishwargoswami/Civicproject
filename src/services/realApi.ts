@@ -25,45 +25,59 @@ apiClient.interceptors.request.use(
   }
 );
 
+const PUBLIC_PATHS = ['/login', '/register', '/terms', '/privacy', '/unauthorized', '/'];
+
+const clearStoredSessionAndMaybeRedirect = (requestUrl?: string) => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('user');
+
+  const isAuthBootMe = Boolean(requestUrl?.includes('/auth/me/'));
+  const currentPath =
+    typeof window !== 'undefined' ? window.location.pathname : '/';
+  const isPublicPage = PUBLIC_PATHS.includes(currentPath);
+
+  if (!isAuthBootMe && !isPublicPage && typeof window !== 'undefined') {
+    window.location.href = '/login';
+  }
+};
+
 // Response interceptor for error handling
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Only handle 401 errors that are not from login/register endpoints
-    if (error.response?.status === 401 && 
-        !error.config?.url?.includes('/auth/login/') && 
-        !error.config?.url?.includes('/auth/register/')) {
-      
-      // Try to refresh token first
+    const requestUrl: string | undefined = error.config?.url;
+    // Handle 401 errors while never recursing on login, register, or token refresh endpoints
+    if (
+      error.response?.status === 401 &&
+      !requestUrl?.includes('/auth/login/') &&
+      !requestUrl?.includes('/auth/register/') &&
+      !requestUrl?.includes('/auth/token/refresh/')
+    ) {
       const refreshToken = localStorage.getItem('refreshToken');
       if (refreshToken && !error.config?._retry) {
         error.config._retry = true;
-        
-        return apiClient.post('/auth/token/refresh/', { refresh: refreshToken })
-          .then(response => {
+
+        return apiClient
+          .post('/auth/token/refresh/', { refresh: refreshToken }, { _retry: true } as Record<string, unknown>)
+          .then((response) => {
             const newToken = response.data.access;
             localStorage.setItem('token', newToken);
-            
+
             // Retry the original request with new token
             error.config.headers.Authorization = `Bearer ${newToken}`;
             return apiClient(error.config);
           })
-          .catch(refreshError => {
-            // Refresh failed, clear tokens and redirect
-            localStorage.removeItem('token');
-            localStorage.removeItem('refreshToken');
-            window.location.href = '/login';
+          .catch((refreshError) => {
+            clearStoredSessionAndMaybeRedirect(requestUrl);
             return Promise.reject(refreshError);
           });
-      } else {
-        // No refresh token or refresh already tried, clear and redirect
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        window.location.href = '/login';
       }
+
+      clearStoredSessionAndMaybeRedirect(requestUrl);
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 // Real Authentication API

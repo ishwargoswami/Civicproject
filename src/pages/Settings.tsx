@@ -78,28 +78,28 @@ const Settings: React.FC = () => {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6 pb-24 sm:pb-8 overflow-x-hidden">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="mb-8"
+        className="mb-6 sm:mb-8"
       >
-        <h1 className="text-3xl font-bold text-white mb-2">Settings</h1>
-        <p className="text-gray-400">Manage your profile and notification preferences</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">Settings</h1>
+        <p className="text-sm sm:text-base text-gray-400">Manage your profile and notification preferences</p>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Sidebar Navigation */}
-        <div className="lg:col-span-1">
-          <div className="bg-white/5 border border-white/10 rounded-xl p-2 space-y-1 sticky top-6">
+        <div className="lg:col-span-1 min-w-0">
+          <div className="bg-white/5 border border-white/10 rounded-xl p-2 space-y-1 lg:sticky lg:top-6">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center px-4 py-3 rounded-lg transition-all ${
+                  className={`w-full min-h-[44px] flex items-center px-4 py-3 rounded-lg transition-all ${
                     activeTab === tab.id
                       ? 'bg-white/10 text-white'
                       : 'text-gray-400 hover:bg-white/5 hover:text-white'
@@ -114,7 +114,7 @@ const Settings: React.FC = () => {
         </div>
 
         {/* Content Area */}
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-3 min-w-0">
           <motion.div
             key={activeTab}
             initial={{ opacity: 0, x: 20 }}

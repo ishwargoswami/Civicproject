@@ -13,6 +13,24 @@ import uuid
 from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion, ChatAnalytics
 from .ai_engine import get_chatbot_ai
 
+LEGACY_KILLED_PHRASES = (
+    'points',
+    '48 hours',
+    '48h',
+    'civic levels',
+    'community credits',
+    'leaderboard',
+    '/dashboard/events',
+    '/dashboard/forum',
+    '/dashboard/transparency',
+)
+
+
+def contains_legacy_claim(text):
+    """Return True if a stored bot message contains removed Phase 0 claims."""
+    lowered = (text or '').lower()
+    return any(phrase in lowered for phrase in LEGACY_KILLED_PHRASES)
+
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
@@ -184,16 +202,21 @@ def get_chat_history(request, session_id):
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # Get messages
-    messages = session.messages.all().values(
+    # Get messages, filtering out any legacy Phase 0 bot messages that contain
+    # removed gamification/SLA/feature claims.
+    raw_messages = session.messages.all().values(
         'id', 'sender', 'message', 'intent', 'confidence',
         'quick_replies', 'created_at'
     )
-    
+    filtered_messages = [
+        msg for msg in raw_messages
+        if not (msg['sender'] == 'bot' and contains_legacy_claim(msg['message']))
+    ]
+
     return Response({
         'session_id': session_id,
         'started_at': session.started_at.isoformat(),
-        'messages': list(messages)
+        'messages': filtered_messages
     })
 
 

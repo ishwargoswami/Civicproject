@@ -159,7 +159,7 @@ const Maps: React.FC = () => {
       },
       (geoError) => {
         setIsLocating(false);
-        setMapNotice(getGeolocationErrorMessage(geoError));
+        setMapNotice(getGeolocationErrorMessage(geoError, 'map'));
       },
       HIGH_ACCURACY_GEO_OPTIONS,
     );
@@ -259,7 +259,7 @@ const Maps: React.FC = () => {
               onClick={handleLocateMe}
               disabled={isLocating}
               aria-label="Center map on my location"
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 text-white text-sm font-medium transition-colors"
+              className="min-h-[44px] flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:bg-blue-500/50 text-white text-sm font-medium transition-colors"
             >
               {isLocating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -272,7 +272,7 @@ const Maps: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowStats(!showStats)}
-              className={`p-2.5 rounded-xl transition-all duration-200 ${
+              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-all duration-200 ${
                 showStats
                   ? 'bg-blue-500 text-white'
                   : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
@@ -286,7 +286,7 @@ const Maps: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowLayers(!showLayers)}
-              className={`p-2.5 rounded-xl transition-all duration-200 ${
+              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-all duration-200 ${
                 showLayers
                   ? 'bg-purple-500 text-white'
                   : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
@@ -300,7 +300,7 @@ const Maps: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${
+              className={`min-h-[44px] flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${
                 showFilters
                   ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white'
                   : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
@@ -315,14 +315,14 @@ const Maps: React.FC = () => {
         {/* Search + Issues Toggle Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <form onSubmit={handleSearch} className="relative flex-1 max-w-md flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <div className="flex-1 min-w-0 flex items-center gap-2 px-3 bg-white/5 border border-white/10 rounded-xl focus-within:ring-2 focus-within:ring-blue-500">
+              <Search className="h-4 w-4 text-gray-400 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search area, street, or issue..."
-                className="w-full pl-9 pr-8 py-2.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[44px] py-2 bg-transparent text-base sm:text-sm text-white placeholder-gray-400 focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -335,7 +335,7 @@ const Maps: React.FC = () => {
                     delete nextFilters.search;
                     dispatch(setFilters(nextFilters));
                   }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
+                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-400 hover:text-white shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -344,7 +344,7 @@ const Maps: React.FC = () => {
             <button
               type="submit"
               disabled={isSearching}
-              className="px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm rounded-xl transition-colors shrink-0"
+              className="min-h-[44px] px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white text-sm rounded-xl transition-colors shrink-0"
             >
               {isSearching ? '...' : 'Search'}
             </button>
@@ -353,7 +353,7 @@ const Maps: React.FC = () => {
           <button
             type="button"
             onClick={() => dispatch(toggleLayer('issues'))}
-            className={`self-start sm:self-auto flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
+            className={`self-start sm:self-auto min-h-[44px] flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
               selectedLayers.includes('issues')
                 ? 'bg-white/10 text-white border border-white/20'
                 : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
@@ -409,7 +409,7 @@ const Maps: React.FC = () => {
               initial={{ opacity: 0, x: 300 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 300 }}
-              className="absolute top-4 right-6 z-40"
+              className="absolute top-4 right-4 sm:right-6 z-40"
             >
               <MapStatistics
                 statistics={statistics}
@@ -423,7 +423,7 @@ const Maps: React.FC = () => {
               initial={{ opacity: 0, x: -300 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -300 }}
-              className="absolute top-4 left-6 z-40"
+              className="absolute top-4 left-4 sm:left-6 z-40"
             >
               <LayerControl
                 layers={mapData?.layers || []}

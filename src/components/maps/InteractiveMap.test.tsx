@@ -211,6 +211,8 @@ describe('InteractiveMap issue-only rendering and popups', () => {
     expect(html).toContain('data-center="[23.0225,72.5714]"');
     expect(html).toContain('Deep pothole near school');
     expect(html).toContain('Equator benchmark');
+    expect(html).toContain('1 vote');
+    expect(html).toContain('3 votes');
     expect(html).not.toContain('Missing coordinates issue');
     expect(html).not.toContain('Fake dummy event');
     expect(html).toContain('href="/dashboard/issues/issue-1"');

@@ -110,7 +110,7 @@ const RegisterForm: React.FC = () => {
       
       if (!userData.email || !userData.firstName || !userData.lastName || !userData.password) {
         console.error('❌ Registration data is incomplete!', userData);
-        alert('Registration data was lost. Please fill the form again.');
+        setPasswordError('Registration session expired. Please fill out the form again.');
         dispatch(clearOTPState());
         return;
       }
@@ -340,7 +340,7 @@ const RegisterForm: React.FC = () => {
           <motion.button
             type="submit"
             disabled={isLoading}
-            className="w-full flex justify-center items-center px-4 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+            className="w-full min-h-[44px] flex justify-center items-center px-4 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
             whileHover={{ scale: isLoading ? 1 : 1.02 }}
             whileTap={{ scale: isLoading ? 1 : 0.98 }}
           >

@@ -4,6 +4,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
+vi.hoisted(() => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem: () => {},
+    removeItem: () => {},
+  });
+});
+
+import DashboardLayout from './DashboardLayout';
+
 function makeAuthStore(role: 'citizen' | 'official' | 'admin' = 'citizen') {
   return configureStore({
     reducer: {
@@ -24,14 +34,7 @@ function makeAuthStore(role: 'citizen' | 'official' | 'admin' = 'citizen') {
 }
 
 describe('DashboardLayout navigation', () => {
-  it('excludes Events, Rewards, Community, and Transparency from navigation', async () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => null,
-      setItem: () => {},
-      removeItem: () => {},
-    });
-    const { default: DashboardLayout } = await import('./DashboardLayout');
-
+  it('excludes Events, Rewards, Community, and Transparency from navigation', () => {
     const html = renderToStaticMarkup(
       <Provider store={makeAuthStore('citizen')}>
         <MemoryRouter initialEntries={['/dashboard']}>
@@ -44,7 +47,12 @@ describe('DashboardLayout navigation', () => {
     expect(html).toContain('Report Issue');
     expect(html).toContain('Issues');
     expect(html).toContain('Maps');
+    expect(html).toContain('Notifications');
     expect(html).toContain('Settings');
+    expect(html).toContain('aria-label="Notifications"');
+    expect(html).toContain('aria-label="Profile and settings"');
+    expect(html).toContain('>AP<');
+    expect(html).toContain('bg-gray-950');
 
     expect(html).not.toContain('Events');
     expect(html).not.toContain('Rewards');

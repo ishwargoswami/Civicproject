@@ -4,15 +4,18 @@ import { MemoryRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 
-describe('RegisterForm security gate', () => {
-  it('renders citizen-only signup with no role select or official option', async () => {
-    vi.stubGlobal('localStorage', {
-      getItem: () => null,
-      setItem: () => {},
-      removeItem: () => {},
-    });
-    const { default: RegisterForm } = await import('./RegisterForm');
+vi.hoisted(() => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem: () => {},
+    removeItem: () => {},
+  });
+});
 
+import RegisterForm from './RegisterForm';
+
+describe('RegisterForm security gate', () => {
+  it('renders citizen-only signup with no role select or official option', () => {
     const store = configureStore({
       reducer: {
         auth: () => ({

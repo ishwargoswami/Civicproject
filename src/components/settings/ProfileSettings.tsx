@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { User, Camera, Save, X, Phone, MapPin, FileText } from 'lucide-react';
 import { UserProfile, UserProfileUpdate } from '../../types/settings';
 import { settingsAPI } from '../../services/settingsApi';
+import { getInitials } from '../../utils/formatters';
 
 interface ProfileSettingsProps {
   profile: UserProfile | null;
@@ -115,7 +116,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white/5 border border-white/10 rounded-xl p-6"
+      className="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 min-w-0"
     >
       {/* Success Message */}
       {success && (
@@ -133,57 +134,61 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
 
       <form onSubmit={handleSubmit}>
         {/* Avatar Section */}
-        <div className="flex items-start space-x-6 mb-6">
-          <div className="relative">
-            <div className="w-24 h-24 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 p-0.5">
-              <div className="w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden">
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-12 h-12 text-gray-400" />
-                )}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
+          <div className="flex items-center gap-4 min-w-0 flex-1">
+            <div className="relative shrink-0">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 p-0.5">
+                <div className="w-full h-full rounded-full bg-black flex items-center justify-center overflow-hidden">
+                  {avatarPreview ? (
+                    <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-xl sm:text-2xl font-bold text-white" aria-hidden="true">
+                      {getInitials(profile.first_name, profile.last_name, profile.full_name)}
+                    </span>
+                  )}
+                </div>
               </div>
+              {isEditing && (
+                <label className="absolute bottom-0 right-0 bg-blue-500 rounded-full p-2 cursor-pointer hover:bg-blue-600 transition-colors min-w-[36px] min-h-[36px] flex items-center justify-center">
+                  <Camera className="w-4 h-4" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
-            {isEditing && (
-              <label className="absolute bottom-0 right-0 bg-blue-500 rounded-full p-2 cursor-pointer hover:bg-blue-600 transition-colors">
-                <Camera className="w-4 h-4" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarChange}
-                  className="hidden"
-                />
-              </label>
-            )}
+
+            <div className="flex-1 min-w-0">
+              <h3 className="text-lg sm:text-xl font-semibold text-white mb-1 truncate">{profile.full_name}</h3>
+              <p className="text-gray-400 text-xs sm:text-sm mb-2 truncate">{profile.email}</p>
+              <span className={`inline-block px-3 py-1 rounded-full text-xs ${
+                profile.role === 'official' ? 'bg-purple-500/20 text-purple-400' :
+                profile.role === 'admin' ? 'bg-red-500/20 text-red-400' :
+                'bg-blue-500/20 text-blue-400'
+              }`}>
+                {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'User'}
+              </span>
+            </div>
           </div>
 
-          <div className="flex-1">
-            <h3 className="text-xl font-semibold text-white mb-1">{profile.full_name}</h3>
-            <p className="text-gray-400 text-sm mb-2">{profile.email}</p>
-            <span className={`inline-block px-3 py-1 rounded-full text-xs ${
-              profile.role === 'official' ? 'bg-purple-500/20 text-purple-400' :
-              profile.role === 'admin' ? 'bg-red-500/20 text-red-400' :
-              'bg-blue-500/20 text-blue-400'
-            }`}>
-              {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'User'}
-            </span>
-          </div>
-
-          <div>
+          <div className="shrink-0">
             {!isEditing ? (
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
-                className="px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg transition-colors"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors font-medium text-sm"
               >
                 Edit Profile
               </button>
             ) : (
-              <div className="flex space-x-2">
+              <div className="flex items-center gap-2">
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition-colors disabled:opacity-50 flex items-center"
+                  className="flex-1 sm:flex-initial min-h-[44px] px-4 py-2 bg-green-500 hover:bg-green-600 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center text-sm font-medium"
                 >
                   <Save className="w-4 h-4 mr-2" />
                   {isLoading ? 'Saving...' : 'Save'}
@@ -192,7 +197,8 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
                   type="button"
                   onClick={handleCancel}
                   disabled={isLoading}
-                  className="px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50"
+                  aria-label="Cancel profile editing"
+                  className="min-w-[44px] min-h-[44px] px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -247,10 +253,10 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
               value={formData.phone_number}
               onChange={handleInputChange}
               disabled={!isEditing}
-              placeholder="+1234567890"
-              className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="+91 98765 43210"
+              className="w-full min-h-[44px] px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <p className="text-xs text-gray-400 mt-1">Include country code (e.g., +1)</p>
+            <p className="text-xs text-gray-400 mt-1">Include country code (e.g., +91)</p>
           </div>
 
           {/* Address */}

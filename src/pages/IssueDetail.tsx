@@ -21,12 +21,13 @@ import { AppDispatch, RootState } from '../store';
 import { fetchIssueById, clearCurrentIssue, voteOnIssue, addComment } from '../store/slices/issuesSlice';
 import PinPickerMap from '../components/maps/PinPickerMap';
 import { extractIssueCoordinates, formatAccuracyLabel } from '../utils/location';
+import { formatShortIssueRef, formatVoteCount } from '../utils/formatters';
 
 const IssueDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
-  const { currentIssue, comments, isLoading, error } = useSelector((state: RootState) => state.issues);
+  const { currentIssue, comments, isLoading, isVoting, error } = useSelector((state: RootState) => state.issues);
   
   // State for image lightbox
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -45,17 +46,10 @@ const IssueDetail: React.FC = () => {
   }, [dispatch, id]);
 
 
-  // Handle voting
+  // Handle voting (optimistic + disabled while in-flight; never triggers full-page spinner)
   const handleVote = async () => {
-    if (!currentIssue || !id) return;
-    
-    try {
-      await dispatch(voteOnIssue(id));
-      // Refresh the issue to get updated vote count
-      dispatch(fetchIssueById(id));
-    } catch (error) {
-      console.error('Failed to vote:', error);
-    }
+    if (!currentIssue || !id || isVoting) return;
+    await dispatch(voteOnIssue(id));
   };
 
   // Handle comment submission
@@ -161,13 +155,16 @@ const IssueDetail: React.FC = () => {
       >
         <button
           onClick={() => navigate('/dashboard/issues')}
-          className="mr-3 p-2 text-gray-400 hover:text-white transition-colors shrink-0"
+          aria-label="Back to issues"
+          className="mr-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-white transition-colors shrink-0 rounded-lg hover:bg-white/5"
         >
           <ArrowLeft className="h-6 w-6" />
         </button>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 break-words">{currentIssue.title || 'Issue Detail'}</h1>
-          <p className="text-xs sm:text-sm text-gray-400 break-all">Issue ID: {currentIssue.id}</p>
+          <p className="text-xs sm:text-sm text-gray-400" title={String(currentIssue.id)}>
+            Issue {formatShortIssueRef(currentIssue.id)}
+          </p>
         </div>
       </motion.div>
 
@@ -290,20 +287,23 @@ const IssueDetail: React.FC = () => {
         </div>
 
         {/* Stats & Actions */}
-        <div className="flex items-center justify-between pt-6 border-t border-white/10">
-          <div className="flex items-center space-x-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-white/10">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
             <button
+              type="button"
               onClick={handleVote}
-              className={`flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors ${
-                currentIssue.is_voted 
-                  ? 'bg-blue-500 text-white' 
-                  : 'text-gray-400 hover:text-blue-400 hover:bg-blue-500/10'
+              disabled={isVoting}
+              aria-pressed={Boolean(currentIssue.is_voted)}
+              className={`min-h-[44px] flex items-center space-x-2 px-4 py-2 rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
+                currentIssue.is_voted
+                  ? 'bg-blue-500 text-white'
+                  : 'text-gray-300 bg-white/5 hover:text-blue-400 hover:bg-blue-500/10'
               }`}
             >
               <ThumbsUp className="h-5 w-5" />
-              <span>{currentIssue.votes || 0} votes</span>
+              <span>{formatVoteCount(currentIssue.votes)}</span>
             </button>
-            <div className="flex items-center space-x-2 text-gray-400">
+            <div className="flex items-center space-x-2 text-gray-400 min-h-[44px]">
               <MessageCircle className="h-5 w-5" />
               <span>{currentIssue.comments_count || 0} comments</span>
             </div>

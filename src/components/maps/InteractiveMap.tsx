@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Icon, Map as LeafletMap } from 'leaflet';
@@ -12,6 +12,8 @@ import {
   formatAccuracyLabel,
   pickInitialMapViewport,
 } from '../../utils/location';
+import { formatVoteCount } from '../../utils/formatters';
+import { attachCooperativeTouchGestures } from '../../utils/mapGestures';
 import 'leaflet/dist/leaflet.css';
 
 export interface MapViewportTarget {
@@ -44,20 +46,27 @@ const createCustomIcon = (color: string, label: string) => {
   });
 };
 
-const MapEventHandler: React.FC<{ viewport?: MapViewportTarget | null }> = ({
-  viewport,
-}) => {
+const MapEventHandler: React.FC<{
+  viewport?: MapViewportTarget | null;
+  onShowGestureHint: (visible: boolean) => void;
+}> = ({ viewport, onShowGestureHint }) => {
   const map = useMap();
   const dispatch = useAppDispatch();
   const lastVersionRef = useRef<number>(-1);
 
   useEffect(() => {
-    map.dragging.enable();
     map.touchZoom.enable();
     map.doubleClickZoom.enable();
     map.scrollWheelZoom.enable();
     map.boxZoom.enable();
     map.keyboard.enable();
+
+    const container = map.getContainer?.();
+    const cleanupGestures = container
+      ? attachCooperativeTouchGestures(container, map, onShowGestureHint)
+      : () => {
+          map.dragging.enable();
+        };
 
     const handleMoveEnd = () => {
       const center = map.getCenter();
@@ -69,9 +78,10 @@ const MapEventHandler: React.FC<{ viewport?: MapViewportTarget | null }> = ({
 
     map.on('moveend', handleMoveEnd);
     return () => {
+      cleanupGestures();
       map.off('moveend', handleMoveEnd);
     };
-  }, [map, dispatch]);
+  }, [map, dispatch, onShowGestureHint]);
 
   useEffect(() => {
     if (!viewport || viewport.version === lastVersionRef.current) {
@@ -105,6 +115,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
     (state) => state.maps,
   );
   const mapRef = useRef<LeafletMap | null>(null);
+  const [gestureHint, setGestureHint] = useState(false);
 
   const issueIcon = useMemo(() => createCustomIcon('#EF4444', '!'), []);
   const pinnedIssues = useMemo(
@@ -165,7 +176,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
                       {issue.status.replace('_', ' ')}
                     </span>
                     <span className="capitalize">{issue.priority}</span>
-                    <span>• {issue.votes} votes</span>
+                    <span>• {formatVoteCount(issue.votes)}</span>
                   </div>
                 </div>
               </div>
@@ -192,7 +203,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
                 <Link
                   to={`/dashboard/issues/${issue.id}`}
                   style={{ color: '#ffffff' }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-700 !text-white px-2.5 py-1.5 rounded text-xs font-medium transition-colors"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-700 !text-white px-2.5 py-1.5 rounded text-xs font-medium transition-colors"
                 >
                   <span>View Issue</span>
                   <ExternalLink className="h-3 w-3" />
@@ -202,7 +213,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
                   onClick={() => {
                     mapRef.current?.setView([latitude, longitude], 16);
                   }}
-                  className="px-2.5 py-1.5 border border-gray-300 text-gray-700 hover:bg-gray-100 rounded text-xs transition-colors"
+                  className="min-h-[44px] px-3 py-1.5 border border-gray-300 text-gray-700 hover:bg-gray-100 rounded text-xs transition-colors"
                 >
                   Zoom
                 </button>
@@ -235,7 +246,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
         boxZoom={true}
         keyboard={true}
       >
-        <MapEventHandler viewport={viewport} />
+        <MapEventHandler viewport={viewport} onShowGestureHint={setGestureHint} />
 
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -244,6 +255,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
 
         {mapData && renderIssueMarkers()}
       </MapContainer>
+
+      {gestureHint && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 rounded-xl z-30 px-4">
+          <span className="bg-slate-950/90 border border-white/20 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full shadow-lg text-center">
+            Use two fingers to move the map
+          </span>
+        </div>
+      )}
     </div>
   );
 };

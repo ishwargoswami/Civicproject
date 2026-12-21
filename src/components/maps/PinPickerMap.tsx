@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type LType from 'leaflet';
+import { attachCooperativeTouchGestures } from '../../utils/mapGestures';
 
 interface PinPickerMapProps {
   latitude: number | null;
@@ -51,6 +52,8 @@ const PinPickerMap: React.FC<PinPickerMapProps> = ({
   const mapRef = useRef<LType.Map | null>(null);
   const markerRef = useRef<LType.Marker | null>(null);
   const leafletRef = useRef<typeof LType | null>(null);
+  const [gestureHint, setGestureHint] = useState(false);
+  const cleanupGesturesRef = useRef<(() => void) | null>(null);
   const onPinChangeRef = useRef(onPinChange);
   onPinChangeRef.current = onPinChange;
 
@@ -84,8 +87,14 @@ const PinPickerMap: React.FC<PinPickerMapProps> = ({
         center: startCenter,
         zoom: hasValidPin ? Math.max(initialZoom, 15) : initialZoom,
         zoomControl: true,
-        scrollWheelZoom: !readOnly,
+        scrollWheelZoom: false,
       });
+
+      cleanupGesturesRef.current = attachCooperativeTouchGestures(
+        containerRef.current,
+        map,
+        setGestureHint,
+      );
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
@@ -131,6 +140,8 @@ const PinPickerMap: React.FC<PinPickerMapProps> = ({
 
     return () => {
       cancelled = true;
+      cleanupGesturesRef.current?.();
+      cleanupGesturesRef.current = null;
       if (markerRef.current) {
         markerRef.current.remove();
         markerRef.current = null;
@@ -189,13 +200,22 @@ const PinPickerMap: React.FC<PinPickerMapProps> = ({
 
   return (
     <div className="space-y-2">
-      <div
-        ref={containerRef}
-        data-testid="pin-picker-map"
-        role="region"
-        aria-label={ariaLabel}
-        className={`w-full ${heightClassName} rounded-lg overflow-hidden border border-white/15 bg-slate-800/80 z-0`}
-      />
+      <div className="relative">
+        <div
+          ref={containerRef}
+          data-testid="pin-picker-map"
+          role="region"
+          aria-label={ariaLabel}
+          className={`w-full ${heightClassName} rounded-lg overflow-hidden border border-white/15 bg-slate-800/80 z-0`}
+        />
+        {gestureHint && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 rounded-lg z-20 px-4">
+            <span className="bg-slate-950/90 border border-white/20 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-full shadow-lg text-center">
+              Use two fingers to move the map
+            </span>
+          </div>
+        )}
+      </div>
       {!readOnly && (
         <p className="text-xs text-gray-400">
           {hasValidPin

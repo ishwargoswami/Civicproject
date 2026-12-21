@@ -103,36 +103,36 @@ const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6 pb-24 sm:pb-8 overflow-x-hidden">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="mb-8"
+        className="mb-6 sm:mb-8"
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2 break-words">
               Welcome back, {user?.first_name || 'Citizen'}!
             </h1>
-            <p className="text-gray-400">
+            <p className="text-sm sm:text-base text-gray-400">
               Report local issues, support neighbours, and track fixes through verification
             </p>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link
               to="/dashboard/issues/new"
-              className="flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+              className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm font-medium whitespace-nowrap"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 mr-2 shrink-0" />
               Report Issue
             </Link>
             <Link
               to="/dashboard/issues"
-              className="flex items-center px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors"
+              className="flex-1 sm:flex-initial min-h-[44px] flex items-center justify-center px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg transition-colors text-sm font-medium whitespace-nowrap"
             >
-              <AlertTriangle className="h-4 w-4 mr-2" />
+              <AlertTriangle className="h-4 w-4 mr-2 shrink-0" />
               Browse Issues
             </Link>
           </div>
@@ -140,20 +140,20 @@ const Dashboard: React.FC = () => {
       </motion.div>
 
       {/* Tabs */}
-      <div className="mb-8">
+      <div className="mb-6 sm:mb-8">
         <div className="border-b border-white/10">
-          <nav className="flex space-x-8 overflow-x-auto">
+          <nav className="flex flex-wrap sm:flex-nowrap gap-x-4 gap-y-1 sm:gap-8">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as 'overview' | 'my_activity' | 'local_updates')}
-                className={`flex items-center py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] flex items-center py-2.5 sm:py-3 px-1 border-b-2 font-medium text-xs sm:text-sm whitespace-nowrap transition-colors shrink-0 ${
                   activeTab === tab.id
                     ? 'border-blue-500 text-blue-400'
                     : 'border-transparent text-gray-400 hover:text-gray-300'
                 }`}
               >
-                <tab.icon className="h-5 w-5 mr-2" />
+                <tab.icon className="h-4 w-4 sm:h-5 sm:w-5 mr-1.5 sm:mr-2 shrink-0" />
                 {tab.label}
               </button>
             ))}
@@ -171,7 +171,7 @@ const Dashboard: React.FC = () => {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: index * 0.1 }}
-                className={`${stat.bgColor} ${stat.borderColor} border rounded-xl p-6`}
+                className={`${stat.bgColor} ${stat.borderColor} border rounded-xl p-4 sm:p-6 min-w-0`}
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className={`p-3 ${stat.bgColor} rounded-lg`}>
@@ -239,9 +239,9 @@ const Dashboard: React.FC = () => {
               )}
               {myRecentIssues.map((issue) => (
                 <div key={issue.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-2">
                         <span
                           className={`px-2 py-1 rounded-full text-xs ${
                             issue.status === 'resolved'
@@ -283,7 +283,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <Link
                       to={`/dashboard/issues/${issue.id}`}
-                      className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm shrink-0"
+                      className="min-h-[44px] px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm inline-flex items-center justify-center shrink-0"
                     >
                       View Details
                     </Link>
@@ -309,9 +309,9 @@ const Dashboard: React.FC = () => {
               )}
               {localUpdates.map((update) => (
                 <div key={update.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
-                  <div className="flex items-start space-x-3">
+                  <div className="flex items-start gap-3">
                     <div
-                      className={`p-2 rounded-full ${
+                      className={`p-2 rounded-full shrink-0 ${
                         update.severity === 'high'
                           ? 'bg-red-500/20 text-red-400'
                           : 'bg-yellow-500/20 text-yellow-400'
@@ -319,9 +319,9 @@ const Dashboard: React.FC = () => {
                     >
                       <AlertTriangle className="h-4 w-4" />
                     </div>
-                    <div className="flex-1">
-                      <h4 className="text-white font-medium mb-1">{update.title}</h4>
-                      <p className="text-gray-400 text-sm mb-2">{update.description}</p>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-medium mb-1 break-words">{update.title}</h4>
+                      <p className="text-gray-400 text-sm mb-2 break-words">{update.description}</p>
                       <p className="text-gray-500 text-xs">{update.timeAgo}</p>
                     </div>
                     <span

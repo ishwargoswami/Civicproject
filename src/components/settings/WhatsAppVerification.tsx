@@ -28,7 +28,7 @@ const WhatsAppVerification: React.FC<WhatsAppVerificationProps> = ({
     }
 
     if (!phone.startsWith('+')) {
-      setError('Phone number must include country code (e.g., +1234567890)');
+      setError('Phone number must include country code (e.g., +91 98765 43210)');
       return;
     }
 
@@ -146,13 +146,13 @@ const WhatsAppVerification: React.FC<WhatsAppVerificationProps> = ({
         animate={{ opacity: 1, y: 0 }}
         className="bg-green-500/10 border border-green-500/30 rounded-lg p-4"
       >
-        <div className="flex items-start justify-between">
-          <div className="flex items-start">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start min-w-0">
             <CheckCircle className="w-5 h-5 text-green-400 mr-3 mt-0.5 flex-shrink-0" />
-            <div>
+            <div className="min-w-0">
               <h4 className="text-white font-medium mb-1">WhatsApp Verified</h4>
-              <p className="text-sm text-gray-300">
-                Your phone number <span className="font-mono">{phoneNumber}</span> is verified.
+              <p className="text-sm text-gray-300 break-words">
+                Your phone number <span className="font-mono break-all">{phoneNumber}</span> is verified.
                 You'll receive important notifications via WhatsApp.
               </p>
             </div>
@@ -160,7 +160,7 @@ const WhatsAppVerification: React.FC<WhatsAppVerificationProps> = ({
           <button
             onClick={handleRemovePhone}
             disabled={isLoading}
-            className="text-sm text-red-400 hover:text-red-300 transition-colors disabled:opacity-50"
+            className="self-start min-h-[44px] px-3 text-sm text-red-400 hover:text-red-300 transition-colors disabled:opacity-50 shrink-0"
           >
             Remove
           </button>
