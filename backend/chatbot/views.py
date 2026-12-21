@@ -9,6 +9,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from django.utils import timezone
 from django.db import models
 from django.db.models import Count, Avg, Q
+import math
 import uuid
 
 from ai.assistant import get_grounded_assistant
@@ -18,6 +19,18 @@ from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion, Chat
 
 class AIChatThrottle(ScopedRateThrottle):
     scope = 'ai_chat'
+
+
+def _authorize_chat_session(request, session):
+    """Ensure private user sessions cannot be read or used via leaked session_id."""
+    if session.user_id is not None:
+        user = getattr(request, 'user', None)
+        if not getattr(user, 'is_authenticated', False) or user.id != session.user_id:
+            return Response(
+                {'error': 'You do not have permission to access this chat session.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+    return None
 
 LEGACY_KILLED_PHRASES = (
     'points',
@@ -134,7 +147,7 @@ def send_message(request):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    # Get session
+    # Get session and enforce ownership
     try:
         session = ChatSession.objects.get(session_id=session_id, is_active=True)
     except ChatSession.DoesNotExist:
@@ -142,6 +155,34 @@ def send_message(request):
             {'error': 'Invalid or expired session'},
             status=status.HTTP_404_NOT_FOUND
         )
+
+    auth_error = _authorize_chat_session(request, session)
+    if auth_error is not None:
+        return auth_error
+
+    raw_lat = request.data.get('latitude')
+    raw_lng = request.data.get('longitude')
+    lat = None
+    lng = None
+    if (raw_lat is None) != (raw_lng is None):
+        return Response(
+            {'error': 'Provide both latitude and longitude together.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if raw_lat is not None and raw_lng is not None:
+        try:
+            lat = float(raw_lat)
+            lng = float(raw_lng)
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'Latitude and longitude must be valid numbers.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not math.isfinite(lat) or not math.isfinite(lng) or not (-90.0 <= lat <= 90.0) or not (-180.0 <= lng <= 180.0):
+            return Response(
+                {'error': 'Latitude must be between -90 and 90, and longitude between -180 and 180.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
     # Update last message time
     session.last_message_at = timezone.now()
@@ -154,20 +195,11 @@ def send_message(request):
         message=user_message
     )
 
-    raw_lat = request.data.get('latitude')
-    raw_lng = request.data.get('longitude')
-    lat = None
-    lng = None
-    if raw_lat is not None and raw_lng is not None:
-        try:
-            lat = float(raw_lat)
-            lng = float(raw_lng)
-        except (TypeError, ValueError):
-            lat, lng = None, None
     area_hint = str(request.data.get('area') or '')[:300]
 
+    # Never infer identity from session.user when caller is anonymous
     active_user = (
-        request.user if getattr(request.user, 'is_authenticated', False) else session.user
+        request.user if getattr(request.user, 'is_authenticated', False) else None
     )
     assistant = get_grounded_assistant()
     result = assistant.generate_reply(
@@ -242,6 +274,10 @@ def get_chat_history(request, session_id):
             {'error': 'Session not found'},
             status=status.HTTP_404_NOT_FOUND
         )
+
+    auth_error = _authorize_chat_session(request, session)
+    if auth_error is not None:
+        return auth_error
     
     # Get messages, filtering out any legacy Phase 0 bot messages that contain
     # removed gamification/SLA/feature claims.
@@ -317,6 +353,9 @@ def end_chat_session(request):
     
     try:
         session = ChatSession.objects.get(session_id=session_id, is_active=True)
+        auth_error = _authorize_chat_session(request, session)
+        if auth_error is not None:
+            return auth_error
         session.end_session()
         
         return Response({'message': 'Chat session ended'})

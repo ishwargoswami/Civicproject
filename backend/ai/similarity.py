@@ -108,11 +108,13 @@ def find_similar_open_issues(
         )
         # Cross-lingual safety net: same predicted category within 250m still
         # surfaces as a possible duplicate even across Devanagari/Gujarati/English.
-        if same_category and dist_m <= 250.0:
+        if same_category and dist_m <= 250.0 and text_score < min_score:
             proximity_score = 0.45 * (1.0 - min(dist_m, 250.0) / 300.0)
-            combined_score = max(text_score, proximity_score)
+            combined_score = proximity_score
+            match_type = 'nearby_category'
         else:
             combined_score = text_score
+            match_type = 'text'
 
         score = round(combined_score, 3)
         if score >= min_score:
@@ -126,6 +128,7 @@ def find_similar_open_issues(
                     'status': issue.status,
                     'area': issue.area,
                     'similarity_score': score,
+                    'match_type': match_type,
                     'distance_m': dist_m,
                     'supporter_count': int(getattr(issue, 'supporter_count', 0) or 0),
                 }

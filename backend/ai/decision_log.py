@@ -1,16 +1,20 @@
-"""Privacy-preserving AI decision logging helpers (hashed input, never raw PII)."""
+"""Privacy-preserving AI decision logging helpers (keyed HMAC hash, never raw PII)."""
 from __future__ import annotations
 
 import hashlib
+import hmac
 from typing import Any, Dict, Optional
+
+from django.conf import settings
 
 from .models import AIDecisionLog
 
 
 def hash_input_payload(*parts: Any) -> str:
-    """Return deterministic SHA-256 hex digest of normalized input text."""
+    """Return deterministic HMAC-SHA256 hex digest using server SECRET_KEY."""
     joined = '|'.join(str(part or '').strip() for part in parts)
-    return hashlib.sha256(joined.encode('utf-8')).hexdigest()
+    key = (getattr(settings, 'SECRET_KEY', '') or 'dev-fallback-key').encode('utf-8')
+    return hmac.new(key, joined.encode('utf-8'), hashlib.sha256).hexdigest()
 
 
 def record_ai_decision(

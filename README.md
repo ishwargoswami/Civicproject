@@ -1,6 +1,6 @@
 # Civic Platform
 
-A full-stack civic tech platform connecting citizens, government officials, and administrators to report community issues, collaborate in forums, manage events, track public transparency data, and earn civic rewards.
+A full-stack civic proof-and-escalation platform connecting citizens, government officials, and administrators to report neighbourhood issues with photos, rally neighbour support, track transparent status timelines, and verify fixes with before/after proof.
 
 ## Live Links
 
@@ -15,7 +15,7 @@ A full-stack civic tech platform connecting citizens, government officials, and 
 - **Events**: Browse, create, RSVP, and volunteer.
 - **Maps**: Interactive Leaflet map with layers, clustering, and filters.
 - **Transparency**: Public spending, projects, milestones, and performance charts.
-- **Auth & Rewards**: Role-based JWT auth with email OTP verification, civic points/achievements, leaderboard, and AI assistant widget.
+- **Auth & Assistant**: Role-based JWT auth with email OTP verification, notifications, and live DB-grounded Civic Assistant.
 - **PWA**: Installable web app with service worker and offline banner.
 
 ## Tech Stack
@@ -90,7 +90,7 @@ flowchart LR
 
 ### How It Works
 
-1. **Multilingual Classifier (`classifier.py`):** Word `(1, 2)` + character `char_wb (3, 5)` TF-IDF features with `LogisticRegression` trained deterministically from `data/ai_seed_examples.csv` (`256` synthetic examples across `road_pothole`, `garbage`, `water_drainage`, `streetlight` × `en`/`hi`/`gu`/`hinglish`). Falls back gracefully to curated keyword scoring (`rules-fallback-v1.0`) if `scikit-learn` is unavailable.
+1. **Multilingual Classifier (`classifier.py`):** Word `(1, 2)` + character `char_wb (3, 5)` TF-IDF features with `LogisticRegression` trained deterministically from `backend/ai/data/ai_seed_examples.csv` (`256` synthetic examples across `road_pothole`, `garbage`, `water_drainage`, `streetlight` × `en`/`hi`/`gu`/`hinglish`). Fits in worker warmup (`wsgi.py` / `evaluate_ai --warmup-only`) and falls back gracefully to curated keyword scoring (`rules-fallback-v1.0`) if `scikit-learn` is unavailable.
 2. **Language & Title Cleanup (`language.py`):** Script detection for Devanagari (`hi`) and Gujarati (`gu`), Hinglish token scoring, and conservative single-line title normalization without inventing facts.
 3. **500m Duplicate Check (`similarity.py`):** Compares draft text via hybrid word/character TF-IDF cosine similarity against open issues (`OPEN_STATUSES`) within `500m` using Haversine coordinates, returning top 3 matches with similarity score, distance, and supporter count (`Support theirs`).
 4. **Photo Quality & EXIF Strip (`photo_quality.py`):** Uses Pillow to compute Laplacian variance blur score, brightness, and resolution — returning **advisory warnings only** (never blocks valid uploads). All issue photo uploads strip EXIF/GPS camera metadata cleanly while keeping orientation.
@@ -106,7 +106,7 @@ cd backend
 python manage.py evaluate_ai
 ```
 
-Current held-out benchmark (`tfidf-logreg-v1.0`): **122/128 (95.3%) accuracy** and **4/4 (100.0%)** duplicate top-3 precision on the synthetic retrieval benchmark (see [`docs/ai-evaluation.md`](docs/ai-evaluation.md)).
+Current held-out benchmark (`tfidf-logreg-v1.0`): **121/128 (94.5%) accuracy** and **4/4 (100.0%)** duplicate top-3 precision on the synthetic retrieval benchmark (see [`docs/ai-evaluation.md`](docs/ai-evaluation.md)).
 
 ### Guardrails & Limitations
 

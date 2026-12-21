@@ -189,7 +189,7 @@ def render_evaluation_markdown(results: Dict[str, object]) -> str:
         'All numbers below are generated directly from the local deterministic benchmark (`python manage.py evaluate_ai`) using synthetic datasets (`is_synthetic=true`, zero overlap between seed training examples and held-out golden evaluation rows).',
         '',
         f"- **Model version:** `{cls['model_version']}`",
-        f"- **Seed training examples (`data/ai_seed_examples.csv`):** {results['seed_count']}",
+        f"- **Seed training examples (`backend/ai/data/ai_seed_examples.csv`):** {results['seed_count']}",
         f"- **Held-out golden eval examples (`data/ai_golden_eval.csv`):** {results['eval_count']}",
         f"- **Overall held-out accuracy:** {cls['correct']}/{cls['total_eval']} ({cls['accuracy'] * 100:.1f}%)",
         f"- **Duplicate top-1 within top-3 benchmark (`precision@3`):** {dup['top1_hits']}/{dup['cases']} ({dup['precision_at_3'] * 100:.1f}%)",

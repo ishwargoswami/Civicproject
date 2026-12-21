@@ -10,6 +10,7 @@ ROUTING_TABLE = {
         'city_label': 'Gandhinagar',
         'authority': 'Gandhinagar Municipal Corporation (GMC)',
         'source': 'https://gandhinagarmunicipal.com/',
+        'source_label': 'GMC Official Portal — Municipal Services Directory',
         'area_keywords': (
             'gandhinagar', 'sargasan', 'kudasan', 'infocity', 'pethapur',
             'chiloda', 'adalaj', 'raisan', 'koba', 'sector 1', 'sector 2',
@@ -29,6 +30,7 @@ ROUTING_TABLE = {
         'city_label': 'Ahmedabad',
         'authority': 'Ahmedabad Municipal Corporation (AMC)',
         'source': 'https://ahmedabadcity.gov.in/',
+        'source_label': 'AMC Official Portal — Civic Services & CCRS',
         'area_keywords': (
             'ahmedabad', 'navrangpura', 'bopal', 'satellite', 'maninagar',
             'vastrapur', 'thaltej', 'naranpura', 'paldi', 'gota', 'chandkheda',
@@ -65,6 +67,7 @@ def suggest_routing(*, category: str, area: str = '', address: str = '') -> Dict
             'authority': None,
             'department': None,
             'source': None,
+            'source_label': None,
             'checked_date': None,
             'note': (
                 'Area is outside the verified Gandhinagar/Ahmedabad routing table; '
@@ -81,6 +84,7 @@ def suggest_routing(*, category: str, area: str = '', address: str = '') -> Dict
             'authority': city_spec['authority'],
             'department': None,
             'source': city_spec['source'],
+            'source_label': city_spec['source_label'],
             'checked_date': CHECKED_DATE,
             'note': 'No verified department mapping for this category.',
         }
@@ -91,6 +95,7 @@ def suggest_routing(*, category: str, area: str = '', address: str = '') -> Dict
         'authority': city_spec['authority'],
         'department': department,
         'source': city_spec['source'],
+        'source_label': city_spec['source_label'],
         'checked_date': CHECKED_DATE,
         'note': 'Suggested from public municipal department table; citizen/official review still applies.',
     }

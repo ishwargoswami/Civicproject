@@ -31,6 +31,7 @@ const SAMPLE_SUGGESTION: AISuggestionResponse = {
       status: 'reported',
       area: 'Sector 21 Gandhinagar',
       similarity_score: 0.64,
+      match_type: 'text',
       distance_m: 140,
       supporter_count: 3,
     },

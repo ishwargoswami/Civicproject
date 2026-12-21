@@ -93,6 +93,10 @@ const CreateIssue: React.FC = () => {
   const geocodeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aiAbortRef = useRef<AbortController | null>(null);
   const aiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAnalyzedPhotoRef = useRef<{
+    file: File;
+    photoQuality: AISuggestionResponse['photo_quality'];
+  } | null>(null);
   const addressEditedRef = useRef(false);
   const pinRequestSeqRef = useRef(0);
 
@@ -137,6 +141,11 @@ const CreateIssue: React.FC = () => {
       setAiLoading(true);
       setAiError('');
       try {
+        const cachedForSamePhoto =
+          primaryPhoto && lastAnalyzedPhotoRef.current?.file === primaryPhoto
+            ? lastAnalyzedPhotoRef.current.photoQuality
+            : null;
+
         const result = await aiAPI.suggestReport(
           {
             title: trimmedTitle,
@@ -145,12 +154,24 @@ const CreateIssue: React.FC = () => {
             address: formData.location.address,
             latitude: formData.location.latitude,
             longitude: formData.location.longitude,
-            photo: primaryPhoto,
+            photo: cachedForSamePhoto ? null : primaryPhoto,
           },
           controller.signal,
         );
         if (!controller.signal.aborted) {
-          setAiSuggestion(result);
+          if (primaryPhoto && !cachedForSamePhoto) {
+            lastAnalyzedPhotoRef.current = {
+              file: primaryPhoto,
+              photoQuality: result.photo_quality,
+            };
+          } else if (!primaryPhoto) {
+            lastAnalyzedPhotoRef.current = null;
+          }
+          const finalSuggestion =
+            cachedForSamePhoto && !result.photo_quality.checked
+              ? { ...result, photo_quality: cachedForSamePhoto }
+              : result;
+          setAiSuggestion(finalSuggestion);
         }
       } catch (err: unknown) {
         if (controller.signal.aborted) {

@@ -134,8 +134,11 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-mono text-gray-400">
                         {dup.short_ref} · {Math.round(dup.distance_m)}m away ·{' '}
-                        {Math.round(dup.similarity_score * 100)}% similar ·{' '}
-                        {dup.supporter_count} {dup.supporter_count === 1 ? 'supporter' : 'supporters'}
+                        {dup.match_type === 'nearby_category'
+                          ? `${Math.round(dup.similarity_score * 100)}% nearby category match`
+                          : `${Math.round(dup.similarity_score * 100)}% text similar`}{' '}
+                        · {dup.supporter_count}{' '}
+                        {dup.supporter_count === 1 ? 'supporter' : 'supporters'}
                       </p>
                       <p className="text-sm text-white font-medium break-words">
                         {dup.title}
@@ -188,8 +191,8 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
                   ({suggestion.routing.authority})
                 </p>
                 <p className="text-[11px] text-gray-400 break-words">
-                  Seeded source ({suggestion.routing.checked_date}): {suggestion.routing.source}.{' '}
-                  {suggestion.routing.note}
+                  {suggestion.routing.source_label || 'Seeded source'} ({suggestion.routing.checked_date}):{' '}
+                  {suggestion.routing.source}. {suggestion.routing.note}
                 </p>
               </>
             ) : (

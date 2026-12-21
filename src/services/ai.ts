@@ -9,6 +9,7 @@ export interface AIDuplicateMatch {
   status: string;
   area: string;
   similarity_score: number;
+  match_type?: 'text' | 'nearby_category';
   distance_m: number;
   supporter_count: number;
 }
@@ -24,6 +25,7 @@ export interface AIRoutingSuggestion {
   authority: string | null;
   department: string | null;
   source: string | null;
+  source_label?: string | null;
   checked_date: string | null;
   note: string;
 }

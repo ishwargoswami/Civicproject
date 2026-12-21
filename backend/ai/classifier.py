@@ -47,10 +47,13 @@ RULE_KEYWORDS: Dict[str, Tuple[str, ...]] = {
 
 
 def resolve_seed_csv_path() -> Optional[Path]:
-    base_dir = Path(getattr(settings, 'BASE_DIR', Path(__file__).resolve().parent.parent))
+    package_dir = Path(__file__).resolve().parent
+    base_dir = Path(getattr(settings, 'BASE_DIR', package_dir.parent))
     candidates = [
-        base_dir.parent / 'data' / 'ai_seed_examples.csv',
+        package_dir / 'data' / 'ai_seed_examples.csv',
+        base_dir / 'ai' / 'data' / 'ai_seed_examples.csv',
         base_dir / 'data' / 'ai_seed_examples.csv',
+        base_dir.parent / 'data' / 'ai_seed_examples.csv',
     ]
     for path in candidates:
         if path.exists():
@@ -117,6 +120,7 @@ class CivicCategoryClassifier:
         )
         clf = LogisticRegression(
             C=3.0,
+            solver='liblinear',
             max_iter=1000,
             random_state=42,
         )

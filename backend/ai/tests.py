@@ -3,11 +3,14 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 from PIL import Image, ImageDraw
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
-from ai.classifier import CivicCategoryClassifier, FALLBACK_MODEL_VERSION, get_classifier
+from ai.classifier import CivicCategoryClassifier, FALLBACK_MODEL_VERSION, get_classifier, resolve_seed_csv_path
 from ai.decision_log import hash_input_payload
 from ai.eval import run_full_evaluation
 from ai.language import detect_language, suggest_clean_text
@@ -117,6 +120,38 @@ class AIPhotoRoutingAndProviderTests(SimpleTestCase):
         stripped.seek(0)
         with Image.open(stripped) as after_img:
             self.assertEqual(len(after_img.getexif()), 0)
+
+    def test_exif_strip_fails_closed_on_write_error(self):
+        raw_bytes = _make_jpeg_bytes(width=320, height=320, sharp=True, with_exif=True)
+        uploaded = SimpleUploadedFile('camera.jpg', raw_bytes, content_type='image/jpeg')
+        with patch.object(Image.Image, 'save', side_effect=OSError('disk write failure')):
+            with self.assertRaises(ValidationError):
+                strip_exif_from_image_file(uploaded)
+
+    def test_decompression_bomb_rejected_cleanly_without_500(self):
+        png_bytes = _make_jpeg_bytes(width=120, height=120)
+        bomb_file = SimpleUploadedFile('bomb.jpg', png_bytes, content_type='image/jpeg')
+        with patch('ai.photo_quality.SAFE_MAX_IMAGE_PIXELS', 100):
+            res = analyze_photo_quality(bomb_file)
+            self.assertFalse(res['valid_file'])
+            self.assertEqual(res['warnings'][0]['code'], 'dimensions_too_large')
+            with self.assertRaises(ValidationError):
+                strip_exif_from_image_file(bomb_file)
+
+    def test_seed_csv_lives_inside_backend_ai_data_and_warmup_enforces_ml(self):
+        seed_path = resolve_seed_csv_path()
+        self.assertIsNotNone(seed_path)
+        self.assertIn('ai', seed_path.parts)
+        self.assertIn('data', seed_path.parts)
+        self.assertTrue(seed_path.exists())
+
+        fallback_clf = CivicCategoryClassifier.__new__(CivicCategoryClassifier)
+        fallback_clf.model_version = FALLBACK_MODEL_VERSION
+        fallback_clf.pipeline = None
+        fallback_clf.feature_names = []
+        with patch('ai.management.commands.evaluate_ai.get_classifier', return_value=fallback_clf):
+            with self.assertRaises(CommandError):
+                call_command('evaluate_ai', '--warmup-only')
 
     def test_routing_deterministic_gmc_amc_and_honest_null(self):
         gmc = suggest_routing(category='garbage', area='Sector 21 Gandhinagar')
@@ -291,6 +326,90 @@ class AIEndToEndIntegrationTests(TestCase):
         )
         self.assertEqual(hi_res.status_code, 200)
         self.assertEqual(hi_res.data['bot_response']['intent'], 'my_issues')
+
+        # Coordinate validation on chatbot send_message
+        bad_lat = self.client.post(
+            '/api/chatbot/message/send/',
+            {'session_id': session.session_id, 'message': 'nearby issues', 'latitude': 999, 'longitude': 72.6},
+            format='json',
+        )
+        self.assertEqual(bad_lat.status_code, 400)
+        partial_lat = self.client.post(
+            '/api/chatbot/message/send/',
+            {'session_id': session.session_id, 'message': 'nearby issues', 'latitude': 23.2},
+            format='json',
+        )
+        self.assertEqual(partial_lat.status_code, 400)
+
+    def test_chat_session_prevents_personal_data_leak_across_users_and_anon(self):
+        Issue.objects.create(
+            title='Secret personal issue title',
+            description='Private report detail',
+            category=self.road_cat,
+            status='reported',
+            reported_by=self.user,
+        )
+        victim_session = ChatSession.objects.create(user=self.user, session_id='victim-priv-session')
+
+        anon_client = APIClient()
+        send_anon = anon_client.post(
+            '/api/chatbot/message/send/',
+            {'session_id': victim_session.session_id, 'message': 'Show my issues status'},
+            format='json',
+        )
+        self.assertEqual(send_anon.status_code, 403)
+        hist_anon = anon_client.get(f'/api/chatbot/session/{victim_session.session_id}/history/')
+        self.assertEqual(hist_anon.status_code, 403)
+
+        other = User.objects.create_user(
+            username='otherchat',
+            email='otherchat@example.com',
+            password='password123',
+            first_name='Other',
+            last_name='User',
+            role='citizen',
+        )
+        other_client = APIClient()
+        other_client.force_authenticate(other)
+        send_other = other_client.post(
+            '/api/chatbot/message/send/',
+            {'session_id': victim_session.session_id, 'message': 'Show my issues status'},
+            format='json',
+        )
+        self.assertEqual(send_other.status_code, 403)
+
+        guest_session = ChatSession.objects.create(user=None, session_id='guest-priv-session')
+        guest_res = anon_client.post(
+            '/api/chatbot/message/send/',
+            {'session_id': guest_session.session_id, 'message': 'Show my issues status'},
+            format='json',
+        )
+        self.assertEqual(guest_res.status_code, 200)
+        self.assertIn('sign in', guest_res.data['bot_response']['message'].lower())
+
+    def test_decompression_bomb_returns_400_on_ai_and_issues_endpoints(self):
+        self.client.force_authenticate(self.user)
+        tiny_jpg = SimpleUploadedFile('bomb.jpg', _make_jpeg_bytes(width=100, height=100), content_type='image/jpeg')
+        with patch('ai.photo_quality.SAFE_MAX_IMAGE_PIXELS', 50):
+            ai_res = self.client.post(
+                '/api/ai/suggest-report/',
+                {'description': 'Pothole on main road', 'photo': tiny_jpg},
+                format='multipart',
+            )
+            self.assertEqual(ai_res.status_code, 400)
+
+            tiny_jpg.seek(0)
+            issue_res = self.client.post(
+                '/api/issues/',
+                {
+                    'title': 'Pothole test',
+                    'description': 'Road pothole test',
+                    'category': 'road_pothole',
+                    'before_photo': tiny_jpg,
+                },
+                format='multipart',
+            )
+            self.assertEqual(issue_res.status_code, 400)
 
     def test_evaluation_suite_reproduces_metrics(self):
         results = run_full_evaluation()
