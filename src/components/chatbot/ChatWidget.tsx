@@ -175,7 +175,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
                 </div>
                 <div>
                   <h3 className="text-white font-semibold">Civic Assistant</h3>
-                  <p className="text-blue-100 text-xs">AI-powered help</p>
+                  <p className="text-blue-100 text-xs">Live DB &amp; routing help</p>
                 </div>
               </div>
 
@@ -210,7 +210,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
                 <div className="flex justify-start">
                   <div className="max-w-[85%] rounded-2xl px-4 py-2.5 bg-gray-800 text-gray-100 border border-gray-700">
                     <p className="text-sm leading-relaxed">
-                      Hello! I can help you report a civic issue with a photo, track its status timeline, or check verified fixes near you. What do you need?
+                      Hello! I can check your reported issues, nearby open issues, category SLA targets, or Gandhinagar/Ahmedabad department routing using live platform data. What do you need?
                     </p>
                   </div>
                 </div>

@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { AppDispatch, RootState } from '../store';
 import { createIssue } from '../store/slices/issuesSlice';
+import { aiAPI, AISuggestionResponse } from '../services/ai';
+import AISuggestionCard from '../components/issues/AISuggestionCard';
+import { applySuggestionToForm } from '../utils/aiSuggestion';
 import { compressImages } from '../utils/imageCompression';
 import PinPickerMap from '../components/maps/PinPickerMap';
 import {
@@ -81,9 +84,15 @@ const CreateIssue: React.FC = () => {
   const [locationError, setLocationError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<AISuggestionResponse | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
+  const [aiDismissed, setAiDismissed] = useState(false);
 
   const geocodeAbortRef = useRef<AbortController | null>(null);
   const geocodeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aiAbortRef = useRef<AbortController | null>(null);
+  const aiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const addressEditedRef = useRef(false);
   const pinRequestSeqRef = useRef(0);
 
@@ -92,9 +101,88 @@ const CreateIssue: React.FC = () => {
       if (geocodeTimerRef.current) {
         clearTimeout(geocodeTimerRef.current);
       }
+      if (aiTimerRef.current) {
+        clearTimeout(aiTimerRef.current);
+      }
       geocodeAbortRef.current?.abort();
+      aiAbortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (aiDismissed) {
+      return;
+    }
+
+    const trimmedTitle = formData.title.trim();
+    const trimmedDesc = formData.description.trim();
+    const primaryPhoto = images[0] || null;
+
+    if (trimmedTitle.length + trimmedDesc.length < 4 && !primaryPhoto) {
+      setAiSuggestion(null);
+      setAiError('');
+      setAiLoading(false);
+      return;
+    }
+
+    if (aiTimerRef.current) {
+      clearTimeout(aiTimerRef.current);
+    }
+
+    aiTimerRef.current = setTimeout(async () => {
+      aiAbortRef.current?.abort();
+      const controller = new AbortController();
+      aiAbortRef.current = controller;
+
+      setAiLoading(true);
+      setAiError('');
+      try {
+        const result = await aiAPI.suggestReport(
+          {
+            title: trimmedTitle,
+            description: trimmedDesc,
+            area: formData.location.area,
+            address: formData.location.address,
+            latitude: formData.location.latitude,
+            longitude: formData.location.longitude,
+            photo: primaryPhoto,
+          },
+          controller.signal,
+        );
+        if (!controller.signal.aborted) {
+          setAiSuggestion(result);
+        }
+      } catch (err: unknown) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        const message =
+          err && typeof err === 'object' && 'response' in err
+            ? 'Could not load assistant suggestions right now. You can still submit normally.'
+            : 'Assistant suggestions unavailable offline. You can still submit normally.';
+        setAiError(message);
+      } finally {
+        if (!controller.signal.aborted) {
+          setAiLoading(false);
+        }
+      }
+    }, 550);
+
+    return () => {
+      if (aiTimerRef.current) {
+        clearTimeout(aiTimerRef.current);
+      }
+    };
+  }, [
+    aiDismissed,
+    formData.title,
+    formData.description,
+    formData.location.area,
+    formData.location.address,
+    formData.location.latitude,
+    formData.location.longitude,
+    images,
+  ]);
 
   const hasConfirmedPin = isValidCoordinatePair(
     formData.location.latitude,
@@ -306,6 +394,30 @@ const CreateIssue: React.FC = () => {
     });
 
     setImages(newImages);
+    setAiDismissed(false);
+  };
+
+  const handleAcceptAISuggestion = (suggestion: AISuggestionResponse) => {
+    setFormData((prev) => applySuggestionToForm(prev, suggestion));
+    if (suggestion.decision_log_id) {
+      void aiAPI.submitDecisionFeedback(suggestion.decision_log_id, true).catch(() => {});
+    }
+  };
+
+  const handleDismissAISuggestion = () => {
+    if (aiSuggestion?.decision_log_id) {
+      void aiAPI.submitDecisionFeedback(aiSuggestion.decision_log_id, false).catch(() => {});
+    }
+    setAiDismissed(true);
+    setAiSuggestion(null);
+    setAiError('');
+  };
+
+  const handleApplyCleanTitle = (cleanTitle: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      title: cleanTitle,
+    }));
   };
 
   const removeImage = (index: number) => {
@@ -423,6 +535,16 @@ const CreateIssue: React.FC = () => {
             placeholder="Provide detailed information about the issue"
           />
         </div>
+
+        <AISuggestionCard
+          suggestion={aiSuggestion}
+          isLoading={aiLoading}
+          error={aiError}
+          currentTitle={formData.title}
+          onAccept={handleAcceptAISuggestion}
+          onDismiss={handleDismissAISuggestion}
+          onApplyCleanTitle={handleApplyCleanTitle}
+        />
 
         {/* Category and Priority */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

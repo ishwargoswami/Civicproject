@@ -139,7 +139,9 @@ def validate_uploaded_image(uploaded_file, field_name='photo'):
             {field_name: 'Please upload a JPEG, PNG, or WebP image.'}
         )
 
-    return uploaded_file
+    from ai.photo_quality import strip_exif_from_image_file
+
+    return strip_exif_from_image_file(uploaded_file)
 
 
 @transaction.atomic
@@ -340,7 +342,7 @@ def verify_issue_resolution(
         )
 
     if photo is not None:
-        validate_uploaded_image(photo, field_name='photo')
+        photo = validate_uploaded_image(photo, field_name='photo')
 
     verification = IssueVerification.objects.create(
         issue=issue,

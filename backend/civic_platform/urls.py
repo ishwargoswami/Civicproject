@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/', include(router.urls)),
     path('api/auth/', include('accounts.urls')),
     path('api/issues/', include('issues.urls')),
+    path('api/ai/', include('ai.urls')),
     path('api/forum/', include('forum.urls')),
     path('api/events/', include('events.urls')),
     path('api/notifications/', include('notifications.urls')),
