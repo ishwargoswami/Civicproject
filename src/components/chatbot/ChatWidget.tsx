@@ -119,14 +119,15 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={handleToggleChat}
-            className={`fixed bottom-6 right-6 z-50 group ${className}`}
+            aria-label="Open Civic Assistant"
+            className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 group ${className}`}
           >
             <div className="relative">
               {/* Pulsing background effect */}
               <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full blur-lg opacity-75 group-hover:opacity-100 transition-opacity animate-pulse" />
               
               {/* Button */}
-              <div className="relative bg-gradient-to-r from-blue-500 to-purple-600 text-white p-4 rounded-full shadow-2xl">
+              <div className="relative bg-gradient-to-r from-blue-500 to-purple-600 text-white p-3 sm:p-4 rounded-full shadow-2xl">
                 <MessageCircle className="w-6 h-6" />
               </div>
 
@@ -201,8 +202,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
                 <div className="flex justify-start">
                   <div className="max-w-[85%] rounded-2xl px-4 py-2.5 bg-gray-800 text-gray-100 border border-gray-700">
                     <p className="text-sm leading-relaxed">
-                      Hello! I can help you report an issue, track its status,
-                      or find events near you. What do you need?
+                      Hello! I can help you report a civic issue with a photo, track its status timeline, or check verified fixes near you. What do you need?
                     </p>
                   </div>
                 </div>

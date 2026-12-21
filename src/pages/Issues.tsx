@@ -42,8 +42,11 @@ const Issues: React.FC = () => {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
+      case 'reported':
+      case 'reopened':
       case 'open':
         return <AlertTriangle className="h-4 w-4 text-red-400" />;
+      case 'assigned':
       case 'in_progress':
         return <Clock className="h-4 w-4 text-yellow-400" />;
       case 'resolved':
@@ -57,8 +60,11 @@ const Issues: React.FC = () => {
 
   const getStatusColor = (status: string) => {
     switch (status) {
+      case 'reported':
+      case 'reopened':
       case 'open':
         return 'bg-red-500/20 text-red-400 border-red-500/30';
+      case 'assigned':
       case 'in_progress':
         return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
       case 'resolved':
@@ -180,9 +186,11 @@ const Issues: React.FC = () => {
                 className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="all">All Status</option>
-                <option value="open">Open</option>
+                <option value="reported">Reported</option>
+                <option value="assigned">Assigned</option>
                 <option value="in_progress">In Progress</option>
                 <option value="resolved">Resolved</option>
+                <option value="reopened">Reopened</option>
                 <option value="closed">Closed</option>
               </select>
             </div>
@@ -280,11 +288,12 @@ const Issues: React.FC = () => {
                     </div>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <img
-                      src="/api/placeholder/32/32"
-                      alt={issue.reported_by_name || 'Unknown user'}
-                      className="w-6 h-6 rounded-full"
-                    />
+                    <div
+                      className="w-6 h-6 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-xs font-medium text-blue-300"
+                      aria-hidden="true"
+                    >
+                      {(issue.reported_by_name || 'U').trim().charAt(0).toUpperCase()}
+                    </div>
                     <span className="text-gray-400 text-sm">{issue.reported_by_name || 'Unknown user'}</span>
                   </div>
                 </div>

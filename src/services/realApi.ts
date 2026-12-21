@@ -50,7 +50,6 @@ apiClient.interceptors.response.use(
           })
           .catch(refreshError => {
             // Refresh failed, clear tokens and redirect
-            console.log('Token refresh failed:', refreshError);
             localStorage.removeItem('token');
             localStorage.removeItem('refreshToken');
             window.location.href = '/login';
@@ -70,7 +69,6 @@ apiClient.interceptors.response.use(
 // Real Authentication API
 export const authAPI = {
   login: (credentials: { email: string; password: string }) => {
-    console.log('🔵 Login attempt with:', { email: credentials.email, hasPassword: !!credentials.password });
     return apiClient.post('/auth/login/', credentials);
   },
 

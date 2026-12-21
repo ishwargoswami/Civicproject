@@ -74,7 +74,6 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
       };
       
       const updatedProfile = await settingsAPI.profile.update(cleanedData);
-      console.log('✅ Profile updated:', updatedProfile);
       onUpdate(updatedProfile);
       setSuccess('Profile updated successfully!');
       setIsEditing(false);

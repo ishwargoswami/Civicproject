@@ -72,8 +72,6 @@ export const updateProfile = async (data: UserProfileUpdate): Promise<UserProfil
       }
     });
     
-    console.log('📤 Sending profile update:', jsonData);
-    
     try {
       const response = await apiClient.patch('/auth/profile/', jsonData);
       return response.data;
@@ -110,8 +108,6 @@ export const updateNotificationPreferences = async (
 
 // Password Management
 export const changePassword = async (data: PasswordChange): Promise<{ message: string }> => {
-  console.log('🔐 Changing password:', { ...data, current_password: '***', new_password: '***', new_password_confirm: '***' });
-  
   try {
     const response = await apiClient.post('/auth/password/change/', data);
     return response.data;
