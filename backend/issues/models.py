@@ -75,6 +75,11 @@ class Issue(models.Model):
         blank=True,
         validators=[MinValueValidator(-180), MaxValueValidator(180)],
     )
+    accuracy_m = models.FloatField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0.0), MaxValueValidator(100000.0)],
+    )
     area = models.CharField(max_length=200, blank=True, default='')
     address = models.CharField(max_length=500, blank=True, default='')
 
@@ -136,15 +141,14 @@ class Issue(models.Model):
 
     @property
     def coordinates(self):
-        if (
-            self.latitude is not None
-            and self.longitude is not None
-            and float(self.latitude) != 0.0
-            and float(self.longitude) != 0.0
-        ):
+        if self.latitude is not None and self.longitude is not None:
+            lat = float(self.latitude)
+            lng = float(self.longitude)
+            if lat == 0.0 and lng == 0.0:
+                return None
             return {
-                'latitude': float(self.latitude),
-                'longitude': float(self.longitude),
+                'latitude': lat,
+                'longitude': lng,
             }
         return None
 

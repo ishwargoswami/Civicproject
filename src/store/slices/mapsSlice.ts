@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { mapsAPI, MapData, MapFilters, MapStatistics, MapBounds } from '../../services/mapsApi';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { FALLBACK_DEFAULT_CENTER } from '../../utils/location';
 
 interface MapsState {
   mapData: MapData | null;
@@ -22,14 +23,14 @@ const initialState: MapsState = {
   isLoading: false,
   error: null,
   filters: {
-    layers: ['issues', 'events', 'facilities', 'districts'],
+    layers: ['issues'],
     enable_clustering: true,
     cluster_distance: 50,
   },
-  selectedLayers: ['issues', 'events', 'facilities', 'districts'],
+  selectedLayers: ['issues'],
   clusteringEnabled: true,
-  mapCenter: [20.5937, 78.9629], // Default to India center
-  mapZoom: 5,
+  mapCenter: FALLBACK_DEFAULT_CENTER,
+  mapZoom: 13,
 };
 
 // Async thunks
@@ -122,11 +123,11 @@ const mapsSlice = createSlice({
     
     clearFilters: (state) => {
       state.filters = {
-        layers: ['issues', 'events', 'facilities'],
+        layers: ['issues'],
         enable_clustering: true,
         cluster_distance: 50,
       };
-      state.selectedLayers = ['issues', 'events', 'facilities'];
+      state.selectedLayers = ['issues'];
     },
     
     clearError: (state) => {

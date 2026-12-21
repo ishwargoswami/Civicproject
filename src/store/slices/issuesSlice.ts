@@ -10,10 +10,21 @@ export interface Issue {
   priority: 'low' | 'medium' | 'high' | 'critical';
   status: 'open' | 'in_progress' | 'resolved' | 'closed';
   location: {
-    latitude: number;
-    longitude: number;
+    latitude: number | null;
+    longitude: number | null;
+    accuracy_m?: number | null;
+    area?: string;
     address: string;
   };
+  area?: string;
+  address?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  accuracy_m?: number | null;
+  coordinates?: {
+    latitude: number;
+    longitude: number;
+  } | null;
   images: string[];
   reportedBy: {
     id: string;
@@ -143,8 +154,10 @@ export const createIssue = createAsyncThunk(
     category: string;
     priority: string;
     location: {
-      latitude: number;
-      longitude: number;
+      latitude: number | null;
+      longitude: number | null;
+      accuracy_m?: number | null;
+      area?: string;
       address: string;
     };
     images: File[];

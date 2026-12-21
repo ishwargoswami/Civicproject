@@ -585,3 +585,228 @@ class CoreLoopIssueTests(TestCase):
             format='json',
         )
         self.assertEqual(ok_admin.status_code, 200)
+
+    def test_accuracy_m_stored_nullable_and_validated(self):
+        self.client.force_authenticate(self.citizen)
+
+        # GPS fix stores accuracy_m
+        gps_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'GPS pothole',
+                'description': 'Captured via high-accuracy GPS',
+                'category': 'road_pothole',
+                'latitude': 23.0225,
+                'longitude': 72.5714,
+                'accuracy_m': 12.5,
+                'area': 'Navrangpura',
+                'address': 'CG Road, Navrangpura',
+            },
+            format='json',
+        )
+        self.assertEqual(gps_res.status_code, 201, gps_res.content)
+        self.assertEqual(gps_res.data['accuracy_m'], 12.5)
+        self.assertEqual(gps_res.data['area'], 'Navrangpura')
+
+        # Manual pin stores accuracy_m=None
+        manual_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Manual pin pothole',
+                'description': 'Dropped manually on map',
+                'category': 'road_pothole',
+                'latitude': 23.0300,
+                'longitude': 72.5800,
+                'accuracy_m': None,
+                'address': 'Ashram Road',
+            },
+            format='json',
+        )
+        self.assertEqual(manual_res.status_code, 201, manual_res.content)
+        self.assertIsNone(manual_res.data['accuracy_m'])
+
+        # Invalid accuracy values return 400
+        for bad_accuracy in (-1.0, 150000.0, 'nan', 'inf'):
+            bad_res = self.client.post(
+                '/api/issues/',
+                {
+                    'title': 'Bad accuracy',
+                    'description': 'Invalid accuracy',
+                    'category': 'road_pothole',
+                    'latitude': 23.0225,
+                    'longitude': 72.5714,
+                    'accuracy_m': bad_accuracy,
+                    'address': 'CG Road',
+                },
+                format='json',
+            )
+            self.assertEqual(bad_res.status_code, 400)
+
+        # Partial coordinate (latitude without longitude) returns 400
+        partial_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Partial coords',
+                'description': 'Missing longitude',
+                'category': 'road_pothole',
+                'latitude': 23.0225,
+                'address': 'CG Road',
+            },
+            format='json',
+        )
+        self.assertEqual(partial_res.status_code, 400)
+
+        # GPS accuracy cannot be stored with null coordinates
+        orphan_accuracy_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Orphan accuracy',
+                'description': 'Accuracy without coordinates',
+                'category': 'road_pothole',
+                'latitude': None,
+                'longitude': None,
+                'accuracy_m': 18.0,
+                'address': 'CG Road',
+            },
+            format='json',
+        )
+        self.assertEqual(orphan_accuracy_res.status_code, 400)
+
+    def test_zero_zero_normalized_and_single_axis_zero_preserved(self):
+        self.client.force_authenticate(self.citizen)
+
+        sentinel_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Sentinel zero zero',
+                'description': 'Legacy 0,0 payload should normalize to null',
+                'category': 'road_pothole',
+                'latitude': 0.0,
+                'longitude': 0.0,
+                'accuracy_m': 15.0,
+                'address': 'Unknown',
+            },
+            format='json',
+        )
+        self.assertEqual(sentinel_res.status_code, 201, sentinel_res.content)
+        self.assertIsNone(sentinel_res.data['latitude'])
+        self.assertIsNone(sentinel_res.data['longitude'])
+        self.assertIsNone(sentinel_res.data['accuracy_m'])
+        self.assertIsNone(sentinel_res.data['coordinates'])
+
+        equator_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Equator point',
+                'description': 'Valid latitude 0.0 with non-zero longitude',
+                'category': 'road_pothole',
+                'latitude': 0.0,
+                'longitude': 72.5,
+                'address': 'Equator Road',
+            },
+            format='json',
+        )
+        self.assertEqual(equator_res.status_code, 201, equator_res.content)
+        self.assertEqual(
+            equator_res.data['coordinates'],
+            {'latitude': 0.0, 'longitude': 72.5},
+        )
+
+        meridian_res = self.client.post(
+            '/api/issues/',
+            {
+                'title': 'Prime meridian point',
+                'description': 'Valid longitude 0.0 with non-zero latitude',
+                'category': 'road_pothole',
+                'latitude': 23.2,
+                'longitude': 0.0,
+                'address': 'Meridian Avenue',
+            },
+            format='json',
+        )
+        self.assertEqual(meridian_res.status_code, 201, meridian_res.content)
+        self.assertEqual(
+            meridian_res.data['coordinates'],
+            {'latitude': 23.2, 'longitude': 0.0},
+        )
+
+        nearby_eq = self.client.get(
+            '/api/issues/nearby/?lat=0.0&lng=72.5&category=road_pothole&radius_m=500'
+        )
+        self.assertEqual(nearby_eq.status_code, 200)
+        nearby_eq_items = (
+            nearby_eq.data['results']
+            if isinstance(nearby_eq.data, dict) and 'results' in nearby_eq.data
+            else nearby_eq.data
+        )
+        self.assertEqual([item['title'] for item in nearby_eq_items], ['Equator point'])
+
+        maps_res = self.client.get('/api/maps/data/?layers=issues')
+        self.assertEqual(maps_res.status_code, 200)
+        map_titles = {item['title'] for item in maps_res.data['issues']}
+        self.assertIn('Equator point', map_titles)
+        self.assertIn('Prime meridian point', map_titles)
+        self.assertNotIn('Sentinel zero zero', map_titles)
+
+    def test_null_and_legacy_zero_zero_excluded_from_nearby_and_maps(self):
+        Issue.objects.create(
+            title='No coords issue',
+            description='Null coordinates',
+            category=self.pothole_cat,
+            reported_by=self.citizen,
+            latitude=None,
+            longitude=None,
+        )
+        legacy_zero = Issue.objects.create(
+            title='Legacy zero-zero row',
+            description='Legacy sentinel row in DB',
+            category=self.pothole_cat,
+            reported_by=self.citizen,
+            latitude=0.0,
+            longitude=0.0,
+            accuracy_m=15.0,
+        )
+        self.assertIsNone(legacy_zero.coordinates)
+
+        self.client.force_authenticate(self.citizen)
+        detail_res = self.client.get(f'/api/issues/{legacy_zero.id}/')
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertIsNone(detail_res.data['latitude'])
+        self.assertIsNone(detail_res.data['longitude'])
+        self.assertIsNone(detail_res.data['coordinates'])
+        self.assertIsNone(detail_res.data['accuracy_m'])
+
+        nearby_res = self.client.get(
+            '/api/issues/nearby/?lat=0.0&lng=0.0&category=road_pothole&radius_m=5000'
+        )
+        self.assertEqual(nearby_res.status_code, 200)
+        nearby_items = (
+            nearby_res.data['results']
+            if isinstance(nearby_res.data, dict) and 'results' in nearby_res.data
+            else nearby_res.data
+        )
+        self.assertEqual(nearby_items, [])
+
+        maps_res = self.client.get('/api/maps/data/?layers=issues')
+        self.assertEqual(maps_res.status_code, 200)
+        titles = {item['title'] for item in maps_res.data['issues']}
+        self.assertNotIn('No coords issue', titles)
+        self.assertNotIn('Legacy zero-zero row', titles)
+
+    def test_map_search_matches_area_field(self):
+        Issue.objects.create(
+            title='Broken culvert',
+            description='Waterlogging near crossing',
+            category=self.pothole_cat,
+            reported_by=self.citizen,
+            latitude=23.0120,
+            longitude=72.5620,
+            area='Paldi',
+            address='Street 4',
+        )
+
+        self.client.force_authenticate(self.citizen)
+        maps_res = self.client.get('/api/maps/data/?layers=issues&search=Paldi')
+        self.assertEqual(maps_res.status_code, 200)
+        titles = [item['title'] for item in maps_res.data['issues']]
+        self.assertEqual(titles, ['Broken culvert'])
