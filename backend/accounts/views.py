@@ -5,7 +5,17 @@ from rest_framework.views import APIView
 from rest_framework.generics import RetrieveUpdateAPIView, ListAPIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import login
+from django.core.cache import cache
 from django.utils import timezone
+import logging
+
+logger = logging.getLogger(__name__)
+
+OTP_SEND_MAX_PER_EMAIL = 5
+OTP_SEND_MAX_PER_IP = 20
+OTP_SEND_WINDOW_SECONDS = 900
+OTP_VERIFY_MAX_ATTEMPTS = 5
+OTP_VERIFY_WINDOW_SECONDS = 600
 from .models import User, UserProfile, UserActivity, OTPVerification
 from .notification_models import NotificationPreference
 from .serializers import (
@@ -61,7 +71,7 @@ class UserRegistrationView(APIView):
                     'first_name': user.first_name,
                     'last_name': user.last_name,
                     'role': user.role,
-                    'is_verified': getattr(user, 'is_verified', True),
+                    'is_verified': bool(getattr(user, 'is_verified', False)),
                     'full_name': f"{user.first_name} {user.last_name}".strip()
                 }
                 
@@ -72,10 +82,8 @@ class UserRegistrationView(APIView):
                     'message': 'Registration successful'
                 }, status=status.HTTP_201_CREATED)
                 
-            except Exception as e:
-                print(f"Registration error: {e}")
-                import traceback
-                traceback.print_exc()
+            except Exception:
+                logger.exception("Registration error for email=%s", email)
                 return Response({
                     'message': 'Registration failed due to server error'
                 }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -132,7 +140,7 @@ class UserLoginView(APIView):
                     'first_name': user.first_name,
                     'last_name': user.last_name,
                     'role': user.role,
-                    'is_verified': getattr(user, 'is_verified', True),
+                    'is_verified': bool(getattr(user, 'is_verified', False)),
                     'full_name': f"{user.first_name} {user.last_name}".strip()
                 }
                 
@@ -143,10 +151,8 @@ class UserLoginView(APIView):
                     'message': 'Login successful'
                 }, status=status.HTTP_200_OK)
                 
-            except Exception as e:
-                print(f"Login error: {e}")
-                import traceback
-                traceback.print_exc()
+            except Exception:
+                logger.exception("Login error")
                 return Response({
                     'message': 'Login failed due to server error'
                 }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -313,12 +319,29 @@ def verify_user(request, user_id):
 class SendOTPView(APIView):
     """Send OTP for verification"""
     permission_classes = [permissions.AllowAny]  # Allow unauthenticated access for registration OTP
-    
+
+    def _get_client_ip(self, request):
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            return x_forwarded_for.split(',')[0].strip()
+        return request.META.get('REMOTE_ADDR') or 'unknown'
+
+    def _increment_counter(self, key, ttl):
+        added = cache.add(key, 1, timeout=ttl)
+        if added:
+            return 1
+        try:
+            return cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, timeout=ttl)
+            return 1
+
     def post(self, request):
         # Reject duplicate accounts BEFORE sending an OTP, so citizens do
         # not waste a verification code only to learn the email exists.
         email = (request.data.get('email') or '').strip()
-        if request.data.get('purpose') == 'registration' and email:
+        purpose = (request.data.get('purpose') or 'registration').strip()
+        if purpose == 'registration' and email:
             username = email.split('@')[0]
             if User.objects.filter(email__iexact=email).exists() or \
                     User.objects.filter(username__iexact=username).exists():
@@ -326,9 +349,26 @@ class SendOTPView(APIView):
                     {'message': 'An account with this email already exists. '
                                 'Please sign in instead.'},
                     status=status.HTTP_400_BAD_REQUEST)
+
+        ip_key = f"otp_send_ip:{self._get_client_ip(request)}"
+        if self._increment_counter(ip_key, OTP_SEND_WINDOW_SECONDS) > OTP_SEND_MAX_PER_IP:
+            return Response(
+                {'message': 'Too many OTP requests. Please wait before trying again.'},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+        if email:
+            email_key = f"otp_send:{purpose}:{email.lower()}"
+            if self._increment_counter(email_key, OTP_SEND_WINDOW_SECONDS) > OTP_SEND_MAX_PER_EMAIL:
+                return Response(
+                    {'message': 'Too many OTP requests for this email. Please wait before trying again.'},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
         serializer = OTPVerificationSerializer(data=request.data)
         if serializer.is_valid():
             otp = serializer.save()
+            cache.delete(f"otp_verify_attempts:{purpose}:{email.lower()}")
             return Response({
                 'message': f'OTP sent to {otp.email}',
                 'expires_in': '10 minutes'
@@ -340,22 +380,56 @@ class SendOTPView(APIView):
 class VerifyOTPView(APIView):
     """Verify OTP code"""
     permission_classes = [permissions.AllowAny]  # Allow unauthenticated access for registration OTP verification
-    
+
+    def _increment_counter(self, key, ttl):
+        added = cache.add(key, 1, timeout=ttl)
+        if added:
+            return 1
+        try:
+            return cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, timeout=ttl)
+            return 1
+
     def post(self, request):
+        email = (request.data.get('email') or '').strip().lower()
+        purpose = (request.data.get('purpose') or '').strip()
+        attempt_key = f"otp_verify_attempts:{purpose}:{email}" if email and purpose else None
+
+        if attempt_key and (cache.get(attempt_key, 0) >= OTP_VERIFY_MAX_ATTEMPTS):
+            return Response(
+                {'message': 'Too many failed verification attempts. Please request a new OTP.', 'verified': False},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
         serializer = OTPVerifySerializer(data=request.data)
         if serializer.is_valid():
             otp_verified = serializer.save()
             if otp_verified:
+                if attempt_key:
+                    cache.delete(attempt_key)
                 return Response({
                     'message': 'OTP verified successfully',
                     'verified': True
                 }, status=status.HTTP_200_OK)
-            else:
-                return Response({
-                    'message': 'OTP verification failed',
-                    'verified': False
-                }, status=status.HTTP_400_BAD_REQUEST)
-        
+            return Response({
+                'message': 'OTP verification failed',
+                'verified': False
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if attempt_key:
+            attempts = self._increment_counter(attempt_key, OTP_VERIFY_WINDOW_SECONDS)
+            if attempts >= OTP_VERIFY_MAX_ATTEMPTS:
+                OTPVerification.objects.filter(
+                    email__iexact=email,
+                    purpose=purpose,
+                    is_verified=False,
+                ).delete()
+                return Response(
+                    {'message': 'Too many failed verification attempts. Please request a new OTP.', 'verified': False},
+                    status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 

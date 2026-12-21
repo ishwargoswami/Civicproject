@@ -98,7 +98,7 @@ export const registerUser = createAsyncThunk(
     password: string;
     firstName: string;
     lastName: string;
-    role: 'citizen' | 'official';
+    role?: 'citizen';
   }, { rejectWithValue }) => {
     try {
       const response = await authAPI.register(userData);

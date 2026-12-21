@@ -39,7 +39,7 @@ class UserAdmin(BaseUserAdmin):
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'username', 'first_name', 'last_name', 'role', 'password1', 'password2'),
+            'fields': ('email', 'username', 'first_name', 'last_name', 'role', 'is_verified', 'password1', 'password2'),
         }),
     )
     

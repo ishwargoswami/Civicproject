@@ -77,9 +77,9 @@ export const authAPI = {
     password: string;
     firstName: string;
     lastName: string;
-    role: 'citizen' | 'official';
+    role?: 'citizen';
   }) => {
-    // Transform frontend data to match Django backend
+    // Transform frontend data to match Django backend (citizen self-registration only)
     const backendData = {
       email: userData.email,
       password: userData.password,
@@ -87,7 +87,7 @@ export const authAPI = {
       first_name: userData.firstName,
       last_name: userData.lastName,
       username: userData.email.split('@')[0], // Use email prefix as username
-      role: userData.role,
+      role: 'citizen',
     };
     return apiClient.post('/auth/register/', backendData);
   },

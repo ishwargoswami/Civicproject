@@ -4,19 +4,16 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, IsAuthenticatedOrReadOnly, BasePermission
+from issues.services import is_official_or_admin
 
 
 class IsOfficialOrAdminOrReadOnly(BasePermission):
-    """Allow read access to everyone, write access only to officials/admins/staff."""
+    """Allow read access to everyone, write access only to verified officials/admins/staff."""
 
     def has_permission(self, request, view):
         if request.method in ('GET', 'HEAD', 'OPTIONS'):
             return True
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and (request.user.is_staff or getattr(request.user, 'role', None) in ['official', 'admin'])
-        )
+        return is_official_or_admin(request.user)
 from .models import MapLayer, PublicFacility, District
 from .serializers import (
     MapLayerSerializer, PublicFacilitySerializer, DistrictSerializer,
@@ -37,7 +34,7 @@ class MapLayerViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         queryset = super().get_queryset()
-        if not self.request.user.is_authenticated or self.request.user.role not in ['official', 'admin']:
+        if not is_official_or_admin(self.request.user):
             queryset = queryset.filter(is_public=True)
         return queryset
 
@@ -51,7 +48,7 @@ class PublicFacilityViewSet(viewsets.ModelViewSet):
     
     def get_queryset(self):
         queryset = super().get_queryset()
-        if not self.request.user.is_authenticated or self.request.user.role not in ['official', 'admin']:
+        if not is_official_or_admin(self.request.user):
             queryset = queryset.filter(is_public=True)
         
         # Filter by facility type
@@ -146,7 +143,7 @@ class MapDataViewSet(viewsets.ViewSet):
         
         # Get map layers
         layers_qs = MapLayer.objects.filter(is_active=True)
-        if not request.user.is_authenticated or request.user.role not in ['official', 'admin']:
+        if not is_official_or_admin(request.user):
             layers_qs = layers_qs.filter(is_public=True)
         data['layers'] = MapLayerSerializer(layers_qs, many=True).data
         
@@ -241,7 +238,7 @@ class MapDataViewSet(viewsets.ViewSet):
             )
         
         # Only public events unless user is organizer/official
-        if not self.request.user.is_authenticated or self.request.user.role not in ['official', 'admin']:
+        if not is_official_or_admin(self.request.user):
             queryset = queryset.filter(is_public=True)
         
         # Only return events with coordinates (exclude online-only events unless specified)
@@ -276,7 +273,7 @@ class MapDataViewSet(viewsets.ViewSet):
             )
         
         # Only public facilities unless user is official
-        if not self.request.user.is_authenticated or self.request.user.role not in ['official', 'admin']:
+        if not is_official_or_admin(self.request.user):
             queryset = queryset.filter(is_public=True)
         
         return queryset

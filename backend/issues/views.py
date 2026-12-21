@@ -396,11 +396,15 @@ class IssueViewSet(ModelViewSet):
         if raw_assignee not in (None, ''):
             try:
                 assigned_to = User.objects.get(
-                    pk=raw_assignee, role__in=['official', 'admin']
+                    Q(role='admin')
+                    | Q(is_staff=True)
+                    | Q(is_superuser=True)
+                    | Q(role='official', is_verified=True),
+                    pk=raw_assignee,
                 )
             except (User.DoesNotExist, ValueError, TypeError):
                 return Response(
-                    {'detail': 'Assignee must be a valid official or admin user.'},
+                    {'detail': 'Assignee must be a verified official or admin user.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 

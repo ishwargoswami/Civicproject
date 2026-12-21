@@ -17,16 +17,12 @@ const TestOTP: React.FC = () => {
     }
 
     try {
-      console.log('Sending OTP to:', email);
       const result = await dispatch(sendOTP({
         email,
         purpose: 'registration'
       }));
       
-      console.log('OTP result:', result);
-      
       if (sendOTP.fulfilled.match(result)) {
-        console.log('OTP sent successfully, switching to verification step');
         setStep('otp');
       } else {
         console.error('Failed to send OTP:', result);

@@ -31,8 +31,6 @@ export const useTheme = () => {
     
     // Save to localStorage
     localStorage.setItem('theme', theme);
-    
-    console.log(`✨ Theme applied: ${theme} (effective: ${effectiveTheme})`);
   }, [theme]);
 
   // Listen to system theme changes when in auto mode

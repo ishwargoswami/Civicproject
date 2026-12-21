@@ -8,7 +8,7 @@ import { registerServiceWorker } from './utils/pwaInstall';
 // Register service worker for PWA functionality
 // Works in both development (localhost) and production
 registerServiceWorker().then((registration) => {
-  if (registration) {
+  if (registration && import.meta.env.DEV) {
     console.log('[PWA] Service Worker registered successfully');
   }
 }).catch((error) => {
