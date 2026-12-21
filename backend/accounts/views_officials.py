@@ -7,7 +7,9 @@ from rest_framework.response import Response
 from django.db.models import Count, Q, Avg, F, Sum, Case, When, IntegerField
 from django.utils import timezone
 from datetime import timedelta
+from issues.constants import OPEN_STATUSES
 from issues.models import Issue, IssueCategory
+from issues.services import transition_issue_status
 from events.models import Event
 from transparency.models import PublicProject, PublicSpending, Department, PerformanceMetric
 from .models import User
@@ -61,7 +63,7 @@ def official_dashboard_stats(request):
             'medium_priority': assigned_issues.filter(priority='medium').count(),
             'low_priority': assigned_issues.filter(priority='low').count(),
             'by_status': {
-                'open': assigned_issues.filter(status='open').count(),
+                'open': assigned_issues.filter(status__in=['reported', 'assigned', 'reopened']).count(),
                 'in_progress': assigned_issues.filter(status='in_progress').count(),
                 'resolved': assigned_issues.filter(status='resolved').count(),
                 'closed': assigned_issues.filter(status='closed').count(),
@@ -83,7 +85,7 @@ def official_dashboard_stats(request):
         'citizen_requests': {
             'total': department_issues.count(),
             'this_week': department_issues.filter(created_at__gte=week_ago).count(),
-            'pending': department_issues.filter(status='open').count(),
+            'pending': department_issues.filter(status__in=['reported', 'assigned', 'reopened']).count(),
             'in_progress': department_issues.filter(status='in_progress').count(),
             'resolved': department_issues.filter(status__in=['resolved', 'closed']).count(),
         },
@@ -151,7 +153,7 @@ def urgent_issues(request):
     urgent_issues = Issue.objects.filter(
         assigned_to=user,
         priority__in=['high', 'critical'],
-        status__in=['open', 'in_progress']
+        status__in=['reported', 'assigned', 'in_progress', 'reopened']
     ).select_related('category', 'reported_by').order_by('-created_at')[:10]
     
     from issues.serializers import IssueSerializer
@@ -225,19 +227,26 @@ def assign_issue(request, issue_id):
         return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
     
     old_assignee = issue.assigned_to
-    issue.assigned_to = assignee
-    issue.status = 'in_progress' if issue.status == 'open' else issue.status
-    issue.save()
-    
-    # Create timeline entry
-    from issues.models import IssueTimeline
-    IssueTimeline.objects.create(
-        issue=issue,
-        event_type='assigned',
-        description=f'Issue assigned to {assignee.get_full_name()}',
-        user=user,
-        metadata={'assignee_id': assignee.id, 'old_assignee_id': old_assignee.id if old_assignee else None}
-    )
+    next_status = 'assigned' if issue.status in ('reported', 'reopened') else issue.status
+    if next_status != issue.status:
+        transition_issue_status(
+            issue,
+            to_status=next_status,
+            actor=user,
+            assigned_to=assignee,
+            note=f'Issue assigned to {assignee.get_full_name()}',
+        )
+    else:
+        issue.assigned_to = assignee
+        issue.save(update_fields=['assigned_to'])
+        from issues.models import IssueTimeline
+        IssueTimeline.objects.create(
+            issue=issue,
+            event_type='assigned',
+            description=f'Issue assigned to {assignee.get_full_name()}',
+            user=user,
+            metadata={'assignee_id': assignee.id, 'old_assignee_id': old_assignee.id if old_assignee else None}
+        )
     
     return Response({
         'message': f'Issue assigned to {assignee.get_full_name()}',
@@ -393,7 +402,7 @@ def unassigned_issues(request):
     # Get unassigned issues
     issues = Issue.objects.filter(
         assigned_to__isnull=True,
-        status='open'
+        status__in=OPEN_STATUSES,
     ).select_related('category', 'reported_by').order_by('-created_at')
     
     # Filter by category if requested
