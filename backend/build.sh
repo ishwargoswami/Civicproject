@@ -4,5 +4,6 @@ set -o errexit
 pip install --upgrade pip
 pip install -r requirements.txt
 
+python manage.py evaluate_ai --warmup-only
 python manage.py collectstatic --no-input
 python manage.py migrate --no-input

@@ -2,16 +2,35 @@
 Views for AI Chatbot API
 """
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 from django.utils import timezone
 from django.db import models
 from django.db.models import Count, Avg, Q
+import math
 import uuid
 
+from ai.assistant import get_grounded_assistant
+from ai.decision_log import hash_input_payload, record_ai_decision
 from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion, ChatAnalytics
-from .ai_engine import get_chatbot_ai
+
+
+class AIChatThrottle(ScopedRateThrottle):
+    scope = 'ai_chat'
+
+
+def _authorize_chat_session(request, session):
+    """Ensure private user sessions cannot be read or used via leaked session_id."""
+    if session.user_id is not None:
+        user = getattr(request, 'user', None)
+        if not getattr(user, 'is_authenticated', False) or user.id != session.user_id:
+            return Response(
+                {'error': 'You do not have permission to access this chat session.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+    return None
 
 LEGACY_KILLED_PHRASES = (
     'points',
@@ -59,22 +78,22 @@ def start_chat_session(request):
         )
         
         # Send welcome message
-        ai = get_chatbot_ai()
+        assistant = get_grounded_assistant()
         welcome_message = f"""Hi{' ' + user.get_full_name() if user else ''}! I'm your Civic Assistant.
 
-I can help you with:
-- Reporting a neighbourhood issue with a photo
-- Supporting and tracking issues on the public timeline
-- Checking before-and-after verification photos
-- Account and notification settings
+I use live platform data and municipal lookup tables to help you with:
+- Checking your reported issues and statuses
+- Finding open issues nearby or checking category target SLAs
+- Looking up Gandhinagar / Ahmedabad department routing
+- Reporting, supporting, and verifying fixes with before/after photos
 
 What can I help you with today?"""
-        
+
         welcome_msg = ChatMessage.objects.create(
             session=session,
             sender='bot',
             message=welcome_message,
-            quick_replies=ai.get_quick_replies('general')
+            quick_replies=assistant.get_quick_replies('general')
         )
         
         return Response({
@@ -102,26 +121,33 @@ What can I help you with today?"""
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AIChatThrottle])
 def send_message(request):
     """
-    Send a message and get AI response
+    Send a message and get a grounded civic assistant response.
     """
     session_id = request.data.get('session_id')
-    user_message = request.data.get('message', '').strip()
-    
+    user_message = str(request.data.get('message') or '').strip()
+
     if not session_id:
         return Response(
             {'error': 'session_id is required'},
             status=status.HTTP_400_BAD_REQUEST
         )
-    
+
     if not user_message:
         return Response(
             {'error': 'message cannot be empty'},
             status=status.HTTP_400_BAD_REQUEST
         )
-    
-    # Get session
+
+    if len(user_message) > 2000:
+        return Response(
+            {'error': 'Message must be 2000 characters or fewer.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    # Get session and enforce ownership
     try:
         session = ChatSession.objects.get(session_id=session_id, is_active=True)
     except ChatSession.DoesNotExist:
@@ -129,43 +155,87 @@ def send_message(request):
             {'error': 'Invalid or expired session'},
             status=status.HTTP_404_NOT_FOUND
         )
-    
+
+    auth_error = _authorize_chat_session(request, session)
+    if auth_error is not None:
+        return auth_error
+
+    raw_lat = request.data.get('latitude')
+    raw_lng = request.data.get('longitude')
+    lat = None
+    lng = None
+    if (raw_lat is None) != (raw_lng is None):
+        return Response(
+            {'error': 'Provide both latitude and longitude together.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if raw_lat is not None and raw_lng is not None:
+        try:
+            lat = float(raw_lat)
+            lng = float(raw_lng)
+        except (TypeError, ValueError):
+            return Response(
+                {'error': 'Latitude and longitude must be valid numbers.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not math.isfinite(lat) or not math.isfinite(lng) or not (-90.0 <= lat <= 90.0) or not (-180.0 <= lng <= 180.0):
+            return Response(
+                {'error': 'Latitude must be between -90 and 90, and longitude between -180 and 180.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
     # Update last message time
     session.last_message_at = timezone.now()
     session.save()
-    
+
     # Save user message
     user_msg = ChatMessage.objects.create(
         session=session,
         sender='user',
         message=user_message
     )
-    
-    # Get conversation history
-    conversation_history = list(
-        session.messages.values('sender', 'message').order_by('created_at')
+
+    area_hint = str(request.data.get('area') or '')[:300]
+
+    # Never infer identity from session.user when caller is anonymous
+    active_user = (
+        request.user if getattr(request.user, 'is_authenticated', False) else None
     )
-    
-    # Generate AI response
-    ai = get_chatbot_ai()
-    response_text, intent, confidence, response_time_ms = ai.generate_response(
-        user_message,
-        conversation_history,
-        session.user_metadata
+    assistant = get_grounded_assistant()
+    result = assistant.generate_reply(
+        user_message=user_message,
+        user=active_user,
+        latitude=lat,
+        longitude=lng,
+        area=area_hint,
     )
-    
-    # Get quick replies
-    quick_replies = ai.get_quick_replies(intent)
-    
-    # Save bot response
+
     bot_msg = ChatMessage.objects.create(
         session=session,
         sender='bot',
-        message=response_text,
-        intent=intent,
-        confidence=confidence,
-        response_time_ms=response_time_ms,
-        quick_replies=quick_replies
+        message=result['reply'],
+        intent=result['intent'],
+        confidence=None,
+        response_time_ms=result['response_time_ms'],
+        quick_replies=result['quick_replies'],
+        metadata={
+            'model_version': result['model_version'],
+            'language': result['language'],
+            'facts': result['facts'],
+        },
+    )
+
+    record_ai_decision(
+        user=active_user,
+        endpoint='/api/chatbot/message/send/',
+        model_version=str(result['model_version']),
+        input_hash=hash_input_payload(user_message, area_hint, lat, lng),
+        output_summary={
+            'intent': result['intent'],
+            'language': result['language'],
+            'facts': result['facts'],
+        },
+        accepted=None,
     )
 
     return Response({
@@ -181,6 +251,9 @@ def send_message(request):
             'sender': 'bot',
             'intent': bot_msg.intent,
             'confidence': bot_msg.confidence,
+            'language': result['language'],
+            'model_version': result['model_version'],
+            'facts': result['facts'],
             'response_time_ms': bot_msg.response_time_ms,
             'quick_replies': bot_msg.quick_replies,
             'created_at': bot_msg.created_at.isoformat()
@@ -201,6 +274,10 @@ def get_chat_history(request, session_id):
             {'error': 'Session not found'},
             status=status.HTTP_404_NOT_FOUND
         )
+
+    auth_error = _authorize_chat_session(request, session)
+    if auth_error is not None:
+        return auth_error
     
     # Get messages, filtering out any legacy Phase 0 bot messages that contain
     # removed gamification/SLA/feature claims.
@@ -276,6 +353,9 @@ def end_chat_session(request):
     
     try:
         session = ChatSession.objects.get(session_id=session_id, is_active=True)
+        auth_error = _authorize_chat_session(request, session)
+        if auth_error is not None:
+            return auth_error
         session.end_session()
         
         return Response({'message': 'Chat session ended'})

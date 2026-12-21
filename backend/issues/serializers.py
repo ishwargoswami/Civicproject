@@ -394,9 +394,7 @@ class IssueCreateSerializer(IssueLocationValidationMixin, serializers.ModelSeria
         return validate_uploaded_image(value, field_name='before_photo')
 
     def validate_images(self, values):
-        for image_file in values:
-            validate_uploaded_image(image_file, field_name='images')
-        return values
+        return [validate_uploaded_image(image_file, field_name='images') for image_file in values]
 
     def create(self, validated_data):
         images_data = validated_data.pop('images', [])

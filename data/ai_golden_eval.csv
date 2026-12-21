@@ -1,0 +1,129 @@
+id,text,category,language,is_synthetic
+eval_0001,Sunken carriageway edge at bus depot exit causes heavy vehicle sway,road_pothole,en,true
+eval_0002,Deep crater on cycling track filled with loose brickbat debris,road_pothole,en,true
+eval_0003,Broken concrete apron around storm grating rattles cars loudly,road_pothole,en,true
+eval_0004,Cracked asphalt hump outside college entrance trips pedestrians,road_pothole,en,true
+eval_0005,Washout of tar surfacing along flyover merge ramp needs patching,road_pothole,en,true
+eval_0006,Protruding steel rebar from fractured road divider corner,road_pothole,en,true
+eval_0007,Wheel-trap pothole right before pedestrian crossing white stripes,road_pothole,en,true
+eval_0008,Damaged interlock paver blocks buckled along market footpath,road_pothole,en,true
+eval_0009,बस डिपो के बाहर सड़क का किनारा धंस गया है जिससे वाहन झुकते हैं,road_pothole,hi,true
+eval_0010,साइकिल ट्रैक पर गहरा गड्ढा है और टूटी ईंटें बिखरी पड़ी हैं,road_pothole,hi,true
+eval_0011,कॉलेज गेट के बाहर टूटे हुए फुटपाथ से छात्र ठोकर खाकर गिरते हैं,road_pothole,hi,true
+eval_0012,फ्लाईओवर चढ़ने वाले रैंप का डामर धुल गया है और पैचवर्क जरूरी है,road_pothole,hi,true
+eval_0013,टूटे सड़क डिवाइडर से लोहे की सरिया बाहर निकली हुई है,road_pothole,hi,true
+eval_0014,पैदल क्रॉसिंग से ठीक पहले टायर फंसाने वाला गहरा खड्डा बना है,road_pothole,hi,true
+eval_0015,बाजार की पगडंडी के इंटरलॉक ब्लॉक उखड़कर ऊबड़-खाबड़ हो गए हैं,road_pothole,hi,true
+eval_0016,मोड़ के पास सड़क में दरार पड़ने से दोपहिया चालकों को झटका लगता है,road_pothole,hi,true
+eval_0017,બસ ડેપો બહાર રસ્તાની ધાર બેસી જતાં મોટા વાહનો નમે છે,road_pothole,gu,true
+eval_0018,સાયકલ ટ્રેક પર ઊંડો ખાડો અને તૂટેલી ઈંટોના ટુકડા પડ્યા છે,road_pothole,gu,true
+eval_0019,કોલેજ ગેટ બહાર તૂટેલા પેવર બ્લોકને કારણે વિદ્યાર્થીઓ લપસે છે,road_pothole,gu,true
+eval_0020,ફ્લાયઓવર ચઢવાના રસ્તા પર ડામર ઉખડી ગયો છે અને ખાડા પડ્યા છે,road_pothole,gu,true
+eval_0021,તૂટેલા રોડ ડિવાઈડરમાંથી લોખંડનો સળિયો બહાર નીકળેલો છે,road_pothole,gu,true
+eval_0022,ક્રોસિંગ પાસે વાહનનું ટાયર ફસાઈ જાય તેવો ઊંડો ખાડો છે,road_pothole,gu,true
+eval_0023,માર્કેટ ફૂટપાથના બ્લોક ઉખડી જવાથી ચાલવામાં મુશ્કેલી પડે છે,road_pothole,gu,true
+eval_0024,વળાંક પર રસ્તો ફાટી જતાં ટુ વ્હીલર ચલાવવું જોખમી બન્યું છે,road_pothole,gu,true
+eval_0025,Bus depot exit par road edge sink ho gaya hai vehicles sway hote hain,road_pothole,hinglish,true
+eval_0026,Cycle track par deep crater hai aur brick debris bikhra hua hai,road_pothole,hinglish,true
+eval_0027,College entrance ke bahar paver blocks ukhad gaye log girte hain,road_pothole,hinglish,true
+eval_0028,Flyover ramp par tar surface washout ho gaya urgent patch chahiye,road_pothole,hinglish,true
+eval_0029,Damaged road divider se sariya bahar nikla hai tyres cut sakte hain,road_pothole,hinglish,true
+eval_0030,Crossing ke pehle wheel trap jaisa pothole ban gaya hai,road_pothole,hinglish,true
+eval_0031,Market footpath ki tiles aur kerb toot kar road par aa gayi hain,road_pothole,hinglish,true
+eval_0032,Turn ke paas road crack badh rahi hai bike riders ko jhatka lagta,road_pothole,hinglish,true
+eval_0033,Uncollected market crates and rotting fruit refuse piling along kerb,garbage,en,true
+eval_0034,Overflowing sorting bin outside transit stop spilling wrappers everywhere,garbage,en,true
+eval_0035,Illegal dumping of renovation plaster bags in community green belt,garbage,en,true
+eval_0036,Stray dogs scattering unlifted wet kitchen waste bags at dawn,garbage,en,true
+eval_0037,Broken refuse compactor container leaking foul sludge onto tarmac,garbage,en,true
+eval_0038,Commercial cardboard bales stacked against residential compound wall,garbage,en,true
+eval_0039,Stagnant pile of trimmed tree branches and street sweepings blocking lane,garbage,en,true
+eval_0040,Missed household waste pickup leaving overflowing sacks across porch,garbage,en,true
+eval_0041,मंडी के किनारे सड़े फलों और टूटी टोकरियों का कचरा जमा पड़ा है,garbage,hi,true
+eval_0042,ट्रांजिट स्टॉप के बाहर कूड़ेदान भरने से रैपर और गंदगी उड़ रही है,garbage,hi,true
+eval_0043,ग्रीन बेल्ट में किसी ने मरम्मत के मलबे और प्लास्टिक बोरे डाल दिए हैं,garbage,hi,true
+eval_0044,सुबह-सुबह लावारिस कुत्ते गीले कचरे की थैलियां फाड़कर फैला रहे हैं,garbage,hi,true
+eval_0045,कचरा कंटेनर टूटने से सड़क पर गंदा कीचड़ और बदबूदार रस बह रहा है,garbage,hi,true
+eval_0046,आवासीय दीवार के सहारे दुकानों के गत्ते और पैकिंग कचरा पड़ा है,garbage,hi,true
+eval_0047,कटी हुई डालियां और झाड़ू का ढेर गली का रास्ता रोक रहा है,garbage,hi,true
+eval_0048,घर-घर कचरा गाड़ी न आने से दरवाजों के बाहर थैलियां भर गई हैं,garbage,hi,true
+eval_0049,માર્કેટની બાજુમાં સડેલા ફળો અને કચરાના ઢગલા પડ્યા છે,garbage,gu,true
+eval_0050,બસ સ્ટોપ બહાર ડસ્ટબીન ભરાઈ જતાં પ્લાસ્ટિક અને કાગળ ઉડે છે,garbage,gu,true
+eval_0051,ગ્રીન બેલ્ટ વિસ્તારમાં ગેરકાયદેસર બાંધકામનો કાટમાળ નાખેલો છે,garbage,gu,true
+eval_0052,વહેલી સવારે કૂતરાઓ ભીના કચરાની થેલીઓ ફાડીને રસ્તા પર ફેલાવે છે,garbage,gu,true
+eval_0053,તૂટેલા ગાર્બેજ કન્ટેનરમાંથી ગંદો કચરો અને રગડો રસ્તા પર વહે છે,garbage,gu,true
+eval_0054,રહેણાંક દીવાલ પાસે દુકાનોના પૂંઠા અને પ્લાસ્ટિક કચરાનો ઢગલો છે,garbage,gu,true
+eval_0055,કાપેલી ડાળીઓ અને સફાઈનો કચરો શેરીનો રસ્તો રોકી રહ્યો છે,garbage,gu,true
+eval_0056,ઘરગથ્થુ કચરો ઉપાડતી ગાડી ન આવતા બહાર કોથળા ભરાઈ ગયા છે,garbage,gu,true
+eval_0057,Mandi ke paas sade fruits aur waste crates ka dher jama hai,garbage,hinglish,true
+eval_0058,Transit stop dustbin full hai wrappers aur plastic har jagah ud rahe,garbage,hinglish,true
+eval_0059,Green belt area mein renovation ka malba aur sacks dump kar diye,garbage,hinglish,true
+eval_0060,Subah stray dogs wet kitchen waste bags faad kar faila dete hain,garbage,hinglish,true
+eval_0061,Toote hue compactor bin se sludge aur garbage street par gir raha,garbage,hinglish,true
+eval_0062,Compound wall ke bahar shops ka cardboard aur packing trash pada hai,garbage,hinglish,true
+eval_0063,Tree branches aur sweeping kooda lane block kar raha hai,garbage,hinglish,true
+eval_0064,Door to door waste pickup miss hone se ghar ke bahar kachra bhara hai,garbage,hinglish,true
+eval_0065,Choked roadside gully grating sending rainwater onto sidewalk,water_drainage,en,true
+eval_0066,Ruptured municipal feeder pipe flooding lane behind fire station,water_drainage,en,true
+eval_0067,Surcharging sewer chamber leaking wastewater into parking bay,water_drainage,en,true
+eval_0068,Collapsed brick drain wall blocking storm channel flow completely,water_drainage,en,true
+eval_0069,Corroded street standpost tap running continuously without shutoff,water_drainage,en,true
+eval_0070,Stagnant murky drain overflow collecting around primary health clinic,water_drainage,en,true
+eval_0071,Uncovered stormwater manhole filled with floating debris after rain,water_drainage,en,true
+eval_0072,Contaminated foul odor coming from domestic water supply line,water_drainage,en,true
+eval_0073,सड़क किनारे नाली की जाली बंद होने से बारिश का पानी फुटपाथ पर आ गया,water_drainage,hi,true
+eval_0074,फायर स्टेशन के पीछे नगर निगम की पानी पाइप फटने से गली डूब गई,water_drainage,hi,true
+eval_0075,सीवर चैंबर ओवरफ्लो होकर पार्किंग क्षेत्र में गंदा पानी भर रहा है,water_drainage,hi,true
+eval_0076,ईंटों की बनी नाली की दीवार ढहने से पानी का बहाव पूरी तरह रुक गया है,water_drainage,hi,true
+eval_0077,सड़क किनारे सार्वजनिक नल की टोंटी टूटने से लगातार पानी बह रहा है,water_drainage,hi,true
+eval_0078,प्राथमिक स्वास्थ्य केंद्र के पास गंदे नाले का पानी इकट्ठा हो गया है,water_drainage,hi,true
+eval_0079,बारिश के बाद खुले ड्रेनेज मैनहोल में कचरा और पानी उफान पर है,water_drainage,hi,true
+eval_0080,घरेलू पेयजल लाइन में सीवर जैसा बदबूदार पानी आ रहा है,water_drainage,hi,true
+eval_0081,રોડ સાઈડની જાળી બ્લોક થવાથી વરસાદી પાણી ફૂટપાથ પર ફરી વળ્યું,water_drainage,gu,true
+eval_0082,ફાયર સ્ટેશન પાછળ કોર્પોરેશનની પાણીની પાઈપ ફાટતા ગલીમાં જળભરાવ છે,water_drainage,gu,true
+eval_0083,સીવર ચેમ્બર ઉભરાવાથી પાર્કિંગ વિસ્તારમાં ગટરનું પાણી ભરાયું છે,water_drainage,gu,true
+eval_0084,પાકી ગટરની દીવાલ તૂટી પડતા પાણીનો પ્રવાહ સંપૂર્ણ બંધ થઈ ગયો છે,water_drainage,gu,true
+eval_0085,જાહેર સ્ટેન્ડપોસ્ટનો નળ તૂટી જતાં સતત ચોખ્ખું પાણી વહી જાય છે,water_drainage,gu,true
+eval_0086,હેલ્થ ક્લિનિક આસપાસ ગંદા નાળાનું પાણી ભરાઈ રહે છે,water_drainage,gu,true
+eval_0087,વરસાદ પછી ખુલ્લા મેનહોલમાં કચરો ફસાઈને પાણી બહાર ઉભરાય છે,water_drainage,gu,true
+eval_0088,ઘરના પીવાના નળમાં ગટર જેવું દુર્ગંધવાળું પાણી આવે છે,water_drainage,gu,true
+eval_0089,Roadside drain jaali choke hone se baarish ka paani footpath par aa gaya,water_drainage,hinglish,true
+eval_0090,Municipal water pipe rupture hone se fire station ke piche flood hai,water_drainage,hinglish,true
+eval_0091,Sewer chamber surcharge hokar parking bay mein wastewater bhar raha,water_drainage,hinglish,true
+eval_0092,Drain wall collapse hone se nali ka flow bilkul ruk gaya hai,water_drainage,hinglish,true
+eval_0093,Public street tap ka valve toota hai continuous water flow ho raha hai,water_drainage,hinglish,true
+eval_0094,Health clinic ke bahar stagnant drain overflow jama ho gaya,water_drainage,hinglish,true
+eval_0095,Uncovered stormwater manhole mein kachra aur paani bahar aa raha hai,water_drainage,hinglish,true
+eval_0096,Domestic water tap line se badbudar aur polluted paani aa raha,water_drainage,hinglish,true
+eval_0097,Burnt-out highway service lamp leaving bus bay unlit after dusk,streetlight,en,true
+eval_0098,Repeatedly tripping street circuit along entire row of ten poles,streetlight,en,true
+eval_0099,Damaged floodlight mast at pedestrian plaza dark for four nights,streetlight,en,true
+eval_0100,Exposed live splice on rusted lamp pole arm sparking in humidity,streetlight,en,true
+eval_0101,Broken photocell sensor keeps lane lamps switched off every midnight,streetlight,en,true
+eval_0102,Cracked pole casing and dangling luminaire hanging over cycle path,streetlight,en,true
+eval_0103,Unlit turnpike slip road poses collision danger after sunset,streetlight,en,true
+eval_0104,Four dark lamp posts behind community library make steps invisible,streetlight,en,true
+eval_0105,सर्विस रोड की स्ट्रीटलाइट जल जाने से शाम ढलते ही बस बे में अंधेरा छा जाता है,streetlight,hi,true
+eval_0106,दस खंभों की पूरी कतार का स्ट्रीट सर्किट बार-बार ट्रिप होकर बंद हो रहा है,streetlight,hi,true
+eval_0107,पैदल प्लाजा का बड़ा फ्लडलाइट चार रातों से खराब और बंद पड़ा है,streetlight,hi,true
+eval_0108,नमी में जंग लगे लाइट खंभे के खुले जोड़ से चिंगारी निकल रही है,streetlight,hi,true
+eval_0109,सेंसर खराब होने से आधी रात के बाद गली की सारी बत्तियां बुझ जाती हैं,streetlight,hi,true
+eval_0110,टूटे खंभे के ऊपर से लटकता हुआ बल्ब साइकिल पथ पर झूल रहा है,streetlight,hi,true
+eval_0111,स्लिप रोड पर एक भी लाइट न जलने से सूर्यास्त के बाद टकराव का डर है,streetlight,hi,true
+eval_0112,पुस्तकालय के पीछे चार खंभों की स्ट्रीटलाइट बंद होने से सीढ़ियां नहीं दिखतीं,streetlight,hi,true
+eval_0113,સર્વિસ રોડનો લેમ્પ બળી જવાથી સાંજ પડતા જ બસ સ્ટોપ પર અંધારું થાય છે,streetlight,gu,true
+eval_0114,દસ થાંભલાની લાઈનનું સ્ટ્રીટ સર્કિટ વારંવાર ટ્રીપ થઈને બંધ પડે છે,streetlight,gu,true
+eval_0115,ચાલવાના પ્લાઝાની મોટી ફ્લડલાઈટ ચાર રાતથી બંધ હાલતમાં છે,streetlight,gu,true
+eval_0116,ભેજમાં કાટ લાગેલા લાઈટના થાંભલાના ખુલ્લા વાયરમાં સ્પાર્ક થાય છે,streetlight,gu,true
+eval_0117,ફોટોસેલ સેન્સર બગડવાથી દર મધરાતે શેરીની લાઈટો બંધ થઈ જાય છે,streetlight,gu,true
+eval_0118,તૂટેલા પોલ પરથી લટકતી સ્ટ્રીટલાઈટ સાયકલ ટ્રેક ઉપર ઝૂલે છે,streetlight,gu,true
+eval_0119,સ્લિપ રોડ પર અંધારાના કારણે સાંજ પછી વાહન અથડાવાનો ભય રહે છે,streetlight,gu,true
+eval_0120,લાયબ્રેરી પાછળ ચાર થાંભલાની સ્ટ્રીટલાઈટ બંધ હોવાથી પગથિયાં દેખાતા નથી,streetlight,gu,true
+eval_0121,Service road ka bulb fuse hone se dusk ke baad bus bay pitch dark hai,streetlight,hinglish,true
+eval_0122,Das poles ka street light circuit baar baar trip hokar off ho jata hai,streetlight,hinglish,true
+eval_0123,Pedestrian plaza ki floodlight mast char raaton se bilkul band hai,streetlight,hinglish,true
+eval_0124,Rusted lamp arm ke exposed wire joint mein humidity se spark aa raha,streetlight,hinglish,true
+eval_0125,Photocell sensor fault ki wajah se raat ko saari lights off ho jaati,streetlight,hinglish,true
+eval_0126,Cracked pole casing se luminaire latak kar cycle path par jhool raha,streetlight,hinglish,true
+eval_0127,Unlit slip road par sunset ke baad collision ka khatra rehta hai,streetlight,hinglish,true
+eval_0128,Library ke piche chaar lamp posts band hain steps bilkul nahi dikhte,streetlight,hinglish,true

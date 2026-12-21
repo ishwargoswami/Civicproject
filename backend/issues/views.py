@@ -389,7 +389,7 @@ class IssueViewSet(ModelViewSet):
 
         after_photo = request.FILES.get('after_photo')
         if after_photo is not None:
-            validate_uploaded_image(after_photo, field_name='after_photo')
+            after_photo = validate_uploaded_image(after_photo, field_name='after_photo')
 
         assigned_to = None
         raw_assignee = request.data.get('assigned_to')

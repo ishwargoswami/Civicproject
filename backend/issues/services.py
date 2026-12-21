@@ -124,11 +124,27 @@ def validate_uploaded_image(uploaded_file, field_name='photo'):
         )
 
     try:
+        import warnings as py_warnings
+        from ai.photo_quality import SAFE_MAX_IMAGE_PIXELS, strip_exif_from_image_file
+
         uploaded_file.seek(0)
-        with Image.open(uploaded_file) as img:
-            img_format = (img.format or '').upper()
-            img.verify()
+        with py_warnings.catch_warnings():
+            py_warnings.simplefilter('error', Image.DecompressionBombWarning)
+            with Image.open(uploaded_file) as img:
+                img_format = (img.format or '').upper()
+                raw_w, raw_h = img.size
+                if raw_w <= 0 or raw_h <= 0 or (raw_w * raw_h) > SAFE_MAX_IMAGE_PIXELS:
+                    raise ValidationError(
+                        {field_name: 'Photo dimensions exceed the 40-megapixel safety limit.'}
+                    )
+                img.verify()
         uploaded_file.seek(0)
+    except ValidationError:
+        raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
+        raise ValidationError(
+            {field_name: 'Photo dimensions exceed the 40-megapixel safety limit.'}
+        )
     except (UnidentifiedImageError, OSError, ValueError):
         raise ValidationError(
             {field_name: 'The uploaded file is not a valid image.'}
@@ -139,7 +155,7 @@ def validate_uploaded_image(uploaded_file, field_name='photo'):
             {field_name: 'Please upload a JPEG, PNG, or WebP image.'}
         )
 
-    return uploaded_file
+    return strip_exif_from_image_file(uploaded_file, field_name=field_name)
 
 
 @transaction.atomic
@@ -340,7 +356,7 @@ def verify_issue_resolution(
         )
 
     if photo is not None:
-        validate_uploaded_image(photo, field_name='photo')
+        photo = validate_uploaded_image(photo, field_name='photo')
 
     verification = IssueVerification.objects.create(
         issue=issue,
