@@ -1,35 +1,35 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, MapPin, Zap, Users } from 'lucide-react';
+import { TrendingUp, MapPin, Zap, Camera } from 'lucide-react';
 
 const Impact = () => {
   const impactMetrics = [
     {
-      icon: Users,
-      title: "Report With a Photo",
+      icon: Camera,
+      title: "Photo",
       value: "Step 1",
-      description: "Photo, location and category — no long forms",
+      description: "Snap the issue, pin the location, and pick a category",
       color: "from-blue-500 to-cyan-500"
     },
     {
       icon: Zap,
-      title: "Neighbours Back It",
+      title: "Neighbours Support",
       value: "Step 2",
-      description: "One issue, many households behind it",
+      description: "One shared issue, many households backing it",
       color: "from-purple-500 to-pink-500"
     },
     {
       icon: TrendingUp,
-      title: "Track the Timeline",
+      title: "Status Timeline",
       value: "Step 3",
-      description: "Reported, assigned, in progress, resolved",
+      description: "Reported, assigned, in progress, resolved, or reopened",
       color: "from-green-500 to-emerald-500"
     },
     {
       icon: MapPin,
-      title: "Verify the Fix",
+      title: "Before/After Verification",
       value: "Step 4",
-      description: "Before/after proof, confirmed by citizens",
+      description: "Before and after photos confirmed by residents",
       color: "from-orange-500 to-red-500"
     }
   ];
@@ -58,7 +58,7 @@ const Impact = () => {
   ];
 
   return (
-    <section id="impact" className="py-20 bg-gradient-to-b from-gray-900 to-black">
+    <section id="how-it-works" className="py-20 bg-gradient-to-b from-gray-900 to-black">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           className="text-center mb-16"
@@ -103,7 +103,7 @@ const Impact = () => {
           ))}
         </motion.div>
 
-        {/* Case Studies */}
+        {/* Illustrative examples */}
         <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -115,28 +115,18 @@ const Impact = () => {
             {caseStudies.map((study, index) => (
               <motion.div
                 key={study.title}
-                className="bg-gradient-to-br from-white/5 to-white/10 border border-white/10 rounded-2xl overflow-hidden backdrop-blur-sm hover:border-white/20 transition-all duration-300"
-                whileHover={{ scale: 1.02, y: -10 }}
+                className="bg-gradient-to-br from-white/5 to-white/10 border border-white/10 rounded-2xl p-6 backdrop-blur-sm hover:border-white/20 transition-all duration-300"
+                whileHover={{ scale: 1.02, y: -4 }}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.2 }}
+                transition={{ duration: 0.6, delay: index * 0.15 }}
                 viewport={{ once: true }}
               >
-                <div 
-                  className="h-48 bg-cover bg-center relative"
-                  style={{ backgroundImage: `url(${study.image})` }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <span className="bg-green-500 text-white px-3 py-1 rounded-full text-sm font-medium">
-                      {study.impact}
-                    </span>
-                  </div>
-                </div>
-                <div className="p-6">
-                  <h4 className="text-xl font-bold text-white mb-3">{study.title}</h4>
-                  <p className="text-gray-400">{study.description}</p>
-                </div>
+                <span className="inline-block bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs font-medium mb-4">
+                  {study.impact}
+                </span>
+                <h4 className="text-xl font-bold text-white mb-3">{study.title}</h4>
+                <p className="text-gray-400 text-sm leading-relaxed">{study.description}</p>
               </motion.div>
             ))}
           </div>

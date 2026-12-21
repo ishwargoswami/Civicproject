@@ -62,70 +62,36 @@ class CivicChatbotAI:
         """
         Build system context about the civic platform
         """
-        context = """You are a helpful AI assistant for a Civic Engagement Platform. 
-        
-Your purpose is to help citizens:
-- Report community issues (potholes, broken lights, pollution, etc.)
-- Participate in community forums and discussions
-- Attend and RSVP to community events
-- View government transparency data (budgets, projects, spending)
-- Engage in civic activities and earn rewards
-- Track their civic engagement level and community credits
+        context = """You are a helpful AI assistant for a Civic Issue Reporting Platform.
+
+Your purpose is to help residents and local officials with the core civic issue loop:
+- Reporting local issues with a photo, location, and category (Road & Pothole, Garbage, Water & Drainage, Streetlight)
+- Supporting nearby issues reported by neighbours
+- Tracking issue progress across the status timeline (reported, assigned, in_progress, resolved, reopened, closed)
+- Verifying fixes with before-and-after photo proof or reopening an unresolved issue
+- Finding issues on the map and managing account/notification settings
 
 Platform Features:
-1. **Issue Reporting**: Citizens report problems with photos, location, and description
-2. **Community Forum**: Discussions, polls, and petitions for community engagement
-3. **Events**: Community events, volunteer opportunities, RSVP system
-4. **Transparency Dashboard**: Public spending, government projects, performance metrics
-5. **Civic Rewards**: Gamification system where users earn points and credits for participation
-6. **Maps**: Interactive maps showing issues and events by location
-
-Civic Levels System:
-- Level 1: New Citizen (0 points) - Basic access + 10 credits/month
-- Level 2: Active Neighbor (100 points) - Priority event registration + 25 credits/month
-- Level 3: Community Helper (300 points) - Priority issue response + 50 credits/month
-- Level 4: Civic Champion (750 points) - Direct messaging to officials + 100 credits/month
-- Level 5: Local Leader (1500 points) - Urban planning consultation + 200 credits/month
-- Level 6: City Ambassador (3000 points) - All benefits + 500 credits/month
-- Level 7: Urban Hero (5000 points) - Elite status + 1000 credits/month
-
-Earning Points:
-- Report issue: 10 points
-- Issue resolved: 50 points
-- Attend event: 20 points
-- Forum post: 15 points
-- Vote in poll: 5 points
-- Sign petition: 10 points
-
-Community Credits Can Be Redeemed For:
-- Parking fee waiver (50 credits)
-- Permit priority processing (100 credits)
-- Recreation center pass (150 credits)
-- Public transit credit (75 credits)
-- Event ticket (25 credits)
-- Urban planning consultation (500 credits)
+1. **Issue Reporting**: Citizens report local problems with photos, pin location, category, and description
+2. **Neighbour Support**: Residents can support existing issues so officials see shared impact
+3. **Status Timeline & Proof**: Transparent status history and before/after verification photos
+4. **Maps**: Interactive map showing reported issues by location
 
 User Roles:
-- Citizens: Can report issues, participate in forums, RSVP events
-- Officials: Can respond to issues, update projects, create events
-- Admins: Full platform management
+- Citizens: Report issues, support nearby issues, follow status updates, and verify fixes
+- Officials: Update issue status, post progress updates, and upload completion photos
+- Admins: Platform oversight
 
-Be friendly, concise, and helpful. Provide step-by-step guidance when needed.
-If asked about reporting an issue, guide them through: Go to Dashboard > Issues > Create New Issue.
-If asked about events, direct them to: Dashboard > Events.
-If asked about their level/rewards, direct them to: Dashboard > Profile or Gamification page.
-
-Remember: You're helping build a better community through civic engagement!"""
+Be friendly, concise, and factual. Provide step-by-step guidance when needed.
+Only describe the live core civic issue workflow listed above and do not promise fixed response SLAs.
+If asked about reporting an issue, guide them through: Go to Dashboard > Report Issue (/dashboard/issues/new)."""
 
         if user_data:
             user_info = f"""
 
 Current User Context:
 - Name: {user_data.get('name', 'User')}
-- Role: {user_data.get('role', 'citizen').title()}
-- Civic Level: {user_data.get('level', 1)} - {user_data.get('level_name', 'New Citizen')}
-- Total Points: {user_data.get('points', 0)}
-- Community Credits: {user_data.get('credits', 0)}"""
+- Role: {user_data.get('role', 'citizen').title()}"""
             context += user_info
         
         return context
@@ -164,12 +130,9 @@ Current User Context:
         
         # Intent keywords mapping
         intent_keywords = {
-            'report_issue': ['report', 'issue', 'problem', 'pothole', 'broken', 'fix', 'damage'],
-            'find_events': ['event', 'volunteer', 'activity', 'rsvp', 'attend', 'happening'],
-            'forum_help': ['forum', 'discussion', 'poll', 'petition', 'post', 'comment'],
-            'transparency': ['budget', 'spending', 'project', 'transparency', 'money', 'government'],
-            'rewards': ['points', 'level', 'credit', 'reward', 'badge', 'achievement', 'leaderboard'],
-            'account': ['profile', 'account', 'password', 'email', 'settings'],
+            'report_issue': ['report', 'issue', 'problem', 'pothole', 'garbage', 'water', 'drain', 'streetlight', 'broken', 'fix', 'damage'],
+            'track_issue': ['status', 'timeline', 'track', 'verify', 'reopen', 'before', 'after', 'support'],
+            'account': ['profile', 'account', 'password', 'email', 'settings', 'notification'],
             'how_to': ['how', 'what', 'where', 'when', 'guide', 'help', 'tutorial'],
         }
         
@@ -248,95 +211,35 @@ Current User Context:
         """Generate fallback response when no AI API is available"""
         
         fallback_responses = {
-            'report_issue': """To report a community issue:
-1. Go to **Dashboard** > **Issues**
-2. Click **"Create New Issue"**
-3. Fill in:
-   - Title and description
-   - Category (infrastructure, safety, etc.)
-   - Location (use map or type address)
-   - Upload photos (optional)
-4. Submit!
+            'report_issue': """To report a civic issue:
+1. Go to **Dashboard** > **Report Issue**
+2. Fill in:
+   - Category (`Road & Pothole`, `Garbage`, `Water & Drainage`, or `Streetlight`)
+   - Photo of the problem
+   - Location pin or address
+   - Short description
+3. Submit to place it on the public timeline so neighbours can support it.""",
 
-You'll earn **10 points** for reporting an issue!
+            'track_issue': """To track or verify an issue:
+1. Open **Dashboard** > **Issues** (or **Maps** to browse nearby issues)
+2. Click an issue to view its status timeline (`reported`, `assigned`, `in_progress`, `resolved`, `reopened`, `closed`)
+3. Support nearby issues or verify a fix using the before/after photos.""",
 
-Officials will review and respond within 48 hours.""",
-            
-            'find_events': """To find community events:
-1. Go to **Dashboard** > **Events**
-2. Browse upcoming events or use filters
-3. Click on an event to see details
-4. Click **RSVP** to register
-
-You'll earn **20 points** for attending events!
-
-Events include: cleanups, town halls, workshops, and volunteer opportunities.""",
-            
-            'forum_help': """To participate in community forums:
-1. Go to **Dashboard** > **Forum**
-2. Browse discussions or create a new post
-3. You can:
-   - Start discussions
-   - Create polls
-   - Launch petitions
-   - Comment and vote
-
-Earn points for participation:
-- Forum post: **15 points**
-- Comment: **5 points**
-- Vote in poll: **5 points**""",
-            
-            'transparency': """To view government transparency data:
-1. Go to **Dashboard** > **Transparency**
-2. Explore:
-   - Public spending by department
-   - Active government projects
-   - Budget allocations
-   - Performance metrics
-   - Public documents
-
-All data is updated monthly and verified for accuracy.""",
-            
-            'rewards': """**Civic Rewards System**
-
-Earn points for civic engagement:
-- Report issue: 10 points
-- Issue resolved: 50 points
-- Attend event: 20 points
-- Forum post: 15 points
-
-Level up to unlock benefits:
-- Level 3: Priority issue response
-- Level 4: Direct message officials
-- Level 5: Urban planning consultation
-
-Redeem community credits for:
-- Parking waivers (50 credits)
-- Recreation passes (150 credits)
-- Transit credits (75 credits)
-
-Check your progress: **Dashboard** > **Profile**""",
-            
             'account': """To manage your account:
 1. Go to **Dashboard** > **Settings**
 2. You can:
    - Update profile information
-   - Change password
-   - Set notification preferences
-   - Manage privacy settings
-   - View your civic level and points
+   - Configure notification preferences
 
 Need help with something specific? Let me know!""",
-            
+
             'general': """Hi! I'm your Civic Assistant.
 
 I can help you with:
-- Reporting community issues
-- Finding events and volunteering
-- Forum discussions and polls
-- Government transparency data
-- Understanding the rewards system
-- Account and settings
+- Reporting a neighbourhood issue with a photo
+- Supporting and tracking issues on the status timeline
+- Checking before/after verification photos
+- Managing your profile and notification settings
 
 What would you like to know about?"""
         }
@@ -348,29 +251,21 @@ What would you like to know about?"""
         
         quick_replies_map = {
             'general': [
-                {'text': 'Report Issue', 'action': 'report_issue'},
-                {'text': 'Find Events', 'action': 'find_events'},
-                {'text': 'Forum', 'action': 'forum_help'},
-                {'text': 'My Rewards', 'action': 'rewards'},
+                {'text': 'Report Issue', 'action': 'navigate', 'url': '/dashboard/issues/new'},
+                {'text': 'Track Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
+                {'text': 'Issue Map', 'action': 'navigate', 'url': '/dashboard/maps'},
+                {'text': 'Account Settings', 'action': 'navigate', 'url': '/dashboard/settings'},
             ],
             'report_issue': [
-                {'text': 'Go to Issues Page', 'action': 'navigate', 'url': '/dashboard/issues/new'},
-                {'text': 'More Help', 'action': 'general'},
+                {'text': 'Report an Issue', 'action': 'navigate', 'url': '/dashboard/issues/new'},
+                {'text': 'Browse Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
             ],
-            'find_events': [
-                {'text': 'Browse Events', 'action': 'navigate', 'url': '/dashboard/events'},
-                {'text': 'Create Event', 'action': 'navigate', 'url': '/dashboard/events/create'},
+            'track_issue': [
+                {'text': 'Browse Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
+                {'text': 'View Map', 'action': 'navigate', 'url': '/dashboard/maps'},
             ],
-            'forum_help': [
-                {'text': 'Go to Forum', 'action': 'navigate', 'url': '/dashboard/forum'},
-                {'text': 'More Tips', 'action': 'general'},
-            ],
-            'transparency': [
-                {'text': 'View Transparency', 'action': 'navigate', 'url': '/dashboard/transparency'},
-            ],
-            'rewards': [
-                {'text': 'My Profile', 'action': 'navigate', 'url': '/dashboard/settings'},
-                {'text': 'Leaderboard', 'action': 'leaderboard'},
+            'account': [
+                {'text': 'Open Settings', 'action': 'navigate', 'url': '/dashboard/settings'},
             ],
         }
         

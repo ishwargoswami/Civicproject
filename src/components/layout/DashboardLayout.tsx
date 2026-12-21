@@ -1,22 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Home, 
   AlertTriangle, 
-  MessageSquare, 
-  Calendar, 
-  BarChart3, 
   Map, 
-  Bell, 
   Settings, 
   LogOut,
   Menu,
   X,
   User,
-  Heart,
-  Trophy
+  Heart
 } from 'lucide-react';
 import { RootState, AppDispatch } from '../../store';
 import { logout } from '../../store/slices/authSlice';
@@ -50,33 +45,9 @@ const DashboardLayout: React.FC = () => {
       roles: ['citizen', 'official', 'admin']
     },
     {
-      name: 'Community',
-      href: '/dashboard/forum',
-      icon: MessageSquare,
-      roles: ['citizen', 'official', 'admin']
-    },
-    {
-      name: 'Events',
-      href: '/dashboard/events',
-      icon: Calendar,
-      roles: ['citizen', 'official', 'admin']
-    },
-    {
       name: 'Maps',
       href: '/dashboard/maps',
       icon: Map,
-      roles: ['citizen', 'official', 'admin']
-    },
-    {
-      name: 'Transparency',
-      href: '/dashboard/transparency',
-      icon: BarChart3,
-      roles: ['citizen', 'official', 'admin']
-    },
-    {
-      name: 'Rewards',
-      href: '/dashboard/rewards',
-      icon: Trophy,
       roles: ['citizen', 'official', 'admin']
     },
     {
@@ -120,9 +91,9 @@ const DashboardLayout: React.FC = () => {
 
         <nav className="mt-6 px-4">
           <div className="space-y-1">
-            {filteredNavigation.map((item, index) => {
+            {filteredNavigation.map((item) => {
               const isActive = location.pathname === item.href || 
-                (item.href === '/dashboard/issues' && location.pathname.startsWith('/dashboard/issues'));
+                (item.href === '/dashboard/issues' && location.pathname.startsWith('/dashboard/issues') && location.pathname !== '/dashboard/issues/new');
               
               return (
                 <button
@@ -167,7 +138,7 @@ const DashboardLayout: React.FC = () => {
           
           <div className="flex space-x-2">
             <motion.button
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate('/dashboard/settings')}
               className="flex-1 flex items-center justify-center px-3 py-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}

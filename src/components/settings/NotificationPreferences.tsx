@@ -166,24 +166,6 @@ const NotificationPreferences: React.FC<NotificationPreferencesProps> = ({ phone
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-gray-300">Event reminders</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.email_event_reminders}
-                  onChange={() => handleToggle('email_event_reminders')}
-                  className="w-4 h-4 rounded border-gray-600 text-blue-500 focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-              <label className="flex items-center justify-between">
-                <span className="text-gray-300">Forum replies</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.email_forum_replies}
-                  onChange={() => handleToggle('email_forum_replies')}
-                  className="w-4 h-4 rounded border-gray-600 text-blue-500 focus:ring-2 focus:ring-blue-500"
-                />
-              </label>
-              <label className="flex items-center justify-between">
                 <span className="text-gray-300">System updates</span>
                 <input
                   type="checkbox"
@@ -262,15 +244,6 @@ const NotificationPreferences: React.FC<NotificationPreferencesProps> = ({ phone
                 />
               </label>
               <label className="flex items-center justify-between">
-                <span className="text-gray-300">Event reminders</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.whatsapp_event_reminders}
-                  onChange={() => handleToggle('whatsapp_event_reminders')}
-                  className="w-4 h-4 rounded border-gray-600 text-green-500 focus:ring-2 focus:ring-green-500"
-                />
-              </label>
-              <label className="flex items-center justify-between">
                 <span className="text-gray-300">Critical system alerts</span>
                 <input
                   type="checkbox"
@@ -315,24 +288,6 @@ const NotificationPreferences: React.FC<NotificationPreferencesProps> = ({ phone
                   type="checkbox"
                   checked={preferences.push_issue_updates}
                   onChange={() => handleToggle('push_issue_updates')}
-                  className="w-4 h-4 rounded border-gray-600 text-purple-500 focus:ring-2 focus:ring-purple-500"
-                />
-              </label>
-              <label className="flex items-center justify-between">
-                <span className="text-gray-300">Event reminders</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.push_event_reminders}
-                  onChange={() => handleToggle('push_event_reminders')}
-                  className="w-4 h-4 rounded border-gray-600 text-purple-500 focus:ring-2 focus:ring-purple-500"
-                />
-              </label>
-              <label className="flex items-center justify-between">
-                <span className="text-gray-300">Forum replies</span>
-                <input
-                  type="checkbox"
-                  checked={preferences.push_forum_replies}
-                  onChange={() => handleToggle('push_forum_replies')}
                   className="w-4 h-4 rounded border-gray-600 text-purple-500 focus:ring-2 focus:ring-purple-500"
                 />
               </label>

@@ -4,12 +4,15 @@ import { MemoryRouter } from 'react-router-dom';
 import Footer from './Footer';
 
 describe('Footer', () => {
-  it('renders no dead href="#" links and links only to real destinations', () => {
+  it('renders no dead href="#" links, omits Events, and links only to real destinations', () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <Footer />
       </MemoryRouter>,
     );
+
+    expect(html).not.toContain('Events');
+    expect(html).not.toContain('/dashboard/events');
 
     const hrefs = Array.from(html.matchAll(/href="([^"]*)"/g)).map((m) => m[1]);
     expect(hrefs.length).toBeGreaterThan(0);
@@ -22,7 +25,6 @@ describe('Footer', () => {
       expect.arrayContaining([
         'https://github.com/ishwargoswami/Civicproject',
         'https://www.linkedin.com/in/ishwar-goswami',
-        '/dashboard/events',
         '/dashboard/issues/new',
       ]),
     );

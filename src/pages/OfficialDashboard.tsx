@@ -23,9 +23,6 @@ import {
   Flag,
   Eye,
   Edit,
-  Send,
-  Archive,
-  Bookmark,
   RefreshCw,
   X,
   Check,
@@ -74,8 +71,6 @@ const OfficialDashboard: React.FC = () => {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [showPriorityModal, setShowPriorityModal] = useState(false);
   const [showStatusModal, setShowStatusModal] = useState(false);
-  const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
-  const [showMessageModal, setShowMessageModal] = useState(false);
   const [showProjectUpdateModal, setShowProjectUpdateModal] = useState(false);
   const [selectedIssue, setSelectedIssue] = useState<any>(null);
   const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -86,8 +81,6 @@ const OfficialDashboard: React.FC = () => {
   // Form states
   const [statusComment, setStatusComment] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('');
-  const [announcement, setAnnouncement] = useState({ title: '', content: '', priority: 'medium' });
-  const [message, setMessage] = useState({ recipient: '', subject: '', content: '' });
   const [projectUpdate, setProjectUpdate] = useState({ progress: 0, status: '', comment: '' });
 
   // Role-based access control
@@ -195,22 +188,6 @@ const OfficialDashboard: React.FC = () => {
       await handleAssignIssueToSelf(issueId);
     }
     setSelectedIssues(new Set());
-  };
-
-  const handleSendAnnouncement = async () => {
-    // TODO: Implement announcement API
-    console.log('Sending announcement:', announcement);
-    setShowAnnouncementModal(false);
-    setAnnouncement({ title: '', content: '', priority: 'medium' });
-    // Show success notification
-  };
-
-  const handleSendMessage = async () => {
-    // TODO: Implement messaging API
-    console.log('Sending message:', message);
-    setShowMessageModal(false);
-    setMessage({ recipient: '', subject: '', content: '' });
-    // Show success notification
   };
 
   const handleExportReport = () => {
@@ -862,70 +839,50 @@ const OfficialDashboard: React.FC = () => {
       {activeTab === 'communication' && (
         <div className="space-y-8">
           <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-            <h3 className="text-xl font-semibold text-white mb-6 flex items-center">
+            <h3 className="text-xl font-semibold text-white mb-2 flex items-center">
               <MessageSquare className="h-6 w-6 mr-2 text-green-400" />
               Communication Tools
             </h3>
+            <p className="text-gray-400 text-sm mb-6">
+              Broadcast announcements and direct citizen messaging are not available yet. Use the Issue Management tab to post updates directly on individual issues.
+            </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <button
-                onClick={() => setShowAnnouncementModal(true)}
-                className="flex flex-col items-center p-6 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border border-white/10"
+                type="button"
+                disabled
+                className="flex flex-col items-center p-6 bg-white/5 rounded-lg border border-white/10 opacity-50 cursor-not-allowed"
               >
                 <Megaphone className="h-10 w-10 text-blue-400 mb-3" />
                 <span className="text-white font-medium">Create Announcement</span>
-                <span className="text-gray-400 text-xs mt-1">Public notice</span>
+                <span className="text-gray-400 text-xs mt-1">Not available yet</span>
               </button>
               <button
-                onClick={() => setShowMessageModal(true)}
-                className="flex flex-col items-center p-6 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border border-white/10"
+                type="button"
+                disabled
+                className="flex flex-col items-center p-6 bg-white/5 rounded-lg border border-white/10 opacity-50 cursor-not-allowed"
               >
                 <Mail className="h-10 w-10 text-green-400 mb-3" />
                 <span className="text-white font-medium">Send Message</span>
-                <span className="text-gray-400 text-xs mt-1">To citizens</span>
+                <span className="text-gray-400 text-xs mt-1">Not available yet</span>
               </button>
-              <button className="flex flex-col items-center p-6 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border border-white/10">
+              <button
+                type="button"
+                disabled
+                className="flex flex-col items-center p-6 bg-white/5 rounded-lg border border-white/10 opacity-50 cursor-not-allowed"
+              >
                 <Phone className="h-10 w-10 text-yellow-400 mb-3" />
                 <span className="text-white font-medium">Schedule Call</span>
-                <span className="text-gray-400 text-xs mt-1">With citizens</span>
+                <span className="text-gray-400 text-xs mt-1">Not available yet</span>
               </button>
-              <button className="flex flex-col items-center p-6 bg-white/5 rounded-lg hover:bg-white/10 transition-colors border border-white/10">
+              <button
+                type="button"
+                disabled
+                className="flex flex-col items-center p-6 bg-white/5 rounded-lg border border-white/10 opacity-50 cursor-not-allowed"
+              >
                 <Bell className="h-10 w-10 text-purple-400 mb-3" />
                 <span className="text-white font-medium">Send Alert</span>
-                <span className="text-gray-400 text-xs mt-1">Emergency alert</span>
+                <span className="text-gray-400 text-xs mt-1">Not available yet</span>
               </button>
-            </div>
-          </div>
-
-          {/* Recent Communications */}
-          <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-            <h3 className="text-xl font-semibold text-white mb-6">Recent Communications</h3>
-            <div className="space-y-4">
-              <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-3">
-                    <Megaphone className="h-5 w-5 text-blue-400 mt-1" />
-                    <div>
-                      <h4 className="text-white font-medium">Public Works Update</h4>
-                      <p className="text-gray-400 text-sm mt-1">Road maintenance schedule for next week announced</p>
-                      <span className="text-xs text-gray-500 mt-2 block">2 hours ago</span>
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 bg-blue-500/20 text-blue-400 rounded-full text-xs">Announcement</span>
-                </div>
-              </div>
-              <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-3">
-                    <Mail className="h-5 w-5 text-green-400 mt-1" />
-                    <div>
-                      <h4 className="text-white font-medium">Issue #1234 Update Sent</h4>
-                      <p className="text-gray-400 text-sm mt-1">Status update sent to reporter: John Doe</p>
-                      <span className="text-xs text-gray-500 mt-2 block">5 hours ago</span>
-                    </div>
-                  </div>
-                  <span className="px-2 py-1 bg-green-500/20 text-green-400 rounded-full text-xs">Message</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -1383,156 +1340,6 @@ const OfficialDashboard: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Announcement Modal */}
-      <AnimatePresence>
-        {showAnnouncementModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-            onClick={() => setShowAnnouncementModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-gray-800 rounded-xl p-6 max-w-2xl w-full border border-white/10"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-semibold text-white mb-4">Create Public Announcement</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Title</label>
-                  <input
-                    type="text"
-                    value={announcement.title}
-                    onChange={(e) => setAnnouncement({ ...announcement, title: e.target.value })}
-                    placeholder="Announcement title..."
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Priority</label>
-                  <select
-                    value={announcement.priority}
-                    onChange={(e) => setAnnouncement({ ...announcement, priority: e.target.value })}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="low">Low</option>
-                    <option value="medium">Medium</option>
-                    <option value="high">High</option>
-                    <option value="urgent">Urgent</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Content</label>
-                  <textarea
-                    value={announcement.content}
-                    onChange={(e) => setAnnouncement({ ...announcement, content: e.target.value })}
-                    placeholder="Write your announcement..."
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    rows={6}
-                  />
-                </div>
-                <div className="flex space-x-3">
-                  <button
-                    onClick={handleSendAnnouncement}
-                    disabled={!announcement.title || !announcement.content}
-                    className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send className="h-4 w-4 inline mr-2" />
-                    Send Announcement
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowAnnouncementModal(false);
-                      setAnnouncement({ title: '', content: '', priority: 'medium' });
-                    }}
-                    className="px-4 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Message Modal */}
-      <AnimatePresence>
-        {showMessageModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4"
-            onClick={() => setShowMessageModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-gray-800 rounded-xl p-6 max-w-2xl w-full border border-white/10"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-semibold text-white mb-4">Send Message</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Recipient</label>
-                  <input
-                    type="text"
-                    value={message.recipient}
-                    onChange={(e) => setMessage({ ...message, recipient: e.target.value })}
-                    placeholder="Recipient email or name..."
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Subject</label>
-                  <input
-                    type="text"
-                    value={message.subject}
-                    onChange={(e) => setMessage({ ...message, subject: e.target.value })}
-                    placeholder="Message subject..."
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Message</label>
-                  <textarea
-                    value={message.content}
-                    onChange={(e) => setMessage({ ...message, content: e.target.value })}
-                    placeholder="Write your message..."
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    rows={6}
-                  />
-                </div>
-                <div className="flex space-x-3">
-                  <button
-                    onClick={handleSendMessage}
-                    disabled={!message.recipient || !message.subject || !message.content}
-                    className="flex-1 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send className="h-4 w-4 inline mr-2" />
-                    Send Message
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowMessageModal(false);
-                      setMessage({ recipient: '', subject: '', content: '' });
-                    }}
-                    className="px-4 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 };

@@ -1,24 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { User, Bell, Shield, Globe } from 'lucide-react';
+import { User, Bell } from 'lucide-react';
 import ProfileSettings from '../components/settings/ProfileSettings';
 import NotificationPreferences from '../components/settings/NotificationPreferences';
-import PrivacySecurity from '../components/settings/PrivacySecurity';
-import LanguageRegion from '../components/settings/LanguageRegion';
-import { UserProfile, ExtendedProfile } from '../types/settings';
+import { UserProfile } from '../types/settings';
 import { settingsAPI } from '../services/settingsApi';
 
 const Settings: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'notifications' | 'privacy' | 'language'>('profile');
+  const [activeTab, setActiveTab] = useState<'profile' | 'notifications'>('profile');
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [extendedProfile, setExtendedProfile] = useState<ExtendedProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     // Check URL params for tab
     const urlParams = new URLSearchParams(window.location.search);
     const tab = urlParams.get('tab');
-    if (tab === 'notifications' || tab === 'profile' || tab === 'privacy' || tab === 'language') {
+    if (tab === 'notifications' || tab === 'profile') {
       setActiveTab(tab);
     }
     
@@ -28,12 +25,8 @@ const Settings: React.FC = () => {
   const fetchData = async () => {
     setIsLoading(true);
     try {
-      const [profileData, extendedData] = await Promise.all([
-        settingsAPI.profile.get(),
-        settingsAPI.extendedProfile.get(),
-      ]);
+      const profileData = await settingsAPI.profile.get();
       setProfile(profileData);
-      setExtendedProfile(extendedData);
     } catch (error) {
       console.error('Failed to fetch settings data:', error);
     } finally {
@@ -43,10 +36,6 @@ const Settings: React.FC = () => {
 
   const handleProfileUpdate = (updatedProfile: UserProfile) => {
     setProfile(updatedProfile);
-  };
-
-  const handleExtendedProfileUpdate = (updatedProfile: ExtendedProfile) => {
-    setExtendedProfile(updatedProfile);
   };
 
   const tabs = [
@@ -70,30 +59,6 @@ const Settings: React.FC = () => {
       component: (
         <NotificationPreferences
           phoneNumber={profile?.phone_number}
-        />
-      ),
-    },
-    {
-      id: 'privacy' as const,
-      label: 'Privacy & Security',
-      icon: Shield,
-      color: 'text-red-400',
-      component: (
-        <PrivacySecurity
-          extendedProfile={extendedProfile}
-          onUpdate={handleExtendedProfileUpdate}
-        />
-      ),
-    },
-    {
-      id: 'language' as const,
-      label: 'Language & Region',
-      icon: Globe,
-      color: 'text-purple-400',
-      component: (
-        <LanguageRegion
-          extendedProfile={extendedProfile}
-          onUpdate={handleExtendedProfileUpdate}
         />
       ),
     },
@@ -121,7 +86,7 @@ const Settings: React.FC = () => {
         className="mb-8"
       >
         <h1 className="text-3xl font-bold text-white mb-2">Settings</h1>
-        <p className="text-gray-400">Manage your account preferences and privacy settings</p>
+        <p className="text-gray-400">Manage your profile and notification preferences</p>
       </motion.div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">

@@ -17,10 +17,6 @@ const Footer = () => {
 
   const footerSections = [
     {
-      title: 'Platform',
-      links: [{ label: 'Events', to: '/dashboard/events' }],
-    },
-    {
       title: 'Support',
       links: [{ label: 'Report Issue', to: '/dashboard/issues/new' }],
     },
@@ -29,7 +25,7 @@ const Footer = () => {
   return (
     <footer className="bg-black border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
           {/* Brand Section */}
           <div className="md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">

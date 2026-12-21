@@ -11,14 +11,11 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import LoginForm from '../components/auth/LoginForm';
 import RegisterForm from '../components/auth/RegisterForm';
 
-// Landing page components (existing)
+// Landing page components
 import Header from '../components/Header';
 import Hero from '../components/Hero';
-import Projects from '../components/Projects';
-import Community from '../components/Community';
 import Impact from '../components/Impact';
-import Resources from '../components/Resources';
-import Newsletter from '../components/Newsletter';
+import CategoriesSection from '../components/CategoriesSection';
 import Footer from '../components/Footer';
 
 // Protected route component
@@ -53,11 +50,8 @@ const LandingPage: React.FC = () => {
       <Header />
       <main>
         <Hero />
-        <Projects />
-        <Community />
         <Impact />
-        <Resources />
-        <Newsletter />
+        <CategoriesSection />
       </main>
       <Footer />
     </div>

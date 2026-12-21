@@ -58,12 +58,10 @@ def start_chat_session(request):
         welcome_message = f"""Hi{' ' + user.get_full_name() if user else ''}! I'm your Civic Assistant.
 
 I can help you with:
-- Reporting community issues
-- Finding events and volunteering  
-- Forum discussions and polls
-- Government transparency data
-- Civic rewards and levels
-- Account settings
+- Reporting a neighbourhood issue with a photo
+- Supporting and tracking issues on the public timeline
+- Checking before-and-after verification photos
+- Account and notification settings
 
 What can I help you with today?"""
         
