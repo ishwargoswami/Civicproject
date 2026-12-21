@@ -10,8 +10,6 @@
   body {
     background-color: #000000;
     color: #ffffff;
-    overflow-x: hidden;
-    max-width: 100%;
   }
 
   /* Prevent iOS/Android Safari auto-zoom on form controls < 16px */

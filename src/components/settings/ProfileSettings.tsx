@@ -149,7 +149,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
                 </div>
               </div>
               {isEditing && (
-                <label className="absolute bottom-0 right-0 bg-blue-500 rounded-full p-2 cursor-pointer hover:bg-blue-600 transition-colors min-w-[36px] min-h-[36px] flex items-center justify-center">
+                <label className="absolute bottom-0 right-0 bg-blue-500 rounded-full p-2 cursor-pointer hover:bg-blue-600 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
                   <Camera className="w-4 h-4" />
                   <input
                     type="file"

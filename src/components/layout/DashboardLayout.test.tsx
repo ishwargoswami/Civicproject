@@ -53,6 +53,8 @@ describe('DashboardLayout navigation', () => {
     expect(html).toContain('aria-label="Profile and settings"');
     expect(html).toContain('>AP<');
     expect(html).toContain('bg-gray-950');
+    expect(html).not.toContain('Switch to light theme');
+    expect(html).not.toContain('Switch to dark theme');
 
     expect(html).not.toContain('Events');
     expect(html).not.toContain('Rewards');

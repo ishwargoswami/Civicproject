@@ -12,8 +12,6 @@ import {
   Menu,
   X,
   Heart,
-  Sun,
-  Moon,
   Check,
   CheckCheck,
 } from 'lucide-react';
@@ -24,7 +22,6 @@ import {
   markAllAsRead,
   markAsRead,
 } from '../../store/slices/notificationsSlice';
-import { useTheme } from '../../hooks/useTheme';
 import { getInitials } from '../../utils/formatters';
 
 const DashboardLayout: React.FC = () => {
@@ -40,9 +37,6 @@ const DashboardLayout: React.FC = () => {
   const notificationsState = useSelector((state: RootState) => state.notifications);
   const notifications = notificationsState?.notifications ?? [];
   const unreadCount = notificationsState?.unreadCount ?? 0;
-
-  const { theme, setTheme } = useTheme();
-  const isLightTheme = theme === 'light';
 
   useEffect(() => {
     if (user) {
@@ -112,10 +106,6 @@ const DashboardLayout: React.FC = () => {
   const handleLogout = () => {
     dispatch(logout());
     navigate('/');
-  };
-
-  const handleToggleTheme = () => {
-    setTheme(isLightTheme ? 'dark' : 'light');
   };
 
   return (
@@ -313,7 +303,7 @@ const DashboardLayout: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => dispatch(markAllAsRead())}
-                          className="text-xs text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 py-1 px-2 rounded"
+                          className="min-h-[44px] text-xs text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 px-2.5 rounded-lg hover:bg-white/10 transition-colors"
                         >
                           <CheckCheck className="h-3.5 w-3.5" />
                           <span>Mark all read</span>
@@ -347,7 +337,7 @@ const DashboardLayout: React.FC = () => {
                                 type="button"
                                 onClick={() => dispatch(markAsRead(item.id))}
                                 aria-label={`Mark notification ${item.title} as read`}
-                                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-blue-400 hover:text-blue-300 rounded-lg hover:bg-white/10 shrink-0"
+                                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-blue-400 hover:text-blue-300 rounded-lg hover:bg-white/10 shrink-0"
                               >
                                 <Check className="h-4 w-4" />
                               </button>
@@ -369,20 +359,6 @@ const DashboardLayout: React.FC = () => {
                   </div>
                 )}
               </div>
-
-              {/* Theme Toggle */}
-              <button
-                type="button"
-                onClick={handleToggleTheme}
-                aria-label={isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'}
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
-              >
-                {isLightTheme ? (
-                  <Moon className="h-5 w-5" />
-                ) : (
-                  <Sun className="h-5 w-5" />
-                )}
-              </button>
 
               {/* Profile Initials */}
               <Link
@@ -409,7 +385,7 @@ const DashboardLayout: React.FC = () => {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto safe-pb">
+        <main className="flex-1 min-w-0 overflow-y-auto safe-pb">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}

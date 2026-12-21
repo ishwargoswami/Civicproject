@@ -335,7 +335,7 @@ const Maps: React.FC = () => {
                     delete nextFilters.search;
                     dispatch(setFilters(nextFilters));
                   }}
-                  className="min-w-[36px] min-h-[36px] flex items-center justify-center text-gray-400 hover:text-white shrink-0"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-white shrink-0"
                 >
                   <X className="h-4 w-4" />
                 </button>
