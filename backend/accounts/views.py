@@ -22,10 +22,21 @@ class UserRegistrationView(APIView):
     permission_classes = [permissions.AllowAny]
     
     def post(self, request):
+        # Registration must follow a verified email OTP; the OTP step is
+        # not just a frontend gate that direct API calls can skip.
+        email = (request.data.get('email') or '').strip()
+        verified_otp = OTPVerification.objects.filter(
+            email__iexact=email, purpose='registration', is_verified=True,
+        ).order_by('-verified_at').first()
+        if not verified_otp:
+            return Response(
+                {'message': 'Please verify your email with the OTP first.'},
+                status=status.HTTP_400_BAD_REQUEST)
         serializer = UserRegistrationSerializer(data=request.data)
         if serializer.is_valid():
             try:
                 user = serializer.save()
+                verified_otp.delete()  # one verified OTP, one account
                 
                 # Generate JWT tokens
                 refresh = RefreshToken.for_user(user)
@@ -304,6 +315,17 @@ class SendOTPView(APIView):
     permission_classes = [permissions.AllowAny]  # Allow unauthenticated access for registration OTP
     
     def post(self, request):
+        # Reject duplicate accounts BEFORE sending an OTP, so citizens do
+        # not waste a verification code only to learn the email exists.
+        email = (request.data.get('email') or '').strip()
+        if request.data.get('purpose') == 'registration' and email:
+            username = email.split('@')[0]
+            if User.objects.filter(email__iexact=email).exists() or \
+                    User.objects.filter(username__iexact=username).exists():
+                return Response(
+                    {'message': 'An account with this email already exists. '
+                                'Please sign in instead.'},
+                    status=status.HTTP_400_BAD_REQUEST)
         serializer = OTPVerificationSerializer(data=request.data)
         if serializer.is_valid():
             otp = serializer.save()

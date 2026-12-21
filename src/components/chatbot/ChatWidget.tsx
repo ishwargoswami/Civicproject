@@ -15,7 +15,9 @@ import {
   maximizeChat,
   toggleChat,
   resetChat,
+  loadChatHistory,
 } from '../../store/slices/chatbotSlice';
+import ChatMessageText from './ChatMessageText';
 import {
   MessageCircle,
   X,
@@ -56,11 +58,18 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
     }
   }, [isOpen, isMinimized]);
 
-  const handleToggleChat = () => {
+  const handleToggleChat = async () => {
+    // Open immediately, every time. A stored session with no loaded
+    // messages used to open a blank panel (live-QA finding).
+    dispatch(openChat());
     if (!sessionId) {
       dispatch(startChatSession());
-    } else {
-      dispatch(toggleChat());
+    } else if (messages.length === 0) {
+      const result = await dispatch(loadChatHistory(sessionId));
+      if (loadChatHistory.rejected.match(result)) {
+        dispatch(resetChat());
+        dispatch(startChatSession());
+      }
     }
   };
 
@@ -144,7 +153,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 100, scale: 0.9 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="fixed bottom-6 right-6 z-50 w-[420px] h-[600px] bg-gray-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-800"
+            className="fixed bottom-6 right-6 z-50 w-[min(420px,calc(100vw-2rem))] h-[min(600px,calc(100dvh-3rem))] bg-gray-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-800"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between">
@@ -188,6 +197,16 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
 
             {/* Messages */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-900">
+              {messages.length === 0 && (
+                <div className="flex justify-start">
+                  <div className="max-w-[85%] rounded-2xl px-4 py-2.5 bg-gray-800 text-gray-100 border border-gray-700">
+                    <p className="text-sm leading-relaxed">
+                      Hello! I can help you report an issue, track its status,
+                      or find events near you. What do you need?
+                    </p>
+                  </div>
+                </div>
+              )}
               {messages.map((msg, index) => (
                 <div key={msg.id || index}>
                   {/* Message bubble */}
@@ -203,7 +222,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
                           : 'bg-gray-800 text-gray-100 border border-gray-700'
                       }`}
                     >
-                      <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.message}</p>
+                      <ChatMessageText text={msg.message} />
                       <p
                         className={`text-xs mt-1 ${
                           msg.sender === 'user' ? 'text-blue-100' : 'text-gray-500'

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Base API configuration
-// Force localhost for API - backend only runs on computer
+// Base API configuration. Production sets VITE_API_BASE_URL in Vercel to
+// the deployed Django backend; localhost is only the dev fallback.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 const apiClient = axios.create({
@@ -265,34 +265,150 @@ export const issuesAPI = {
   },
 };
 
-// Real Forum API (placeholder - to be implemented)
+// Forum API — real Django endpoints (/api/forum/...).
+// IDs are normalised to strings: reducers compare with === against
+// route params, while Django returns numeric IDs.
+const withStringId = <T extends { id: unknown }>(item: T): T => ({
+  ...item,
+  id: String(item.id),
+});
+
 export const forumAPI = {
-  getPosts: (params?: any) => {
-    return apiClient.get('/forum/', { params });
+  getCategories: async () => {
+    const response = await apiClient.get('/forum/categories/');
+    const data = response.data.results ?? response.data;
+    return { ...response, data: data.map(withStringId) };
   },
-  
-  createPost: (postData: any) => {
-    return apiClient.post('/forum/', postData);
+
+  getPosts: async (params?: {
+    page?: number;
+    limit?: number;
+    category?: string;
+    post_type?: string;
+    ordering?: string;
+    search?: string;
+    tags?: string;
+  }) => {
+    const clean: Record<string, unknown> = {};
+    Object.entries(params ?? {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== '' && value !== 'all') {
+        clean[key === 'limit' ? 'page_size' : key] = value;
+      }
+    });
+    const response = await apiClient.get('/forum/posts/', { params: clean });
+    const data = response.data;
+    return {
+      ...response,
+      data: {
+        results: (data.results ?? data).map(withStringId),
+        count: data.count ?? (data.results ?? data).length,
+        page: params?.page ?? 1,
+        limit: params?.limit ?? 10,
+      },
+    };
   },
-  
-  getPostById: (postId: string) => {
-    return apiClient.get(`/forum/${postId}/`);
+
+  getPostById: async (postId: string) => {
+    const response = await apiClient.get(`/forum/posts/${postId}/`);
+    return { ...response, data: withStringId(response.data) };
   },
+
+  createPost: async (postData: {
+    title: string;
+    content: string;
+    category: string;
+    post_type: string;
+    tags: string[];
+    poll_data?: unknown;
+    petition_data?: unknown;
+  }) => {
+    const response = await apiClient.post('/forum/posts/', {
+      ...postData,
+      category: Number(postData.category),
+    });
+    // Create serializer returns fewer fields; refetch the full post so
+    // the list shows author/category/poll immediately.
+    return forumAPI.getPostById(String(response.data.id));
+  },
+
+  voteOnPost: async (postId: string, voteType: 'up' | 'down') => {
+    const response = await apiClient.post(`/forum/posts/${postId}/vote/`, {
+      vote_type: voteType,
+    });
+    return { ...response, data: { ...response.data, postId } };
+  },
+
+  // Backend returns the updated poll/petition only; reducers expect the
+  // full post, so refetch it.
+  voteOnPoll: async (postId: string, optionIds: string[]) => {
+    await apiClient.post(`/forum/posts/${postId}/vote_on_poll/`, {
+      option_ids: optionIds.map(Number),
+    });
+    return forumAPI.getPostById(postId);
+  },
+
+  signPetition: async (postId: string) => {
+    await apiClient.post(`/forum/posts/${postId}/sign_petition/`, {});
+    return forumAPI.getPostById(postId);
+  },
+
+  getPostComments: async (postId: string) => {
+    const response = await apiClient.get(`/forum/posts/${postId}/comments/`);
+    const data = response.data.results ?? response.data;
+    return { ...response, data: data.map(withStringId) };
+  },
+
+  addComment: (postId: string, content: string) =>
+    apiClient.post(`/forum/posts/${postId}/add_comment/`, { content }),
 };
 
-// Real Events API (placeholder - to be implemented)
-export const eventsAPI = {
-  getEvents: (params?: any) => {
-    return apiClient.get('/events/', { params });
-  },
-  
-  createEvent: (eventData: any) => {
-    return apiClient.post('/events/', eventData);
-  },
-  
-  getEventById: (eventId: string) => {
-    return apiClient.get(`/events/${eventId}/`);
-  },
+// Notifications API — implemented in backend/notifications (PR 1).
+export const notificationsAPI = {
+  getNotifications: (params: { page?: number; limit?: number; unreadOnly?: boolean }) =>
+    apiClient.get('/notifications/', { params }),
+
+  markAsRead: (notificationId: string) =>
+    apiClient.patch(`/notifications/${notificationId}/read/`),
+
+  markAllAsRead: () => apiClient.patch('/notifications/read-all/'),
+
+  updateSettings: (settings: Record<string, boolean>) =>
+    apiClient.patch('/notifications/settings/', settings),
+};
+
+// Transparency API — real Django endpoints.
+export const transparencyAPI = {
+  getDashboardStats: () => apiClient.get('/transparency/dashboard/overview/'),
+  getBudgetOverview: () => apiClient.get('/transparency/dashboard/budget_overview/'),
+  getDepartments: () => apiClient.get('/transparency/departments/'),
+  getCategories: () => apiClient.get('/transparency/categories/'),
+  getPublicSpending: (params?: Record<string, unknown>) =>
+    apiClient.get('/transparency/spending/', { params }),
+  getSpendingDetails: (id: string) =>
+    apiClient.get(`/transparency/spending/${id}/`),
+  getSpendingByDepartment: (year?: number) =>
+    apiClient.get('/transparency/spending/by_department/', { params: { year } }),
+  getSpendingByCategory: (year?: number) =>
+    apiClient.get('/transparency/spending/by_category/', { params: { year } }),
+  getSpendingTrends: (year?: number) =>
+    apiClient.get('/transparency/spending/trends/', { params: { year } }),
+  getPublicProjects: (params?: Record<string, unknown>) =>
+    apiClient.get('/transparency/projects/', { params }),
+  getProjectDetails: (id: string) =>
+    apiClient.get(`/transparency/projects/${id}/`),
+  getProjectStatusDistribution: () =>
+    apiClient.get('/transparency/projects/status_distribution/'),
+  getOverdueProjects: () => apiClient.get('/transparency/projects/overdue/'),
+  getOverBudgetProjects: () =>
+    apiClient.get('/transparency/projects/over_budget/'),
+  getPerformanceMetrics: (params?: Record<string, unknown>) =>
+    apiClient.get('/transparency/metrics/', { params }),
+  getPublicDocuments: (params?: Record<string, unknown>) =>
+    apiClient.get('/transparency/documents/', { params }),
+  downloadDocument: (id: string) =>
+    apiClient.get(`/transparency/documents/${id}/download/`, {
+      responseType: 'blob',
+    }),
 };
 
 export default apiClient;

@@ -72,7 +72,7 @@ const Footer = () => {
 
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-gray-400 text-sm">
-            © 2025 Social Good & Civic Tech. All rights reserved.
+            © {new Date().getFullYear()} Social Good & Civic Tech. All rights reserved.
           </p>
           <p className="text-gray-400 text-sm mt-4 md:mt-0">
             Built with ❤️ for positive social impact

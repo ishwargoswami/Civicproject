@@ -76,16 +76,16 @@ const Hero = () => {
             transition={{ duration: 0.8, delay: 1.2 }}
           >
             <div className="text-center">
-              <h3 className="text-3xl font-bold text-white mb-2">500+</h3>
-              <p className="text-gray-400">Active Projects</p>
+              <h3 className="text-3xl font-bold text-white mb-2">Photo-first</h3>
+              <p className="text-gray-400">Report an issue in about 30 seconds</p>
             </div>
             <div className="text-center">
-              <h3 className="text-3xl font-bold text-white mb-2">10K+</h3>
-              <p className="text-gray-400">Community Members</p>
+              <h3 className="text-3xl font-bold text-white mb-2">Together</h3>
+              <p className="text-gray-400">Neighbours back the same issue</p>
             </div>
             <div className="text-center">
-              <h3 className="text-3xl font-bold text-white mb-2">25M+</h3>
-              <p className="text-gray-400">Lives Impacted</p>
+              <h3 className="text-3xl font-bold text-white mb-2">Proof</h3>
+              <p className="text-gray-400">Before/after photos verify the fix</p>
             </div>
           </motion.div>
         </motion.div>

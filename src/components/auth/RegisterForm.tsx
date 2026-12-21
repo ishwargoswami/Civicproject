@@ -28,7 +28,6 @@ const RegisterForm: React.FC = () => {
 
   // Debug: Track step changes from Redux
   React.useEffect(() => {
-    console.log('📍 Current registrationStep (from Redux):', registrationStep);
   }, [registrationStep]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -63,21 +62,17 @@ const RegisterForm: React.FC = () => {
     e.preventDefault();
     e.stopPropagation();
     
-    console.log('🔵 Form submitted, starting validation...');
     
     // Clear any existing errors
     dispatch(clearError());
     
     if (!validatePassword()) {
-      console.log('❌ Password validation failed');
       return;
     }
     
-    console.log('✅ Password validation passed');
     
     // Preserve email before sending OTP
     setOtpEmail(formData.email);
-    console.log('📧 Email preserved:', formData.email);
     
     // Save registration data to Redux so it persists through OTP flow
     const registrationData = {
@@ -88,19 +83,15 @@ const RegisterForm: React.FC = () => {
       role: formData.role,
     };
     dispatch(setPendingRegistrationData(registrationData));
-    console.log('💾 Registration data saved to Redux:', registrationData);
     
     try {
       // Send OTP for email verification
-      console.log('📤 Dispatching sendOTP action...');
       
       const result = await dispatch(sendOTP({
         email: formData.email,
         purpose: 'registration'
       })).unwrap();
       
-      console.log('✅ OTP sent successfully! Response:', result);
-      console.log('🔄 Redux will automatically switch to OTP step...');
       
       // Redux automatically sets registrationStep to 'otp' in the reducer
       // No need to manually set it here
@@ -117,7 +108,6 @@ const RegisterForm: React.FC = () => {
       // Use the saved registration data from Redux
       const userData = pendingRegistrationData || formData;
       
-      console.log('🎯 Using registration data:', userData);
       
       if (!userData.email || !userData.firstName || !userData.lastName || !userData.password) {
         console.error('❌ Registration data is incomplete!', userData);
@@ -131,7 +121,6 @@ const RegisterForm: React.FC = () => {
       
       if (registerUser.fulfilled.match(result)) {
         // Registration successful, clear OTP state and redirect
-        console.log('✅ Registration complete! Redirecting...');
         dispatch(clearOTPState());
         const redirectTo = getRoleDashboardRoute(userData.role);
         navigate(redirectTo);

@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import officialsAPI from '../../services/officialsApi';
 import { Issue } from './issuesSlice';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 // Types
 export interface DashboardStats {
@@ -145,7 +146,7 @@ export const fetchDashboardStats = createAsyncThunk(
       const response = await officialsAPI.getDashboardStats();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch dashboard stats');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch dashboard stats'));
     }
   }
 );
@@ -157,7 +158,7 @@ export const fetchAssignedIssues = createAsyncThunk(
       const response = await officialsAPI.getAssignedIssues(params);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch assigned issues');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch assigned issues'));
     }
   }
 );
@@ -169,7 +170,7 @@ export const fetchUrgentIssues = createAsyncThunk(
       const response = await officialsAPI.getUrgentIssues();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch urgent issues');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch urgent issues'));
     }
   }
 );
@@ -181,7 +182,7 @@ export const fetchUnassignedIssues = createAsyncThunk(
       const response = await officialsAPI.getUnassignedIssues(params);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch unassigned issues');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch unassigned issues'));
     }
   }
 );
@@ -193,7 +194,7 @@ export const assignIssue = createAsyncThunk(
       const response = await officialsAPI.assignIssue(issueId, assigneeId);
       return { issueId, ...response.data };
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to assign issue');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to assign issue'));
     }
   }
 );
@@ -206,7 +207,7 @@ export const assignIssueToSelf = createAsyncThunk(
       const response = await officialsAPI.assignIssue(issueId);
       return { issueId, ...response.data };
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to assign issue');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to assign issue'));
     }
   }
 );
@@ -218,7 +219,7 @@ export const updateIssuePriority = createAsyncThunk(
       const response = await officialsAPI.updateIssuePriority(issueId, priority);
       return { issueId, priority, ...response.data };
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to update priority');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to update priority'));
     }
   }
 );
@@ -233,7 +234,7 @@ export const fetchDepartmentProjects = createAsyncThunk(
       const response = await officialsAPI.getDepartmentProjects(params);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch department projects');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch department projects'));
     }
   }
 );
@@ -245,7 +246,7 @@ export const fetchPerformanceMetrics = createAsyncThunk(
       const response = await officialsAPI.getPerformanceMetrics();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch performance metrics');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch performance metrics'));
     }
   }
 );
@@ -257,7 +258,7 @@ export const fetchRecentActivities = createAsyncThunk(
       const response = await officialsAPI.getRecentActivities();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch recent activities');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch recent activities'));
     }
   }
 );

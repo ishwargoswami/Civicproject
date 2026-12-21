@@ -238,4 +238,4 @@ class OTPVerification(models.Model):
         return False
     
     def __str__(self):
-        return f"OTP for {self.email} ({self.purpose}) - {self.otp_code}"
+        return f"OTP for {self.email} ({self.purpose})"

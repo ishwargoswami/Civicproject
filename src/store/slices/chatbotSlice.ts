@@ -7,6 +7,7 @@ import chatbotService, {
   ChatMessageResponse,
   SendMessageResponse,
 } from '../../services/chatbot';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface ChatState {
   isOpen: boolean;
@@ -42,7 +43,7 @@ export const startChatSession = createAsyncThunk(
       localStorage.setItem('chat_session_id', data.session_id);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to start chat session');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to start chat session'));
     }
   }
 );
@@ -60,7 +61,7 @@ export const sendChatMessage = createAsyncThunk(
       const data = await chatbotService.sendMessage(sessionId, message);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to send message');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to send message'));
     }
   }
 );
@@ -75,7 +76,7 @@ export const loadChatHistory = createAsyncThunk(
       const data = await chatbotService.getChatHistory(sessionId);
       return data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to load chat history');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to load chat history'));
     }
   }
 );
@@ -90,7 +91,7 @@ export const endChatSession = createAsyncThunk(
       await chatbotService.endSession(sessionId);
       localStorage.removeItem('chat_session_id');
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.error || 'Failed to end session');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to end session'));
     }
   }
 );

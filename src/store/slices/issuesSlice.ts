@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { issuesAPI } from '../../services/realApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface Issue {
   id: string;
@@ -110,7 +111,7 @@ export const fetchIssues = createAsyncThunk(
       const response = await issuesAPI.getIssues(params);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch issues');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch issues'));
     }
   }
 );
@@ -129,7 +130,7 @@ export const fetchIssueById = createAsyncThunk(
         comments: commentsResponse.data || []
       };
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch issue');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch issue'));
     }
   }
 );
@@ -154,12 +155,7 @@ export const createIssue = createAsyncThunk(
     } catch (error: any) {
       // Log the full error for debugging
       console.error('Create issue error:', error.response?.data);
-      return rejectWithValue(
-        error.response?.data?.message || 
-        error.response?.data?.detail ||
-        JSON.stringify(error.response?.data) || 
-        'Failed to create issue'
-      );
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to create issue. Please try again.'));
     }
   }
 );
@@ -176,7 +172,7 @@ export const updateIssueStatus = createAsyncThunk(
       const response = await issuesAPI.updateStatus(issueId, status);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to update issue status');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to update issue status'));
     }
   }
 );
@@ -188,7 +184,7 @@ export const voteOnIssue = createAsyncThunk(
       const response = await issuesAPI.voteOnIssue(issueId);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to vote on issue');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to vote on issue'));
     }
   }
 );
@@ -200,7 +196,7 @@ export const addComment = createAsyncThunk(
       const response = await issuesAPI.addComment(issueId, content);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to add comment');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to add comment'));
     }
   }
 );

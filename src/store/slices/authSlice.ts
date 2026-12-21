@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { authAPI } from '../../services/realApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface User {
   id: string;
@@ -56,28 +57,23 @@ export const loginUser = createAsyncThunk(
   'auth/loginUser',
   async (credentials: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      console.log('🔵 Attempting login for:', credentials.email);
       const response = await authAPI.login(credentials);
-      console.log('✅ Login response data:', response.data);
       
       localStorage.setItem('token', response.data.token);
-      console.log('✅ Token saved to localStorage');
       
       if (response.data.refresh) {
         localStorage.setItem('refreshToken', response.data.refresh);
-        console.log('✅ Refresh token saved');
       }
       
       // Verify token was actually saved
       const savedToken = localStorage.getItem('token');
-      console.log('✅ Token verification - saved:', !!savedToken);
       
       return response.data;
     } catch (error: any) {
       console.error('❌ Login error:', error);
       console.error('❌ Error response:', error.response?.data);
       console.error('❌ Error status:', error.response?.status);
-      return rejectWithValue(error.response?.data?.message || error.response?.data?.detail || JSON.stringify(error.response?.data) || 'Login failed');
+      return rejectWithValue(getApiErrorMessage(error, 'Login failed. Please try again.'));
     }
   }
 );
@@ -105,9 +101,7 @@ export const registerUser = createAsyncThunk(
     role: 'citizen' | 'official';
   }, { rejectWithValue }) => {
     try {
-      console.log('📤 Registering user:', { email: userData.email, role: userData.role });
       const response = await authAPI.register(userData);
-      console.log('✅ Registration successful:', response.data);
       localStorage.setItem('token', response.data.token);
       if (response.data.refresh) {
         localStorage.setItem('refreshToken', response.data.refresh);
@@ -115,12 +109,7 @@ export const registerUser = createAsyncThunk(
       return response.data;
     } catch (error: any) {
       console.error('❌ Registration error:', error.response?.data);
-      return rejectWithValue(
-        error.response?.data?.message || 
-        error.response?.data?.detail ||
-        JSON.stringify(error.response?.data) ||
-        'Registration failed'
-      );
+      return rejectWithValue(getApiErrorMessage(error, 'Registration failed. Please try again.'));
     }
   }
 );
@@ -132,7 +121,7 @@ export const getCurrentUser = createAsyncThunk(
       const response = await authAPI.getCurrentUser();
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to get user');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to get user'));
     }
   }
 );
@@ -145,7 +134,7 @@ export const sendOTP = createAsyncThunk(
       // Return both the response and the email for state preservation
       return { ...response.data, email: data.email, purpose: data.purpose };
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to send OTP');
+      return rejectWithValue(getApiErrorMessage(error, 'Failed to send OTP. Please try again.'));
     }
   }
 );
@@ -157,7 +146,7 @@ export const verifyOTP = createAsyncThunk(
       const response = await authAPI.verifyOTP(data);
       return response.data;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'OTP verification failed');
+      return rejectWithValue(getApiErrorMessage(error, 'OTP verification failed. Please check the code.'));
     }
   }
 );
@@ -215,7 +204,6 @@ const authSlice = createSlice({
         state.token = action.payload.token;
         state.isAuthenticated = true;
         state.error = null;
-        console.log('Redux auth state updated:', { isAuthenticated: true, user: action.payload.user }); // Debug log
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.isLoading = false;

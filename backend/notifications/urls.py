@@ -1,7 +1,13 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
+from django.urls import path
 
-# Placeholder for now - will be implemented with views
+from . import views
+
 urlpatterns = [
-    # Notifications API endpoints will be added here
+    path('', views.NotificationListView.as_view(), name='notification-list'),
+    path('read-all/', views.NotificationMarkAllReadView.as_view(),
+         name='notification-read-all'),
+    path('settings/', views.NotificationSettingsView.as_view(),
+         name='notification-settings'),
+    path('<uuid:pk>/read/', views.NotificationMarkReadView.as_view(),
+         name='notification-mark-read'),
 ]
