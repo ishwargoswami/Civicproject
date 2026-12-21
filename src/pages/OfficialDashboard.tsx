@@ -283,17 +283,17 @@ const OfficialDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6 pb-24 sm:pb-8 overflow-x-hidden">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="mb-8"
+        className="mb-6 sm:mb-8"
       >
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Official Dashboard</h1>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">Official Dashboard</h1>
             <p className="text-gray-400">Department management and citizen services</p>
             <div className="flex items-center mt-2 text-sm text-gray-500 space-x-4">
               <span className="flex items-center">
@@ -307,18 +307,18 @@ const OfficialDashboard: React.FC = () => {
               )}
             </div>
           </div>
-          <div className="flex items-center space-x-4">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={handleRefresh}
               disabled={isLoading}
-              className="flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors disabled:opacity-50"
+              className="min-h-[44px] flex items-center px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
               Refresh
             </button>
             <Link 
               to="/dashboard/issues/new"
-              className="flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
+              className="min-h-[44px] flex items-center px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors"
             >
               <ClipboardList className="h-4 w-4 mr-2" />
               Report Issue
@@ -346,12 +346,12 @@ const OfficialDashboard: React.FC = () => {
       {/* Tabs */}
       <div className="mb-8">
         <div className="border-b border-white/10">
-          <nav className="flex space-x-8">
+          <nav className="flex gap-4 sm:gap-8 overflow-x-auto pb-1">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                className={`min-h-[44px] whitespace-nowrap shrink-0 flex items-center py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
                   activeTab === tab.id
                     ? 'border-blue-500 text-blue-400'
                     : 'border-transparent text-gray-400 hover:text-gray-300'

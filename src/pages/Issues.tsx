@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { RootState, AppDispatch } from '../store';
 import { fetchIssues, setFilters } from '../store/slices/issuesSlice';
+import { getInitials } from '../utils/formatters';
 
 const Issues: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -102,21 +103,21 @@ const Issues: React.FC = () => {
   );
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6 pb-24 sm:pb-8 overflow-x-hidden">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8"
+        className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 sm:mb-8"
       >
-        <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Community Issues</h1>
-          <p className="text-gray-400">Report and track community problems</p>
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1 sm:mb-2">Community Issues</h1>
+          <p className="text-sm sm:text-base text-gray-400">Report and track community problems</p>
         </div>
         <Link
           to="/dashboard/issues/new"
-          className="mt-4 sm:mt-0 bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-200 flex items-center space-x-2"
+          className="w-full sm:w-auto min-h-[44px] bg-gradient-to-r from-blue-500 to-purple-600 text-white px-6 py-3 rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-200 flex items-center justify-center space-x-2 shrink-0"
         >
           <Plus className="h-5 w-5" />
           <span>Report Issue</span>
@@ -128,25 +129,26 @@ const Issues: React.FC = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.1 }}
-        className="bg-white/5 border border-white/10 rounded-xl p-6 mb-8"
+        className="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 mb-6 sm:mb-8"
       >
-        <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
           {/* Search */}
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <div className="flex-1 min-w-0 flex items-center gap-2.5 px-3 bg-white/5 border border-white/10 rounded-lg focus-within:ring-2 focus-within:ring-blue-500">
+            <Search className="h-5 w-5 text-gray-400 shrink-0" />
             <input
               type="text"
               placeholder="Search issues..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full min-h-[44px] py-2 bg-transparent text-white placeholder-gray-400 focus:outline-none text-base sm:text-sm"
             />
           </div>
 
           {/* Filter Toggle */}
           <button
+            type="button"
             onClick={() => setShowFilters(!showFilters)}
-            className="px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white hover:bg-white/10 transition-colors flex items-center space-x-2"
+            className="min-h-[44px] px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white hover:bg-white/10 transition-colors flex items-center justify-center space-x-2 shrink-0"
           >
             <Filter className="h-5 w-5" />
             <span>Filters</span>
@@ -166,15 +168,13 @@ const Issues: React.FC = () => {
               <select
                 value={filters.category}
                 onChange={(e) => handleFilterChange('category', e.target.value)}
-                className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full min-h-[44px] px-3 py-2 bg-slate-900 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="all">All Categories</option>
-                <option value="infrastructure">Infrastructure</option>
-                <option value="environment">Environment</option>
-                <option value="safety">Safety</option>
-                <option value="transportation">Transportation</option>
-                <option value="utilities">Utilities</option>
-                <option value="other">Other</option>
+                <option value="road_pothole">Road &amp; Pothole</option>
+                <option value="garbage">Garbage</option>
+                <option value="water_drainage">Water &amp; Drainage</option>
+                <option value="streetlight">Streetlight</option>
               </select>
             </div>
 
@@ -248,12 +248,12 @@ const Issues: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1 * index }}
               whileHover={{ scale: 1.02 }}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-all duration-200"
+              className="bg-white/5 border border-white/10 rounded-xl p-4 sm:p-6 hover:bg-white/10 transition-all duration-200 min-w-0"
             >
-              <Link to={`/dashboard/issues/${issue.id}`} className="block">
+              <Link to={`/dashboard/issues/${issue.id}`} className="block min-w-0">
                 <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-2 mb-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
                       {getStatusIcon(issue.status)}
                       <span className={`px-2 py-1 rounded-full text-xs border ${getStatusColor(issue.status)}`}>
                         {issue.status ? issue.status.replace('_', ' ') : 'Unknown'}
@@ -262,18 +262,18 @@ const Issues: React.FC = () => {
                         {issue.priority || 'Medium'}
                       </span>
                     </div>
-                    <h3 className="text-lg font-semibold text-white mb-2">{issue.title || 'Untitled Issue'}</h3>
-                    <p className="text-gray-400 text-sm mb-3 line-clamp-2">{issue.description || 'No description available'}</p>
+                    <h3 className="text-lg font-semibold text-white mb-2 break-words">{issue.title || 'Untitled Issue'}</h3>
+                    <p className="text-gray-400 text-sm mb-3 line-clamp-2 break-words">{issue.description || 'No description available'}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center text-gray-400 text-sm mb-4">
-                  <MapPin className="h-4 w-4 mr-1" />
+                <div className="flex items-center text-gray-400 text-sm mb-4 min-w-0">
+                  <MapPin className="h-4 w-4 mr-1 shrink-0" />
                   <span className="truncate">{issue.address || 'Location not specified'}</span>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4 text-gray-400 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-3 text-gray-400 text-sm">
                     <div className="flex items-center space-x-1">
                       <ThumbsUp className="h-4 w-4" />
                       <span>{issue.votes || 0}</span>
@@ -287,14 +287,14 @@ const Issues: React.FC = () => {
                       <span>{issue.created_at ? new Date(issue.created_at).toLocaleDateString() : 'Unknown date'}</span>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-2 min-w-0">
                     <div
-                      className="w-6 h-6 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-xs font-medium text-blue-300"
+                      className="w-6 h-6 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-xs font-medium text-blue-300 shrink-0"
                       aria-hidden="true"
                     >
-                      {(issue.reported_by_name || 'U').trim().charAt(0).toUpperCase()}
+                      {getInitials(null, null, issue.reported_by_name)}
                     </div>
-                    <span className="text-gray-400 text-sm">{issue.reported_by_name || 'Unknown user'}</span>
+                    <span className="text-gray-400 text-sm truncate">{issue.reported_by_name || 'Unknown user'}</span>
                   </div>
                 </div>
               </Link>

@@ -8,6 +8,7 @@ import chatbotService, {
   SendMessageResponse,
 } from '../../services/chatbot';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { filterLegacyChatMessages } from '../../utils/chatbotFilter';
 
 export interface ChatState {
   isOpen: boolean;
@@ -23,7 +24,10 @@ export interface ChatState {
 const initialState: ChatState = {
   isOpen: false,
   isMinimized: false,
-  sessionId: localStorage.getItem('chat_session_id') || null,
+  sessionId:
+    typeof localStorage !== 'undefined'
+      ? localStorage.getItem('chat_session_id') || null
+      : null,
   messages: [],
   isLoading: false,
   isTyping: false,
@@ -185,7 +189,7 @@ const chatbotSlice = createSlice({
       })
       .addCase(loadChatHistory.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.messages = action.payload.messages;
+        state.messages = filterLegacyChatMessages(action.payload.messages || []);
       })
       .addCase(loadChatHistory.rejected, (state, action) => {
         state.isLoading = false;

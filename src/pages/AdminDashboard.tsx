@@ -99,16 +99,16 @@ const AdminDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6 pb-24 sm:pb-8 overflow-x-hidden">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="mb-8"
+        className="mb-6 sm:mb-8"
       >
         <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Admin Control Center</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-2">Admin Control Center</h1>
           <p className="text-gray-400">Live issue counts and admin oversight status</p>
         </div>
       </motion.div>
@@ -116,12 +116,12 @@ const AdminDashboard: React.FC = () => {
       {/* Tabs */}
       <div className="mb-8">
         <div className="border-b border-white/10">
-          <nav className="flex space-x-8 overflow-x-auto">
+          <nav className="flex gap-4 sm:gap-8 overflow-x-auto pb-1">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as 'overview' | 'users' | 'content' | 'system')}
-                className={`flex items-center py-4 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${
+                className={`min-h-[44px] shrink-0 flex items-center py-3 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition-colors ${
                   activeTab === tab.id
                     ? 'border-blue-500 text-blue-400'
                     : 'border-transparent text-gray-400 hover:text-gray-300'

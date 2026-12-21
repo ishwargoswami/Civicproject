@@ -100,16 +100,26 @@ export function formatAccuracyLabel(accuracyM: number | null | undefined): strin
 
 export function getGeolocationErrorMessage(
   error: { code?: number; message?: string } | null | undefined,
+  context: 'report' | 'map' = 'report',
 ): string {
+  const fallbackAction =
+    context === 'map'
+      ? 'or use Search above to jump to your area.'
+      : 'or tap the map below to drop a pin manually.';
+
   switch (error?.code) {
     case 1:
-      return 'Location access was denied. Enable location permission in your browser settings and retry, or tap the map below to drop a pin manually.';
+      return `Location access was denied. Enable location permission in your browser settings and retry, ${fallbackAction}`;
     case 2:
-      return 'Your device could not determine a GPS fix right now. Check device location services and retry, or tap the map below to drop a pin manually.';
+      return `Your device could not determine a GPS fix right now. Check device location services and retry, ${fallbackAction}`;
     case 3:
-      return 'Location request timed out after 10 seconds. Retry for a GPS fix or tap the map below to drop a pin manually.';
+      return `Location request timed out after 10 seconds. Retry for a GPS fix ${fallbackAction}`;
     default:
-      return 'GPS is unavailable in this browser or device. Tap the map below to drop a pin manually.';
+      return `GPS is unavailable in this browser or device. ${
+        context === 'map'
+          ? 'Use Search above to find an area or issue.'
+          : 'Tap the map below to drop a pin manually.'
+      }`;
   }
 }
 

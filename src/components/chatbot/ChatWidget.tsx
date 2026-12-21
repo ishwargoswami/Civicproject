@@ -3,6 +3,7 @@
  * Floating chat interface for civic assistant
  */
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../store';
@@ -18,6 +19,7 @@ import {
   loadChatHistory,
 } from '../../store/slices/chatbotSlice';
 import ChatMessageText from './ChatMessageText';
+import { shouldHideChatLauncher } from '../../utils/chatbotFilter';
 import {
   MessageCircle,
   X,
@@ -34,6 +36,8 @@ interface ChatWidgetProps {
 }
 
 const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
+  const location = useLocation();
+  const hideLauncher = shouldHideChatLauncher(location.pathname);
   const dispatch = useDispatch<AppDispatch>();
   const { isOpen, isMinimized, sessionId, messages, isTyping, unreadCount } = useSelector(
     (state: RootState) => state.chatbot
@@ -107,9 +111,13 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
     return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
+  if (hideLauncher) {
+    return null;
+  }
+
   return (
     <>
-      {/* Chat Bubble Button */}
+      {/* Chat Bubble Button — kept at z-30 below modals/drawers and auto-hidden on form pages */}
       <AnimatePresence>
         {(!isOpen || isMinimized) && (
           <motion.button
@@ -120,7 +128,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
             whileTap={{ scale: 0.9 }}
             onClick={handleToggleChat}
             aria-label="Open Civic Assistant"
-            className={`fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 group ${className}`}
+            className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 sm:bottom-6 sm:right-6 z-30 min-w-[44px] min-h-[44px] group ${className}`}
           >
             <div className="relative">
               {/* Pulsing background effect */}
@@ -154,7 +162,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 100, scale: 0.9 }}
             transition={{ type: 'spring', damping: 20 }}
-            className="fixed bottom-6 right-6 z-50 w-[min(420px,calc(100vw-2rem))] h-[min(600px,calc(100dvh-3rem))] bg-gray-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-800"
+            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 left-4 sm:left-auto sm:bottom-6 sm:right-6 z-50 sm:w-[400px] h-[min(560px,calc(100dvh-5rem))] bg-gray-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-gray-800"
           >
             {/* Header */}
             <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-4 flex items-center justify-between">
@@ -285,12 +293,13 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
                   value={inputMessage}
                   onChange={(e) => setInputMessage(e.target.value)}
                   placeholder="Type your message..."
-                  className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                  className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base sm:text-sm min-h-[44px]"
                 />
                 <button
                   type="submit"
                   disabled={!inputMessage.trim() || isTyping}
-                  className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-2.5 rounded-xl hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-blue-500/50"
+                  aria-label="Send message"
+                  className="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-blue-500/50"
                 >
                   <Send className="w-5 h-5" />
                 </button>

@@ -36,6 +36,7 @@ export interface Issue {
     name: string;
     department: string;
   };
+  is_voted?: boolean;
   votes: number;
   comments: number;
   createdAt: string;
@@ -74,6 +75,7 @@ interface IssuesState {
   currentIssue: Issue | null;
   comments: IssueComment[];
   isLoading: boolean;
+  isVoting: boolean;
   error: string | null;
   filters: {
     category: string;
@@ -93,6 +95,7 @@ const initialState: IssuesState = {
   currentIssue: null,
   comments: [],
   isLoading: false,
+  isVoting: false,
   error: null,
   filters: {
     category: 'all',
@@ -301,16 +304,65 @@ const issuesSlice = createSlice({
             : { ...state.currentIssue, status: newStatus as Issue['status'] };
         }
       })
-      // Vote on issue
+      // Vote on issue (optimistic update, no full-page loading spinner)
+      .addCase(voteOnIssue.pending, (state, action) => {
+        state.isVoting = true;
+        const issueId = action.meta.arg;
+        if (state.currentIssue?.id === issueId) {
+          const wasVoted = Boolean(state.currentIssue.is_voted);
+          state.currentIssue.is_voted = !wasVoted;
+          state.currentIssue.votes = Math.max(
+            0,
+            (state.currentIssue.votes || 0) + (wasVoted ? -1 : 1),
+          );
+        }
+        const index = state.issues.findIndex(issue => issue.id === issueId);
+        if (index !== -1) {
+          const wasVoted = Boolean(state.issues[index].is_voted);
+          state.issues[index].is_voted = !wasVoted;
+          state.issues[index].votes = Math.max(
+            0,
+            (state.issues[index].votes || 0) + (wasVoted ? -1 : 1),
+          );
+        }
+      })
       .addCase(voteOnIssue.fulfilled, (state, action) => {
+        state.isVoting = false;
         const issueId = action.payload?.issueId || action.meta.arg;
         const { votes } = action.payload;
+        const isVoted =
+          typeof action.payload?.message === 'string'
+            ? action.payload.message.toLowerCase().includes('added')
+            : undefined;
         const index = state.issues.findIndex(issue => issue.id === issueId);
         if (index !== -1) {
           state.issues[index].votes = votes;
+          if (isVoted !== undefined) state.issues[index].is_voted = isVoted;
         }
         if (state.currentIssue?.id === issueId) {
           state.currentIssue.votes = votes;
+          if (isVoted !== undefined) state.currentIssue.is_voted = isVoted;
+        }
+      })
+      .addCase(voteOnIssue.rejected, (state, action) => {
+        state.isVoting = false;
+        const issueId = action.meta.arg;
+        if (state.currentIssue?.id === issueId) {
+          const wasVoted = Boolean(state.currentIssue.is_voted);
+          state.currentIssue.is_voted = !wasVoted;
+          state.currentIssue.votes = Math.max(
+            0,
+            (state.currentIssue.votes || 0) + (wasVoted ? -1 : 1),
+          );
+        }
+        const index = state.issues.findIndex(issue => issue.id === issueId);
+        if (index !== -1) {
+          const wasVoted = Boolean(state.issues[index].is_voted);
+          state.issues[index].is_voted = !wasVoted;
+          state.issues[index].votes = Math.max(
+            0,
+            (state.issues[index].votes || 0) + (wasVoted ? -1 : 1),
+          );
         }
       })
       // Add comment

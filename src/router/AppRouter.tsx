@@ -39,6 +39,10 @@ import SettingsPage from '../pages/Settings';
 import DebugAuth from '../pages/DebugAuth';
 import TestOTP from '../pages/TestOTP';
 import GamificationPage from '../pages/Gamification';
+import NotificationsPage from '../pages/Notifications';
+import TermsPage from '../pages/TermsPage';
+import PrivacyPage from '../pages/PrivacyPage';
+import NotFoundPage from '../pages/NotFoundPage';
 
 // Chatbot
 import ChatWidget from '../components/chatbot/ChatWidget';
@@ -149,6 +153,8 @@ const AppRouter: React.FC = () => {
         <Route path="/register" element={
           isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterForm />
         } />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         {import.meta.env.DEV && (
           <>
             <Route path="/debug" element={<DebugAuth />} />
@@ -199,8 +205,9 @@ const AppRouter: React.FC = () => {
           <Route path="rewards" element={<GamificationPage />} />
           
           {/* User routes */}
-          {/* Notifications removed - available in Settings page */}
+          <Route path="notifications" element={<NotificationsPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         {/* Legacy routes - redirect to dashboard equivalents */}
@@ -234,15 +241,20 @@ const AppRouter: React.FC = () => {
             <Navigate to="/dashboard/transparency" replace />
           </ProtectedRoute>
         } />
-        {/* Notifications redirect removed - use Settings page instead */}
+        {/* Notifications redirect */}
+        <Route path="/notifications" element={
+          <ProtectedRoute>
+            <Navigate to="/dashboard/notifications" replace />
+          </ProtectedRoute>
+        } />
         <Route path="/settings" element={
           <ProtectedRoute>
             <Navigate to="/dashboard/settings" replace />
           </ProtectedRoute>
         } />
 
-        {/* Catch all route */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* Catch all route — show real 404 page */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       
       {/* AI Chatbot - Available on all pages */}

@@ -32,7 +32,7 @@ const LayerControl: React.FC<LayerControlProps> = ({ layers, onClose }) => {
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
-      className="bg-slate-900/95 backdrop-blur-sm border border-white/20 rounded-xl p-5 w-72 max-w-[calc(100vw-2rem)]"
+      className="bg-slate-950/95 backdrop-blur-md border border-white/20 rounded-xl p-5 w-72 max-w-[calc(100vw-2rem)] shadow-2xl"
     >
       <div className="flex justify-between items-center mb-5">
         <h3 className="text-lg font-semibold text-white flex items-center space-x-2">
@@ -43,7 +43,7 @@ const LayerControl: React.FC<LayerControlProps> = ({ layers, onClose }) => {
           type="button"
           onClick={onClose}
           aria-label="Close layer controls"
-          className="text-gray-400 hover:text-white transition-colors"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-white transition-colors"
         >
           <X className="h-5 w-5" />
         </button>

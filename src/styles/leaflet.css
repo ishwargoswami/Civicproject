@@ -52,17 +52,27 @@
   font-family: 'Inter', sans-serif !important;
 }
 
-/* Custom control styles */
+/* Custom control styles — high-contrast on light map tiles & >=44px mobile tap targets */
 .leaflet-control-zoom a {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-  backdrop-filter: blur(10px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  color: white !important;
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  color: #ffffff !important;
+  width: 44px !important;
+  height: 44px !important;
+  line-height: 42px !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
 }
 
-.leaflet-control-zoom a:hover {
-  background-color: rgba(255, 255, 255, 0.2) !important;
-  color: white !important;
+.leaflet-control-zoom a:hover,
+.leaflet-control-zoom a:focus-visible {
+  background-color: rgba(30, 41, 59, 0.98) !important;
+  color: #ffffff !important;
+}
+
+.leaflet-touch-cooperative.leaflet-container {
+  touch-action: pan-y;
 }
 
 /* Attribution control */
