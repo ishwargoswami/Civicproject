@@ -1,0 +1,97 @@
+id,text,category,supporter_count,priority,language,is_synthetic
+peval_0001,Weathered paint on quiet cul-de-sac speed hump needs touch-up,road_pothole,0,low,en,true
+peval_0002,Light dry twigs collected along garden perimeter sidewalk,garbage,1,low,en,true
+peval_0003,Minor drip at corner garden irrigation valve fitting,water_drainage,0,low,en,true
+peval_0004,One dim lamp cover inside dead-end housing lane,streetlight,1,low,en,true
+peval_0005,Slight settling of single paving tile beside community park gate,road_pothole,0,low,en,true
+peval_0006,सामुदायिक बगीचे के बाहर स्पीड ब्रेकर का सफेद रंग फीका पड़ गया है,road_pothole,0,low,hi,true
+peval_0007,शांत रिहायशी गली के किनारे सूखी टहनियां और पत्ते पड़े हैं,garbage,1,low,hi,true
+peval_0008,पार्क के सिंचाई नल के वॉल्व से हल्का सा पानी टपक रहा है,water_drainage,0,low,hi,true
+peval_0009,बंद गली के अंदर एक स्ट्रीटलाइट का कवर थोड़ा धुंधला है,streetlight,1,low,hi,true
+peval_0010,उद्यान गेट के पास एक पेवर टाइल थोड़ी सी नीचे बैठ गई है,road_pothole,0,low,hi,true
+peval_0011,બગીચાની બહાર સ્પીડ બ્રેકરનો સફેદ પટ્ટો ઝાંખો થઈ ગયો છે,road_pothole,0,low,gu,true
+peval_0012,શાંત રહેણાંક શેરીના કિનારે સૂકી ડાળીઓ અને પાંદડા પડ્યા છે,garbage,1,low,gu,true
+peval_0013,પાર્કના નળના વાલ્વ પાસેથી થોડું પાણી ટપકે છે,water_drainage,0,low,gu,true
+peval_0014,સાંકડી શેરીમાં એક સ્ટ્રીટલાઈટનો ગ્લાસ ધૂંધળો દેખાય છે,streetlight,1,low,gu,true
+peval_0015,ગાર્ડન ગેટ પાસેની એક પેવિંગ ટાઈલ થોડી બેસી ગઈ છે,road_pothole,0,low,gu,true
+peval_0016,Park gate ke bahar speed breaker ka white paint fade ho gaya hai,road_pothole,0,low,hinglish,true
+peval_0017,Quiet housing lane ke side mein dry leaves aur patte ikattha hain,garbage,1,low,hinglish,true
+peval_0018,Garden water valve ke paas se thoda sa paani tapak raha hai,water_drainage,0,low,hinglish,true
+peval_0019,Dead end lane mein ek streetlight ka cover thoda dim lagta hai,streetlight,1,low,hinglish,true
+peval_0020,Community park gate ke paas ek paver tile halki si neeche dhas gayi hai,road_pothole,0,low,hinglish,true
+peval_0021,Single pothole near transit shelter causing cars to brake suddenly,road_pothole,2,medium,en,true
+peval_0022,Market corner dustbin uncollected since yesterday evening,garbage,3,medium,en,true
+peval_0023,Continuous leak from roadside water meter pit soaking pavement,water_drainage,2,medium,en,true
+peval_0024,Flickering street lamp opposite neighbourhood dispensary gate,streetlight,2,medium,en,true
+peval_0025,Chipped asphalt edge along sector internal loop road,road_pothole,3,medium,en,true
+peval_0026,बस शेल्टर के पास एक गड्ढे की वजह से गाड़ियों को अचानक ब्रेक लगाना पड़ता है,road_pothole,2,medium,hi,true
+peval_0027,बाजार के मोड़ पर रखा कूड़ादान कल शाम से खाली नहीं हुआ है,garbage,3,medium,hi,true
+peval_0028,सड़क किनारे पानी के मीटर चैंबर से लगातार रिसाव हो रहा है,water_drainage,2,medium,hi,true
+peval_0029,मोहल्ला क्लिनिक के सामने वाली स्ट्रीटलाइट रुक-रुक कर टिमटिमा रही है,streetlight,2,medium,hi,true
+peval_0030,सेक्टर की भीतरी सड़क के किनारे का डामर टूट गया है,road_pothole,3,medium,hi,true
+peval_0031,બસ શેલ્ટર પાસે એક ખાડાને કારણે વાહનોને અચાનક બ્રેક મારવી પડે છે,road_pothole,2,medium,gu,true
+peval_0032,બજારના ખૂણે મૂકેલી કચરાપેટી ગઈકાલ સાંજથી ખાલી થઈ નથી,garbage,3,medium,gu,true
+peval_0033,રસ્તાની બાજુએ પાણીના મીટર ચેમ્બરમાંથી સતત પાણી નીકળે છે,water_drainage,2,medium,gu,true
+peval_0034,દવાખાના સામેની સ્ટ્રીટલાઈટ વારંવાર ઝબૂક ઝબૂક થાય છે,streetlight,2,medium,gu,true
+peval_0035,સેક્ટરના અંદરના રસ્તાની ધાર પરનો ડામર તૂટી ગયો છે,road_pothole,3,medium,gu,true
+peval_0036,Bus shelter ke paas ek pothole se gaadiyon ko sudden brake lagana padta hai,road_pothole,2,medium,hinglish,true
+peval_0037,Market corner dustbin kal shaam se khali nahi hua hai,garbage,3,medium,hinglish,true
+peval_0038,Roadside water meter chamber se lagatar leakage ho raha hai,water_drainage,2,medium,hinglish,true
+peval_0039,Dispensary gate ke saamne streetlight flicker kar rahi hai,streetlight,2,medium,hinglish,true
+peval_0040,Sector internal road ke edge par asphalt toot gaya hai,road_pothole,3,medium,hinglish,true
+peval_0041,Cluster of deep potholes across arterial junction causing two-wheeler skids,road_pothole,6,high,en,true
+peval_0042,Overflowing putrid garbage pile with strong stench beside vegetable stalls,garbage,5,high,en,true
+peval_0043,Blocked sewer chamber flooding foul wastewater across residential street,water_drainage,7,high,en,true
+peval_0044,Seven consecutive streetlights dark along main bus corridor for three nights,streetlight,6,high,en,true
+peval_0045,Broken water main gushing heavily and flooding busy crossroads,water_drainage,5,high,en,true
+peval_0046,मुख्य चौराहे पर कई गहरे गड्ढों के कारण दोपहिया वाहन फिसल रहे हैं,road_pothole,6,high,hi,true
+peval_0047,सब्जी मंडी के पास सड़ते हुए कचरे के ढेर से तेज बदबू फैल रही है,garbage,5,high,hi,true
+peval_0048,चोक सीवर चैंबर से गंदा बदबूदार पानी रिहायशी सड़क पर बह रहा है,water_drainage,7,high,hi,true
+peval_0049,मुख्य बस मार्ग पर तीन रातों से लगातार सात स्ट्रीटलाइट बंद और अंधेरा है,streetlight,6,high,hi,true
+peval_0050,मुख्य जल पाइपलाइन टूटने से व्यस्त चौराहे पर भारी जलभराव हो गया है,water_drainage,5,high,hi,true
+peval_0051,મુખ્ય ચાર રસ્તા પર અનેક ઊંડા ખાડા હોવાથી ટુ-વ્હીલર લપસી પડે છે,road_pothole,6,high,gu,true
+peval_0052,શાકમાર્કેટ પાસે સડતા કચરાના ઢગલામાંથી તીવ્ર દુર્ગંધ આવે છે,garbage,5,high,gu,true
+peval_0053,ચોકઅપ થયેલી ગટરમાંથી ગંદું પાણી રહેણાંક રસ્તા પર ઉભરાઈ રહ્યું છે,water_drainage,7,high,gu,true
+peval_0054,મુખ્ય બસ રોડ પર ત્રણ રાતથી સળંગ સાત સ્ટ્રીટલાઈટ બંધ અને અંધારું છે,streetlight,6,high,gu,true
+peval_0055,પાણીની મુખ્ય લાઈન ફાટવાથી વ્યસ્ત ચાર રસ્તા પર જળભરાવ થયો છે,water_drainage,5,high,gu,true
+peval_0056,Main chowk par kai deep gaddhe hain jisse two wheelers skid ho rahe hain,road_pothole,6,high,hinglish,true
+peval_0057,Sabzi mandi ke paas sadte kachre ke dher se tez badbu fail rahi hai,garbage,5,high,hinglish,true
+peval_0058,Choked sewer chamber se ganda paani residential street par beh raha hai,water_drainage,7,high,hinglish,true
+peval_0059,Main bus corridor par teen raaton se saat streetlights band aur andhera hai,streetlight,6,high,hinglish,true
+peval_0060,Main water pipe burst hone se busy crossroads par jalbharao ho gaya hai,water_drainage,5,high,hinglish,true
+peval_0061,Live snapped power cable sparking on wet pavement outside primary school,streetlight,12,critical,en,true
+peval_0062,Uncovered open manhole in knee-deep water caused motorbike accident,road_pothole,11,critical,en,true
+peval_0063,Major road cave-in sinkhole blocking ambulance access to trauma ward,road_pothole,14,critical,en,true
+peval_0064,Raw sewage backing up inside ground-floor classrooms and homes,water_drainage,12,critical,en,true
+peval_0065,Toxic hospital waste bags burning near children playground fence,garbage,10,critical,en,true
+peval_0066,प्राथमिक विद्यालय के बाहर गीले फुटपाथ पर टूटा बिजली का तार चिंगारी फेंक रहा है,streetlight,12,critical,hi,true
+peval_0067,घुटने तक भरे पानी में खुले मैनहोल के कारण बाइक सवार दुर्घटनाग्रस्त हो गया,road_pothole,11,critical,hi,true
+peval_0068,सड़क में बड़ा गड्ढा धंसने से ट्रॉमा अस्पताल जाने वाली एम्बुलेंस अटक गई है,road_pothole,14,critical,hi,true
+peval_0069,सीवर का कच्चा गंदा पानी स्कूल की कक्षाओं और घरों में भर गया है,water_drainage,12,critical,hi,true
+peval_0070,बच्चों के खेल मैदान की दीवार के पास जहरीला मेडिकल कचरा जल रहा है,garbage,10,critical,hi,true
+peval_0071,પ્રાથમિક શાળા બહાર ભીની ફૂટપાથ પર તૂટેલો જીવંત વીજ તાર તણખા ફેંકે છે,streetlight,12,critical,gu,true
+peval_0072,ઘૂંટણ સુધી ભરેલા પાણીમાં ખુલ્લા મેનહોલમાં બાઈક પડવાથી અકસ્માત થયો,road_pothole,11,critical,gu,true
+peval_0073,રસ્તો બેસી જતાં મોટો ખાડો પડ્યો છે અને ટ્રોમા હોસ્પિટલની એમ્બ્યુલન્સ અટકી છે,road_pothole,14,critical,gu,true
+peval_0074,ગટરનું ગંદું પાણી શાળાના વર્ગખંડો અને ભોંયતળિયાના ઘરોમાં ઘૂસી ગયું છે,water_drainage,12,critical,gu,true
+peval_0075,બાળકોના મેદાન પાસે ઝેરી મેડિકલ કચરો સળગવાથી ધુમાડો ફેલાઈ રહ્યો છે,garbage,10,critical,gu,true
+peval_0076,Primary school ke bahar wet footpath par live bijli wire sparking kar raha hai,streetlight,12,critical,hinglish,true
+peval_0077,Ghutne tak paani mein open manhole ki wajah se bike accident ho gaya,road_pothole,11,critical,hinglish,true
+peval_0078,Road sinkhole cave-in se trauma hospital ki ambulance ruki hui hai,road_pothole,14,critical,hinglish,true
+peval_0079,Sewer ka ganda paani school classrooms aur ground floor gharon mein bhar gaya hai,water_drainage,12,critical,hinglish,true
+peval_0080,Children playground ke paas toxic medical waste jal raha hai aur dhuan hai,garbage,10,critical,hinglish,true
+peval_0081,Small crack near boundary wall paint flaking slightly,road_pothole,0,low,en,true
+peval_0082,A bit of dry wrapper clutter behind quiet alley bench,garbage,1,low,en,true
+peval_0083,Road surface sinking sharply near bus turn making autos tilt,road_pothole,4,high,en,true
+peval_0084,Standing dirty water outside clinic gate spreading mosquitoes,water_drainage,4,high,en,true
+peval_0085,मंदिर गली में एक पुरानी ट्यूबलाइट कम रोशनी दे रही है,streetlight,0,low,hi,true
+peval_0086,दो दिन से गली के कोने पर कचरा पड़ा है और कुत्ते फैला रहे हैं,garbage,3,medium,hi,true
+peval_0087,बाजार के बीच सड़क पर गहरा गड्ढा बन गया है कई बाइक फिसली हैं,road_pothole,6,high,hi,true
+peval_0088,ट्रांसफार्मर के पास बिजली का तार जमीन के करीब लटक रहा है,streetlight,8,critical,hi,true
+peval_0089,શેરીના ખૂણે પાણીની લાઈનમાં નાનો ભેજ દેખાય છે,water_drainage,0,low,gu,true
+peval_0090,બસ સ્ટોપ પાસે ફૂટપાથની ઈંટો બે દિવસથી ઉખડેલી છે,road_pothole,2,medium,gu,true
+peval_0091,ચોમાસાની ગટર ભરાઈ જવાથી સોસાયટીના રસ્તા પર પાણી ભરાયું છે,water_drainage,6,high,gu,true
+peval_0092,શાળાની બહાર વીજ પોલ તૂટીને રસ્તા પર પડ્યો છે,streetlight,9,critical,gu,true
+peval_0093,Quiet lane mein ek lamp cover thoda dhundhla lag raha hai,streetlight,0,low,hinglish,true
+peval_0094,Colony entrance par dustbin bhar gaya hai safai karwao,garbage,2,medium,hinglish,true
+peval_0095,Main road par badi waterlogging ho gayi hai traffic band hai,water_drainage,5,high,hinglish,true
+peval_0096,Hospital gate ke paas khula manhole cover gayab hai log gir sakte hain,road_pothole,9,critical,hinglish,true

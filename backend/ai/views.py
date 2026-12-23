@@ -1,6 +1,8 @@
-"""API endpoints for AI report suggestions and decision acceptance logging."""
+"""API endpoints for AI report suggestions, priority hints, escalation drafts, insights, and decision logs."""
 from __future__ import annotations
 
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import (
     api_view,
@@ -13,16 +15,25 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
+from issues.models import Issue
+
 from .classifier import get_classifier
 from .decision_log import (
     hash_input_payload,
     record_ai_decision,
     update_decision_acceptance,
 )
+from .escalation import generate_escalation_draft
+from .insights import compute_ai_insights
 from .language import suggest_clean_text
 from .photo_quality import analyze_photo_quality
+from .priority import get_priority_predictor
 from .routing import suggest_routing
-from .serializers import DecisionFeedbackSerializer, ReportSuggestionRequestSerializer
+from .serializers import (
+    DecisionFeedbackSerializer,
+    EscalationDraftRequestSerializer,
+    ReportSuggestionRequestSerializer,
+)
 from .similarity import find_similar_open_issues
 
 
@@ -49,6 +60,8 @@ def suggest_report(request):
     data = serializer.validated_data
     title = (data.get('title') or '').strip()
     description = (data.get('description') or '').strip()
+    explicit_category = (data.get('category') or '').strip()
+    supporter_count = int(data.get('supporter_count') or 0)
     area = (data.get('area') or '').strip()
     address = (data.get('address') or '').strip()
     latitude = data.get('latitude')
@@ -82,6 +95,13 @@ def suggest_report(request):
             'probabilities': {},
         }
 
+    effective_category = explicit_category or str(classification['category'])
+    priority_pred = get_priority_predictor().predict(
+        text=combined_text,
+        category=effective_category,
+        supporter_count=supporter_count,
+    )
+
     duplicates = find_similar_open_issues(
         query_text=combined_text,
         latitude=latitude,
@@ -92,7 +112,7 @@ def suggest_report(request):
     )
 
     routing = suggest_routing(
-        category=str(classification['category']),
+        category=effective_category,
         area=area,
         address=address,
     )
@@ -114,6 +134,8 @@ def suggest_report(request):
         output_summary={
             'category': classification['category'],
             'confidence': classification['confidence'],
+            'priority': priority_pred['level'],
+            'priority_confidence': priority_pred['confidence'],
             'language': text_cleanup['language'],
             'duplicate_count': len(duplicates),
             'photo_warning_codes': [w['code'] for w in photo_quality.get('warnings', [])],
@@ -135,6 +157,7 @@ def suggest_report(request):
                 'reasons': classification['reasons'],
                 'probabilities': classification.get('probabilities', {}),
             },
+            'priority': priority_pred,
             'language': {
                 'code': text_cleanup['language'],
                 'label': text_cleanup['language_label'],
@@ -177,3 +200,80 @@ def decision_feedback(request, decision_id):
         {'decision_log_id': str(updated.id), 'accepted': updated.accepted},
         status=status.HTTP_200_OK,
     )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def issue_priority_hint(request, issue_id):
+    """Compute explainable priority prediction for an existing issue (advisory only)."""
+    issue = get_object_or_404(
+        Issue.objects.select_related('category').annotate(
+            supporter_count=Count('supports', distinct=True)
+        ),
+        id=issue_id,
+    )
+    cat_slug = issue.category.slug if issue.category else 'road_pothole'
+    supporter_count = int(getattr(issue, 'supporter_count', 0) or 0)
+    prediction = get_priority_predictor().predict(
+        text=f'{issue.title} {issue.description}'.strip(),
+        category=cat_slug,
+        supporter_count=supporter_count,
+    )
+    return Response(
+        {
+            'issue_id': str(issue.id),
+            'current_priority': issue.priority,
+            'overridden_from_ai': issue.priority != prediction['level'],
+            'supporter_count': supporter_count,
+            'human_override_allowed': True,
+            'prediction': prediction,
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+@throttle_classes([AISuggestThrottle])
+def issue_escalation_draft(request, issue_id):
+    """Generate a strictly grounded multilingual escalation draft for manual submission."""
+    serializer = EscalationDraftRequestSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response(
+            {'error': 'Invalid escalation draft request', 'details': serializer.errors},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    issue = get_object_or_404(
+        Issue.objects.select_related('category', 'assigned_to'),
+        id=issue_id,
+    )
+    language = serializer.validated_data['language']
+    draft = generate_escalation_draft(issue=issue, language=language)
+
+    record_ai_decision(
+        user=request.user,
+        endpoint='/api/ai/issues/escalation-draft/',
+        model_version=str(draft['model_version']),
+        input_hash=hash_input_payload(str(issue.id), language),
+        output_summary={
+            'language': language,
+            'category': draft['facts_used']['category'],
+            'sla_status': draft['facts_used']['sla_status'],
+            'routing_matched': bool(draft['facts_used']['authority']),
+        },
+        accepted=None,
+    )
+    return Response(draft, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def ai_insights(request):
+    """Return live database category trends, locality hotspots, and SLA breach risk."""
+    raw_days = request.query_params.get('days', '30')
+    try:
+        days = int(raw_days)
+    except (TypeError, ValueError):
+        days = 30
+    return Response(compute_ai_insights(window_days=days), status=status.HTTP_200_OK)

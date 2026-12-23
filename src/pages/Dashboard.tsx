@@ -18,6 +18,7 @@ import {
 import { RootState, AppDispatch } from '../store';
 import { fetchIssues } from '../store/slices/issuesSlice';
 import { countOpenIssues } from '../utils/issueStatus';
+import AIInsightsPanel from '../components/issues/AIInsightsPanel';
 
 const Dashboard: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -220,6 +221,8 @@ const Dashboard: React.FC = () => {
               </Link>
             </div>
           </div>
+
+          <AIInsightsPanel />
         </div>
       )}
 

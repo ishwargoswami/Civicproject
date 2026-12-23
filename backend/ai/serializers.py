@@ -1,4 +1,4 @@
-"""DRF serializers for AI report suggestion and decision feedback endpoints."""
+"""DRF serializers for AI report suggestion, priority/escalation, and decision feedback endpoints."""
 from __future__ import annotations
 
 import math
@@ -19,6 +19,18 @@ class ReportSuggestionRequestSerializer(serializers.Serializer):
         default='',
         max_length=4000,
         error_messages={'max_length': 'Description must be 4000 characters or fewer.'},
+    )
+    category = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default='',
+        max_length=64,
+    )
+    supporter_count = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        max_value=100000,
+        default=0,
     )
     area = serializers.CharField(
         required=False,
@@ -68,3 +80,11 @@ class ReportSuggestionRequestSerializer(serializers.Serializer):
 
 class DecisionFeedbackSerializer(serializers.Serializer):
     accepted = serializers.BooleanField(required=True)
+
+
+class EscalationDraftRequestSerializer(serializers.Serializer):
+    language = serializers.ChoiceField(
+        choices=('en', 'hi', 'gu'),
+        required=False,
+        default='en',
+    )

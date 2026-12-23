@@ -6,6 +6,7 @@ import {
   Camera,
   Check,
   ExternalLink,
+  Gauge,
   Languages,
   Loader2,
   Sparkles,
@@ -23,6 +24,13 @@ interface AISuggestionCardProps {
   onDismiss: () => void;
   onApplyCleanTitle?: (cleanTitle: string) => void;
 }
+
+const PRIORITY_BADGE_CLASSES: Record<string, string> = {
+  critical: 'bg-red-500/20 text-red-200 border border-red-500/40',
+  high: 'bg-orange-500/20 text-orange-200 border border-orange-500/40',
+  medium: 'bg-yellow-500/20 text-yellow-200 border border-yellow-500/40',
+  low: 'bg-blue-500/20 text-blue-200 border border-blue-500/40',
+};
 
 const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
   suggestion,
@@ -62,7 +70,7 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
       {isLoading && (
         <div className="flex items-center gap-2 text-sm text-gray-300 py-1">
           <Loader2 className="h-4 w-4 animate-spin text-blue-400 shrink-0" />
-          <span>Checking category, nearby open duplicates, photo quality, and routing...</span>
+          <span>Checking category, priority, nearby open duplicates, photo quality, and routing...</span>
         </div>
       )}
 
@@ -74,8 +82,8 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
 
       {suggestion && !isLoading && (
         <div className="space-y-3 min-w-0">
-          {/* Category + Language */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Category + Priority + Language */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div className="rounded-lg border border-white/10 bg-white/5 p-3 min-w-0">
               <p className="text-xs text-gray-400 mb-1">Suggested Category</p>
               <div className="flex flex-wrap items-center gap-2">
@@ -99,6 +107,36 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
                 </p>
               )}
             </div>
+
+            {suggestion.priority && (
+              <div className="rounded-lg border border-white/10 bg-white/5 p-3 min-w-0">
+                <p className="text-xs text-gray-400 mb-1 flex items-center gap-1.5">
+                  <Gauge className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  <span>Suggested Priority (Editable)</span>
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                      PRIORITY_BADGE_CLASSES[suggestion.priority.level] || PRIORITY_BADGE_CLASSES.medium
+                    }`}
+                  >
+                    {suggestion.priority.label}
+                  </span>
+                  <span className="text-xs text-gray-300">
+                    {Math.round(suggestion.priority.confidence * 100)}% confidence
+                  </span>
+                </div>
+                {suggestion.priority.reasons.length > 0 && (
+                  <ul className="mt-1.5 space-y-0.5 text-[11px] text-gray-400">
+                    {suggestion.priority.reasons.slice(0, 2).map((reason) => (
+                      <li key={reason} className="break-words">
+                        • {reason}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             <div className="rounded-lg border border-white/10 bg-white/5 p-3 min-w-0">
               <p className="text-xs text-gray-400 mb-1 flex items-center gap-1.5">
@@ -131,9 +169,9 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
                     key={dup.id}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-lg bg-black/30 border border-white/10 p-2.5 min-w-0"
                   >
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <p className="text-xs font-mono text-gray-400">
-                        {dup.short_ref} · {Math.round(dup.distance_m)}m away ·{' '}
+                        {dup.short_ref} · {dup.distance_m != null ? `${Math.round(dup.distance_m)}m away · ` : ''}
                         {dup.match_type === 'nearby_category'
                           ? `${Math.round(dup.similarity_score * 100)}% nearby category match`
                           : `${Math.round(dup.similarity_score * 100)}% text similar`}{' '}
@@ -143,6 +181,18 @@ const AISuggestionCard: React.FC<AISuggestionCardProps> = ({
                       <p className="text-sm text-white font-medium break-words">
                         {dup.title}
                       </p>
+                      {dup.similarity_reasons && dup.similarity_reasons.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {dup.similarity_reasons.map((reason) => (
+                            <span
+                              key={reason}
+                              className="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/25"
+                            >
+                              {reason}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <Link
                       to={`/dashboard/issues/${dup.id}`}

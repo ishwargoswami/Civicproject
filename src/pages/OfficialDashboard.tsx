@@ -48,6 +48,7 @@ import {
 } from '../store/slices/officialsSlice';
 import { updateIssueStatus, addComment } from '../store/slices/issuesSlice';
 import officialsAPI from '../services/officialsApi';
+import AIInsightsPanel from '../components/issues/AIInsightsPanel';
 
 const OfficialDashboard: React.FC = () => {
   const { user } = useSelector((state: RootState) => state.auth);
@@ -497,6 +498,8 @@ const OfficialDashboard: React.FC = () => {
               </div>
             </div>
           )}
+
+          <AIInsightsPanel />
         </div>
       )}
 

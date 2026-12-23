@@ -1,0 +1,161 @@
+id,text,category,supporter_count,priority,language,is_synthetic
+pseed_0001,Faded white zebra crossing paint near quiet residential lane,road_pothole,0,low,en,true
+pseed_0002,Small hairline crack on side pavement corner near park bench,road_pothole,1,low,en,true
+pseed_0003,Minor dry leaf litter scattered along boundary wall footpath,garbage,0,low,en,true
+pseed_0004,Light dustbin lid hinge loose on secondary colony street,garbage,1,low,en,true
+pseed_0005,Slightly slow tap pressure at public park drinking post,water_drainage,0,low,en,true
+pseed_0006,Small damp patch near garden boundary pipe joint,water_drainage,1,low,en,true
+pseed_0007,One dim streetlight bulb inside quiet cul-de-sac corner,streetlight,0,low,en,true
+pseed_0008,Slightly tilted streetlight pole nameplate on side road,streetlight,1,low,en,true
+pseed_0009,Routine sweeping requested for dry wrappers along dead-end lane,garbage,0,low,en,true
+pseed_0010,Minor uneven paver block near community hall garden path,road_pothole,1,low,en,true
+pseed_0011,पार्क की बेंच के पास फुटपाथ पर हल्की दरार है,road_pothole,0,low,hi,true
+pseed_0012,शांत गली के कोने में सूखे पत्तों का छोटा ढेर पड़ा है,garbage,1,low,hi,true
+pseed_0013,बगीचे के पास नल के जोड़ से हल्का पानी टपक रहा है,water_drainage,0,low,hi,true
+pseed_0014,गली के आखिरी छोर पर एक स्ट्रीटलाइट की रोशनी कम है,streetlight,1,low,hi,true
+pseed_0015,कम उपयोग वाली गली में जेब्रा क्रॉसिंग का रंग हल्का हो गया है,road_pothole,0,low,hi,true
+pseed_0016,कॉलोनी के कोने में डस्टबिन का ढक्कन थोड़ा ढीला है,garbage,1,low,hi,true
+pseed_0017,पार्क के पास नाली की जाली पर सूखे पत्ते जमा हैं,water_drainage,0,low,hi,true
+pseed_0018,बंद गली में एक लैंप का कांच थोड़ा धुंधला हो गया है,streetlight,1,low,hi,true
+pseed_0019,मंदिर की पिछली गली में हल्की सफाई की जरूरत है,garbage,0,low,hi,true
+pseed_0020,फुटपाथ की एक टाइल थोड़ी सी ऊंची हो गई है,road_pothole,1,low,hi,true
+pseed_0021,બગીચાની બાજુની ફૂટપાથ પર નાની તિરાડ પડી છે,road_pothole,0,low,gu,true
+pseed_0022,શાંત શેરીના ખૂણે સૂકા પાંદડાનો નાનો ઢગલો છે,garbage,1,low,gu,true
+pseed_0023,પાર્કના નળના સાંધા પાસેથી થોડું પાણી ટપકે છે,water_drainage,0,low,gu,true
+pseed_0024,શેરીના અંતે એક સ્ટ્રીટલાઈટનો પ્રકાશ થોડો ઝાંખો છે,streetlight,1,low,gu,true
+pseed_0025,સોસાયટીની અંદરના રસ્તા પર સફેદ પટ્ટાનો રંગ ઝાંખો થયો છે,road_pothole,0,low,gu,true
+pseed_0026,ખૂણામાં મૂકેલી કચરાપેટીનું ઢાંકણું થોડું ઢીલું છે,garbage,1,low,gu,true
+pseed_0027,બગીચા પાસેની નાની ગટરની જાળી પર પાંદડા અટક્યા છે,water_drainage,0,low,gu,true
+pseed_0028,સાંકડી શેરીમાં એક લેમ્પનો કાચ ધૂળવાળો થઈ ગયો છે,streetlight,1,low,gu,true
+pseed_0029,મંદિર પાછળની ગલીમાં નિયમિત સફાઈની વિનંતી છે,garbage,0,low,gu,true
+pseed_0030,ફૂટપાથનો એક પેવર બ્લોક થોડો નમી ગયો છે,road_pothole,1,low,gu,true
+pseed_0031,Park corner ke paas footpath par chhoti si crack hai,road_pothole,0,low,hinglish,true
+pseed_0032,Quiet gali mein sookhe patte aur thoda kachra pada hai,garbage,1,low,hinglish,true
+pseed_0033,Garden tap ke joint se halka paani tapak raha hai,water_drainage,0,low,hinglish,true
+pseed_0034,Dead end gali mein ek streetlight thodi dim jal rahi hai,streetlight,1,low,hinglish,true
+pseed_0035,Society lane mein zebra crossing ka paint halka ho gaya hai,road_pothole,0,low,hinglish,true
+pseed_0036,Corner dustbin ka dhakkan thoda loose ho gaya hai,garbage,1,low,hinglish,true
+pseed_0037,Park side drain jaali par dry leaves atki hain,water_drainage,0,low,hinglish,true
+pseed_0038,Side street par ek lamp shade par dhool jami hai,streetlight,1,low,hinglish,true
+pseed_0039,Colony ke piche routine safai aur sweeping chahiye,garbage,0,low,hinglish,true
+pseed_0040,Footpath ki ek paver tile thodi si upar uthi hai,road_pothole,1,low,hinglish,true
+pseed_0041,Single moderate pothole near bus bay causing slow traffic,road_pothole,2,medium,en,true
+pseed_0042,Uncollected garbage bin full for two days beside lane exit,garbage,3,medium,en,true
+pseed_0043,Steady pipe joint leak wetting service road shoulder,water_drainage,2,medium,en,true
+pseed_0044,Flickering streetlight outside community hall entrance,streetlight,2,medium,en,true
+pseed_0045,Uneven asphalt patch at sector internal crossroad,road_pothole,3,medium,en,true
+pseed_0046,Stray plastic waste scattered around market bin stand,garbage,2,medium,en,true
+pseed_0047,Slow-draining storm grate forming puddle after light rain,water_drainage,3,medium,en,true
+pseed_0048,One non-working street lamp on colony main approach,streetlight,2,medium,en,true
+pseed_0049,Broken concrete kerb slab along neighbourhood road shoulder,road_pothole,2,medium,en,true
+pseed_0050,Timer malfunction keeps colony streetlights on during afternoon,streetlight,1,medium,en,true
+pseed_0051,बस स्टैंड के पास सड़क पर एक मध्यम आकार का गड्ढा है,road_pothole,2,medium,hi,true
+pseed_0052,गली के बाहर कूड़ादान दो दिन से भरा हुआ है और कचरा नहीं उठा,garbage,3,medium,hi,true
+pseed_0053,सर्विस रोड के किनारे पाइप जोड़ से लगातार पानी रिस रहा है,water_drainage,2,medium,hi,true
+pseed_0054,सामुदायिक भवन के बाहर स्ट्रीटलाइट बार-बार टिमटिमा रही है,streetlight,2,medium,hi,true
+pseed_0055,सेक्टर के अंदरूनी चौराहे पर डामर उखड़कर ऊबड़-खाबड़ हो गया है,road_pothole,3,medium,hi,true
+pseed_0056,बाजार के कूड़ादान के चारों तरफ प्लास्टिक कचरा बिखरा हुआ है,garbage,2,medium,hi,true
+pseed_0057,हल्की बारिश के बाद नाली धीरे बहने से सड़क किनारे पानी भर जाता है,water_drainage,3,medium,hi,true
+pseed_0058,कॉलोनी के मुख्य रास्ते पर एक स्ट्रीट लैंप दो दिन से बंद है,streetlight,2,medium,hi,true
+pseed_0059,सड़क किनारे कंक्रीट कर्ब का पत्थर टूट गया है,road_pothole,2,medium,hi,true
+pseed_0060,टाइमर खराब होने से दोपहर में भी स्ट्रीटलाइट जलती रहती है,streetlight,1,medium,hi,true
+pseed_0061,બસ સ્ટેન્ડ પાસે રસ્તા પર એક મધ્યમ કદનો ખાડો પડ્યો છે,road_pothole,2,medium,gu,true
+pseed_0062,શેરી બહાર કચરાપેટી બે દિવસથી ભરેલી છે અને કચરો ઉપાડ્યો નથી,garbage,3,medium,gu,true
+pseed_0063,સર્વિસ રોડની બાજુએ પાઈપના સાંધામાંથી સતત પાણી ટપકે છે,water_drainage,2,medium,gu,true
+pseed_0064,કોમ્યુનિટી હોલ બહાર સ્ટ્રીટલાઈટ વારંવાર ઝબૂકે છે,streetlight,2,medium,gu,true
+pseed_0065,સેક્ટરના અંદરના ચાર રસ્તા પર ડામર ઉખડી ગયો છે,road_pothole,3,medium,gu,true
+pseed_0066,બજારની કચરાપેટી આસપાસ પ્લાસ્ટિક કચરો વિખરાયેલો છે,garbage,2,medium,gu,true
+pseed_0067,હળવા વરસાદ પછી ગટર ધીમી વહેવાથી પાણી ભરાય છે,water_drainage,3,medium,gu,true
+pseed_0068,સોસાયટીના મુખ્ય રસ્તા પર એક સ્ટ્રીટ લેમ્પ બે દિવસથી બંધ છે,streetlight,2,medium,gu,true
+pseed_0069,રસ્તાની ધાર પર સિમેન્ટનો કર્બ બ્લોક તૂટી ગયો છે,road_pothole,2,medium,gu,true
+pseed_0070,ટાઈમર બગડવાથી બપોરે પણ સ્ટ્રીટલાઈટ ચાલુ રહે છે,streetlight,1,medium,gu,true
+pseed_0071,Bus stop ke paas road par ek medium pothole hai traffic slow hai,road_pothole,2,medium,hinglish,true
+pseed_0072,Gali ke bahar dustbin do din se full hai kachra nahi utha,garbage,3,medium,hinglish,true
+pseed_0073,Service road side pipe joint se lagatar paani leak ho raha hai,water_drainage,2,medium,hinglish,true
+pseed_0074,Community hall ke bahar streetlight flicker kar rahi hai,streetlight,2,medium,hinglish,true
+pseed_0075,Sector internal chowk par tar patch ukhad gaya hai,road_pothole,3,medium,hinglish,true
+pseed_0076,Market bin stand ke aaspaas plastic kachra bikhra hai,garbage,2,medium,hinglish,true
+pseed_0077,Light baarish ke baad drain slow hai aur puddle ban jata hai,water_drainage,3,medium,hinglish,true
+pseed_0078,Colony approach road par ek street lamp do din se band hai,streetlight,2,medium,hinglish,true
+pseed_0079,Road edge par concrete kerb stone toot gaya hai,road_pothole,2,medium,hinglish,true
+pseed_0080,Timer kharab hone se dopahar mein bhi streetlight chalu rehti hai,streetlight,1,medium,hinglish,true
+pseed_0081,Multiple deep potholes across main avenue causing two-wheeler skids,road_pothole,6,high,en,true
+pseed_0082,Overflowing rotten garbage dump with strong stench outside market,garbage,5,high,en,true
+pseed_0083,Blocked sewer overflowing foul wastewater across residential lane,water_drainage,7,high,en,true
+pseed_0084,Entire 400m stretch of main road streetlights dark for four nights,streetlight,6,high,en,true
+pseed_0085,Burst drinking water supply line flooding junction and wasting water,water_drainage,5,high,en,true
+pseed_0086,Rotting wet waste pile attracting stray cattle and mosquitoes near homes,garbage,6,high,en,true
+pseed_0087,Deep rainwater-filled craters hiding road depth along busy junction,road_pothole,5,high,en,true
+pseed_0088,Six consecutive street lamps out near pedestrian railway underpass,streetlight,5,high,en,true
+pseed_0089,Contaminated foul-smelling tap water reported across colony block,water_drainage,7,high,en,true
+pseed_0090,Illegal construction debris blocking half of arterial carriageway,road_pothole,6,high,en,true
+pseed_0091,मुख्य मार्ग पर कई गहरे गड्ढे हैं जिनसे दोपहिया वाहन फिसल रहे हैं,road_pothole,6,high,hi,true
+pseed_0092,बाजार के बाहर सड़ता हुआ कचरा फैला है और तेज बदबू आ रही है,garbage,5,high,hi,true
+pseed_0093,चोक सीवर से गंदा पानी उफनकर पूरी रिहायशी गली में बह रहा है,water_drainage,7,high,hi,true
+pseed_0094,चार रातों से मुख्य सड़क की पूरी लाइन में स्ट्रीटलाइट बंद और घना अंधेरा है,streetlight,6,high,hi,true
+pseed_0095,पीने के पानी की मुख्य पाइपलाइन फटने से चौराहे पर जलभराव हो गया है,water_drainage,5,high,hi,true
+pseed_0096,घरों के पास गीले कचरे के ढेर से मच्छर और बीमारी का खतरा बढ़ गया है,garbage,6,high,hi,true
+pseed_0097,व्यस्त चौराहे पर पानी से भरे गहरे गड्ढों से दुर्घटना का खतरा है,road_pothole,5,high,hi,true
+pseed_0098,अंडरपास के पास लगातार छह स्ट्रीटलाइट खराब हैं और अंधेरा रहता है,streetlight,5,high,hi,true
+pseed_0099,कॉलोनी के नलों में गंदा और बदबूदार पानी आ रहा है,water_drainage,7,high,hi,true
+pseed_0100,आधी मुख्य सड़क पर मलबा पड़ा होने से भारी जाम लग रहा है,road_pothole,6,high,hi,true
+pseed_0101,મુખ્ય રસ્તા પર અનેક ઊંડા ખાડા હોવાથી ટુ-વ્હીલર લપસી રહ્યા છે,road_pothole,6,high,gu,true
+pseed_0102,બજાર બહાર સડતા કચરાનો ઢગલો છે અને તીવ્ર દુર્ગંધ ફેલાય છે,garbage,5,high,gu,true
+pseed_0103,ભરાયેલી ગટરમાંથી ગંદું પાણી ઉભરાઈને રહેણાંક શેરીમાં ફેલાયું છે,water_drainage,7,high,gu,true
+pseed_0104,ચાર રાતથી મુખ્ય માર્ગની તમામ સ્ટ્રીટલાઈટ બંધ હોવાથી ઘોર અંધારું છે,streetlight,6,high,gu,true
+pseed_0105,પીવાના પાણીની મુખ્ય પાઈપલાઈન ફાટવાથી ચાર રસ્તા પર જળભરાવ થયો છે,water_drainage,5,high,gu,true
+pseed_0106,ઘરો પાસે ભીના કચરાના ઢગલાથી મચ્છર અને રોગચાળાનો ભય વધ્યો છે,garbage,6,high,gu,true
+pseed_0107,વ્યસ્ત જંક્શન પર પાણીથી ભરેલા ઊંડા ખાડા વાહનો માટે જોખમી છે,road_pothole,5,high,gu,true
+pseed_0108,અંડરપાસ પાસે સળંગ છ સ્ટ્રીટલાઈટ બંધ હોવાથી રાત્રે અંધારું રહે છે,streetlight,5,high,gu,true
+pseed_0109,સોસાયટીના નળમાં ગંદું અને દુર્ગંધવાળું પાણી આવી રહ્યું છે,water_drainage,7,high,gu,true
+pseed_0110,અડધા મુખ્ય રોડ પર કાટમાળ પડ્યો હોવાથી ટ્રાફિક જામ થાય છે,road_pothole,6,high,gu,true
+pseed_0111,Main road par multiple deep gaddhe hain two wheelers skid ho rahe hain,road_pothole,6,high,hinglish,true
+pseed_0112,Market ke bahar kachra overflow ho raha hai aur tez badbu aa rahi hai,garbage,5,high,hinglish,true
+pseed_0113,Choked sewer se ganda paani poori residential gali mein beh raha hai,water_drainage,7,high,hinglish,true
+pseed_0114,Char raaton se main road ki poori streetlight line band aur andhera hai,streetlight,6,high,hinglish,true
+pseed_0115,Drinking water pipeline burst hone se chowk par jalbharao ho gaya hai,water_drainage,5,high,hinglish,true
+pseed_0116,Ghar ke paas geela kachra jama hai aur machhar bahut badh gaye hain,garbage,6,high,hinglish,true
+pseed_0117,Busy junction par paani bhare gahre gaddhe accidents kara sakte hain,road_pothole,5,high,hinglish,true
+pseed_0118,Underpass ke paas lagatar chhah streetlights band hain poora andhera hai,streetlight,5,high,hinglish,true
+pseed_0119,Colony ke taps mein ganda aur badboodar paani aa raha hai,water_drainage,7,high,hinglish,true
+pseed_0120,Aadhi main road par malba pada hai traffic jam aur khatra hai,road_pothole,6,high,hinglish,true
+pseed_0121,Exposed live electrical wire sparking from fallen streetlight pole near school gate,streetlight,12,critical,en,true
+pseed_0122,Open uncovered manhole on flooded road already caused cyclist injury,road_pothole,11,critical,en,true
+pseed_0123,Collapsed road sinkhole blocking emergency ambulance route to civil hospital,road_pothole,14,critical,en,true
+pseed_0124,Raw sewage flooding inside ground-floor homes and primary school yard,water_drainage,12,critical,en,true
+pseed_0125,Medical and biohazard waste dumped beside children playground wall,garbage,10,critical,en,true
+pseed_0126,Snapped high-voltage overhead cable dangling across wet footpath after storm,streetlight,15,critical,en,true
+pseed_0127,Bridge approach slab caved in dangerously forcing buses onto edge,road_pothole,13,critical,en,true
+pseed_0128,Burning garbage pile emitting toxic plastic smoke next to hospital ward,garbage,11,critical,en,true
+pseed_0129,Deep waist-high waterlogging submerging ambulances outside emergency gate,water_drainage,14,critical,en,true
+pseed_0130,Short-circuit sparks and smoke pouring from junction feeder pillar box,streetlight,12,critical,en,true
+pseed_0131,स्कूल गेट के पास गिरे खंभे से नंगा बिजली का तार लटककर चिंगारी छोड़ रहा है,streetlight,12,critical,hi,true
+pseed_0132,जलभराव वाली सड़क पर खुला मैनहोल है जिसमें गिरकर राहगीर घायल हो गया,road_pothole,11,critical,hi,true
+pseed_0133,सड़क धंसने से बड़ा गड्ढा बन गया है और अस्पताल जाने वाली एम्बुलेंस फंसी है,road_pothole,14,critical,hi,true
+pseed_0134,सीवर का गंदा पानी घरों के अंदर और प्राइमरी स्कूल के आंगन में घुस गया है,water_drainage,12,critical,hi,true
+pseed_0135,बच्चों के खेल मैदान के पास मेडिकल और जहरीला कचरा फेंका गया है,garbage,10,critical,hi,true
+pseed_0136,बारिश में टूटे बिजली के तार से सड़क पर करंट फैलने का गंभीर खतरा है,streetlight,15,critical,hi,true
+pseed_0137,पुल की सड़क का हिस्सा धंस गया है और बड़ी दुर्घटना की आशंका है,road_pothole,13,critical,hi,true
+pseed_0138,अस्पताल वार्ड के ठीक बाहर जलते कचरे से जहरीला धुआं फैल रहा है,garbage,11,critical,hi,true
+pseed_0139,अस्पताल इमरजेंसी गेट के बाहर कमर तक पानी भरने से एम्बुलेंस रुक गई है,water_drainage,14,critical,hi,true
+pseed_0140,फीडर बॉक्स में शॉर्ट सर्किट से आग की चिंगारियां और धुआं निकल रहा है,streetlight,12,critical,hi,true
+pseed_0141,શાળાના ગેટ પાસે પડેલા થાંભલામાંથી જીવંત વીજ તાર તણખા ફેંકે છે,streetlight,12,critical,gu,true
+pseed_0142,પાણી ભરેલા રસ્તા પર ખુલ્લું મેનહોલ છે જેમાં પડીને સાયકલ સવાર ઘાયલ થયો,road_pothole,11,critical,gu,true
+pseed_0143,રસ્તો બેસી જવાથી મોટો ખાડો પડ્યો છે અને હોસ્પિટલની એમ્બ્યુલન્સ અટકી છે,road_pothole,14,critical,gu,true
+pseed_0144,ગટરનું ગંદું પાણી ઘરોમાં અને પ્રાથમિક શાળાના મેદાનમાં ઘૂસી ગયું છે,water_drainage,12,critical,gu,true
+pseed_0145,બાળકોના રમતના મેદાન પાસે મેડિકલ અને જોખમી કચરો ફેંકવામાં આવ્યો છે,garbage,10,critical,gu,true
+pseed_0146,વરસાદમાં તૂટેલા વીજ વાયરથી રસ્તા પર કરંટ લાગવાનું ગંભીર જોખમ છે,streetlight,15,critical,gu,true
+pseed_0147,પુલના રસ્તાનો ભાગ બેસી ગયો છે અને મોટા અકસ્માતની ભીતિ છે,road_pothole,13,critical,gu,true
+pseed_0148,હોસ્પિટલ વોર્ડ બહાર સળગતા કચરામાંથી ઝેરી ધુમાડો ફેલાઈ રહ્યો છે,garbage,11,critical,gu,true
+pseed_0149,હોસ્પિટલ ઈમરજન્સી ગેટ બહાર કમર સુધી પાણી ભરાવાથી એમ્બ્યુલન્સ ફસાઈ છે,water_drainage,14,critical,gu,true
+pseed_0150,ફીડર બોક્સમાં શોર્ટ સર્કિટથી તણખા અને ધુમાડો નીકળી રહ્યો છે,streetlight,12,critical,gu,true
+pseed_0151,School gate ke paas gire pole se live wire sparking kar raha hai,streetlight,12,critical,hinglish,true
+pseed_0152,Flooded road par open manhole khula hai aur ek cyclist girkar injured hua,road_pothole,11,critical,hinglish,true
+pseed_0153,Road sinkhole collapse hone se hospital ambulance route block ho gaya hai,road_pothole,14,critical,hinglish,true
+pseed_0154,Raw sewage ganda paani gharon ke andar aur school yard mein ghus gaya hai,water_drainage,12,critical,hinglish,true
+pseed_0155,Children playground ke paas medical biohazard waste dump kiya gaya hai,garbage,10,critical,hinglish,true
+pseed_0156,Toota hua bijli wire wet footpath par latak raha hai current ka khatra hai,streetlight,15,critical,hinglish,true
+pseed_0157,Bridge approach slab caved in ho gaya hai bada accident ho sakta hai,road_pothole,13,critical,hinglish,true
+pseed_0158,Hospital ward ke paas jalta kachra zehreela dhuan faila raha hai,garbage,11,critical,hinglish,true
+pseed_0159,Hospital emergency gate par kamar tak paani bhara hai ambulance atki hai,water_drainage,14,critical,hinglish,true
+pseed_0160,Feeder pillar box mein short circuit sparking aur aag ka dhuan nikal raha hai,streetlight,12,critical,hinglish,true

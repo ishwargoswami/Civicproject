@@ -28,6 +28,16 @@ const SUGGESTION: AISuggestionResponse = {
     reasons: ['कचरा'],
     probabilities: {},
   },
+  priority: {
+    level: 'high',
+    label: 'High',
+    confidence: 0.86,
+    low_confidence: false,
+    reasons: ['Matched high severity cue'],
+    probabilities: {},
+    model_version: 'priority-hybrid-v1.0',
+    human_override_allowed: true,
+  },
   language: { code: 'hi', label: 'Hindi' },
   text_suggestion: {
     title: 'Overflowing Garbage Near Sector 21 Market',
@@ -47,9 +57,10 @@ const SUGGESTION: AISuggestionResponse = {
 };
 
 describe('applySuggestionToForm', () => {
-  it('sets suggested category and populates blank title without overwriting existing description', () => {
+  it('sets suggested category and priority and populates blank title without overwriting existing description', () => {
     const next = applySuggestionToForm(BASE_FORM, SUGGESTION);
     expect(next.category).toBe('garbage');
+    expect(next.priority).toBe('high');
     expect(next.title).toBe('Overflowing Garbage Near Sector 21 Market');
     expect(next.description).toBe('साफ नहीं हुआ कचरा फैल रहा है');
     expect(next.location.area).toBe('Sector 21 Gandhinagar');
