@@ -20,6 +20,7 @@ import {
 import { AppDispatch, RootState } from '../store';
 import { fetchIssueById, clearCurrentIssue, voteOnIssue, addComment } from '../store/slices/issuesSlice';
 import PinPickerMap from '../components/maps/PinPickerMap';
+import IssueAIPanel from '../components/issues/IssueAIPanel';
 import { extractIssueCoordinates, formatAccuracyLabel } from '../utils/location';
 import { formatShortIssueRef, formatVoteCount } from '../utils/formatters';
 
@@ -28,6 +29,7 @@ const IssueDetail: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { currentIssue, comments, isLoading, isVoting, error } = useSelector((state: RootState) => state.issues);
+  const { user } = useSelector((state: RootState) => state.auth);
   
   // State for image lightbox
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -328,6 +330,24 @@ const IssueDetail: React.FC = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* AI Priority Advisory & Escalation Draft */}
+        {id && (
+          <IssueAIPanel
+            issueId={id}
+            currentPriority={currentIssue.priority || 'medium'}
+            canOverridePriority={Boolean(
+              user &&
+                (user.role === 'admin' ||
+                  user.role === 'official' ||
+                  String((currentIssue as unknown as { reported_by?: string | number }).reported_by ?? '') ===
+                    String(user.id)),
+            )}
+            onPriorityUpdated={() => {
+              dispatch(fetchIssueById(id));
+            }}
+          />
         )}
 
         {/* Comments Section */}

@@ -170,6 +170,7 @@ class IssueViewSet(ModelViewSet):
                 'You do not have permission to update this issue.'
             )
 
+        old_priority = issue.priority
         if not is_official_or_admin(user):
             # Citizens may edit their own description/location, but never status,
             # assignment, official reference token, after_photo, or SLA.
@@ -181,7 +182,15 @@ class IssueViewSet(ModelViewSet):
                 'sla_due_at',
             ):
                 serializer.validated_data.pop(field, None)
-            serializer.save()
+            instance = serializer.save()
+            if instance.priority != old_priority:
+                IssueTimeline.objects.create(
+                    issue=instance,
+                    event_type='priority_changed',
+                    description=f'Priority changed from {old_priority} to {instance.priority}',
+                    user=user,
+                    metadata={'old_priority': old_priority, 'new_priority': instance.priority},
+                )
             return
 
         # Officials/admins: status changes must always pass through transition_issue_status
@@ -192,6 +201,14 @@ class IssueViewSet(ModelViewSet):
         after_photo = serializer.validated_data.pop('after_photo', None)
 
         instance = serializer.save()
+        if instance.priority != old_priority:
+            IssueTimeline.objects.create(
+                issue=instance,
+                event_type='priority_changed',
+                description=f'Priority changed from {old_priority} to {instance.priority}',
+                user=user,
+                metadata={'old_priority': old_priority, 'new_priority': instance.priority},
+            )
         if new_status and new_status != instance.status:
             transition_issue_status(
                 instance,

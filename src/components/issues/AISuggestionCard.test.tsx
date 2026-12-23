@@ -16,6 +16,16 @@ const SAMPLE_SUGGESTION: AISuggestionResponse = {
     reasons: ['कचरा', 'कूड़ादान'],
     probabilities: { garbage: 0.89, road_pothole: 0.05, water_drainage: 0.04, streetlight: 0.02 },
   },
+  priority: {
+    level: 'high',
+    label: 'High',
+    confidence: 0.84,
+    low_confidence: false,
+    reasons: ['Matched high severity cue: "बदबू"', 'Category urgency baseline: Garbage (2-day SLA target)'],
+    probabilities: { low: 0.04, medium: 0.12, high: 0.84, critical: 0.0 },
+    model_version: 'priority-hybrid-v1.0',
+    human_override_allowed: true,
+  },
   language: { code: 'hi', label: 'Hindi' },
   text_suggestion: {
     title: 'Overflowing Garbage Outside Market',
@@ -32,6 +42,7 @@ const SAMPLE_SUGGESTION: AISuggestionResponse = {
       area: 'Sector 21 Gandhinagar',
       similarity_score: 0.64,
       match_type: 'text',
+      similarity_reasons: ['Shared keywords: market, sector', 'Spelling variant match (char n-gram): gaddha ~ gadda'],
       distance_m: 140,
       supporter_count: 3,
     },
@@ -74,8 +85,12 @@ describe('AISuggestionCard', () => {
     expect(html).toContain('tfidf-logreg-v1.0');
     expect(html).toContain('Garbage');
     expect(html).toContain('89% match');
+    expect(html).toContain('Suggested Priority (Editable)');
+    expect(html).toContain('High');
+    expect(html).toContain('84% confidence');
     expect(html).toContain('Hindi');
     expect(html).toContain('Possible nearby duplicate within 500m');
+    expect(html).toContain('Spelling variant match (char n-gram): gaddha ~ gadda');
     expect(html).toContain('/dashboard/issues/22222222-2222-2222-2222-222222222222');
     expect(html).toContain('Support theirs');
     expect(html).toContain('Photo may be blurry');

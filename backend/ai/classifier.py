@@ -66,6 +66,85 @@ def load_labelled_csv(csv_path: Path) -> List[Dict[str, str]]:
         return list(csv.DictReader(f))
 
 
+def build_tfidf_logreg_pipeline(texts: List[str], labels: List[str], *, c_value: float = 3.0):
+    """Fit shared word + char_wb TF-IDF + LogisticRegression pipeline if sklearn is installed."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import FeatureUnion, Pipeline
+
+    union = FeatureUnion(
+        [
+            (
+                'word',
+                TfidfVectorizer(
+                    ngram_range=(1, 2),
+                    sublinear_tf=True,
+                    token_pattern=r'[^\s,.!?;:"\'()\[\]/]+',
+                    min_df=1,
+                ),
+            ),
+            (
+                'char',
+                TfidfVectorizer(
+                    analyzer='char_wb',
+                    ngram_range=(3, 5),
+                    min_df=2,
+                    sublinear_tf=True,
+                ),
+            ),
+        ]
+    )
+    clf = LogisticRegression(
+        C=c_value,
+        solver='lbfgs',
+        max_iter=1000,
+        random_state=42,
+    )
+    pipe = Pipeline([('features', union), ('clf', clf)])
+    pipe.fit(texts, labels)
+    word_vec = union.transformer_list[0][1]
+    return pipe, list(word_vec.get_feature_names_out())
+
+
+def extract_positive_word_reasons(
+    pipeline,
+    feature_names: List[str],
+    text: str,
+    predicted_label: str,
+    max_reasons: int = 4,
+) -> List[str]:
+    """Return highest-weight positive word n-gram features present in text."""
+    if pipeline is None or not feature_names:
+        return []
+    clf = pipeline.named_steps['clf']
+    union = pipeline.named_steps['features']
+    word_vec = union.transformer_list[0][1]
+
+    classes = list(clf.classes_)
+    if predicted_label not in classes:
+        return []
+    class_idx = classes.index(predicted_label)
+    word_coefs = clf.coef_[class_idx][: len(feature_names)]
+    word_weights = {
+        feature_names[idx]: float(word_coefs[idx])
+        for idx in range(len(feature_names))
+    }
+
+    analyzer = word_vec.build_analyzer()
+    seen = set()
+    scored_terms = []
+    for token in analyzer(text):
+        if token in seen:
+            continue
+        seen.add(token)
+        weight = word_weights.get(token, 0.0)
+        if weight > 0.05:
+            scored_terms.append((weight, token))
+
+    scored_terms.sort(key=lambda item: item[0], reverse=True)
+    return [term for _, term in scored_terms[:max_reasons]]
+
+
 class CivicCategoryClassifier:
     """Calibrated local classifier using seed examples with safe rules fallback."""
 
@@ -81,14 +160,6 @@ class CivicCategoryClassifier:
             logger.warning('AI seed dataset not found; using rules fallback.')
             return
 
-        try:
-            from sklearn.feature_extraction.text import TfidfVectorizer
-            from sklearn.linear_model import LogisticRegression
-            from sklearn.pipeline import FeatureUnion, Pipeline
-        except ImportError:
-            logger.warning('scikit-learn not installed; using rules fallback.')
-            return
-
         rows = load_labelled_csv(seed_path)
         texts = [row['text'].strip() for row in rows if row.get('text') and row.get('category')]
         labels = [row['category'].strip() for row in rows if row.get('text') and row.get('category')]
@@ -96,71 +167,24 @@ class CivicCategoryClassifier:
             logger.warning('Insufficient seed rows; using rules fallback.')
             return
 
-        union = FeatureUnion(
-            [
-                (
-                    'word',
-                    TfidfVectorizer(
-                        ngram_range=(1, 2),
-                        sublinear_tf=True,
-                        token_pattern=r'[^\s,.!?;:"\'()\[\]/]+',
-                        min_df=1,
-                    ),
-                ),
-                (
-                    'char',
-                    TfidfVectorizer(
-                        analyzer='char_wb',
-                        ngram_range=(3, 5),
-                        min_df=2,
-                        sublinear_tf=True,
-                    ),
-                ),
-            ]
-        )
-        clf = LogisticRegression(
-            C=3.0,
-            solver='liblinear',
-            max_iter=1000,
-            random_state=42,
-        )
-        pipe = Pipeline([('features', union), ('clf', clf)])
-        pipe.fit(texts, labels)
+        try:
+            pipe, feature_names = build_tfidf_logreg_pipeline(texts, labels, c_value=3.0)
+        except ImportError:
+            logger.warning('scikit-learn not installed; using rules fallback.')
+            return
+
         self.pipeline = pipe
         self.model_version = MODEL_VERSION
-
-        # Cache feature names once for interpretable keyword attribution
-        word_vec = union.transformer_list[0][1]
-        self.feature_names = list(word_vec.get_feature_names_out())
+        self.feature_names = feature_names
 
     def _extract_ml_reasons(self, text: str, predicted_category: str, max_reasons: int = 4) -> List[str]:
-        if self.pipeline is None:
-            return []
-        clf = self.pipeline.named_steps['clf']
-        union = self.pipeline.named_steps['features']
-        word_vec = union.transformer_list[0][1]
-
-        class_idx = list(clf.classes_).index(predicted_category)
-        # Word features occupy first len(feature_names) columns
-        word_coefs = clf.coef_[class_idx][: len(self.feature_names)]
-        word_weights = {
-            self.feature_names[idx]: float(word_coefs[idx])
-            for idx in range(len(self.feature_names))
-        }
-
-        analyzer = word_vec.build_analyzer()
-        seen = set()
-        scored_terms = []
-        for token in analyzer(text):
-            if token in seen:
-                continue
-            seen.add(token)
-            weight = word_weights.get(token, 0.0)
-            if weight > 0.05:
-                scored_terms.append((weight, token))
-
-        scored_terms.sort(key=lambda item: item[0], reverse=True)
-        return [term for _, term in scored_terms[:max_reasons]]
+        return extract_positive_word_reasons(
+            self.pipeline,
+            self.feature_names,
+            text,
+            predicted_category,
+            max_reasons=max_reasons,
+        )
 
     def _rule_based_classify(self, text: str) -> Dict[str, object]:
         lowered = (text or '').lower()

@@ -14,6 +14,7 @@ import {
 import { RootState } from '../store';
 import { issuesAPI } from '../services/realApi';
 import { countOpenIssues } from '../utils/issueStatus';
+import AIInsightsPanel from '../components/issues/AIInsightsPanel';
 
 interface IssueSummary {
   id: number | string;
@@ -168,6 +169,8 @@ const AdminDashboard: React.FC = () => {
               Not available yet — automated system alerts will appear here once connected to monitoring.
             </p>
           </div>
+
+          <AIInsightsPanel />
         </div>
       )}
 
