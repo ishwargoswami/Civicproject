@@ -14,6 +14,7 @@ import {
   IssuePriorityHintResponse,
 } from '../../services/ai';
 import { issuesAPI } from '../../services/realApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 
 interface IssueAIPanelProps {
   issueId: string;
@@ -110,8 +111,8 @@ const IssueAIPanel: React.FC<IssueAIPanelProps> = ({
       await issuesAPI.updateIssue(issueId, { priority: selectedPriority });
       setPrioritySavedMsg(`Priority saved as ${selectedPriority}.`);
       onPriorityUpdated?.(selectedPriority);
-    } catch {
-      setPrioritySavedMsg('Could not update priority. Only the reporter or verified officials can override.');
+    } catch (cause) {
+      setPrioritySavedMsg(getApiErrorMessage(cause, 'Could not update the priority.'));
     } finally {
       setSavingPriority(false);
     }

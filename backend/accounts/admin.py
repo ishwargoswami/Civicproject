@@ -1,7 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.html import format_html
+from .login_limits import LimitedAdminLoginForm
 from .models import Organization, User, UserActivity, UserProfile
+
+admin.site.login_form = LimitedAdminLoginForm
 
 
 @admin.register(Organization)

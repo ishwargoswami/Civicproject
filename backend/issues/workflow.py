@@ -133,10 +133,12 @@ def forward_to_official(issue, *, user, official, note=''):
 
 
 @transaction.atomic
-def give_to_organization(issue, *, user, organization, note=''):
+def give_to_organization(issue, *, user, organization, note='', priority=None):
     _begin(issue, lambda step: step and _may_direct(user, issue, step) and _may_give_work(user),
            'Only the officer who has the issue can give out the work.')
     note = _clean(note)
+    if priority:
+        services.change_priority(issue, priority=priority, actor=user)
     handovers.open_step(
         issue, step='contractor', organization=organization, recorded_by=user, note=note
     )

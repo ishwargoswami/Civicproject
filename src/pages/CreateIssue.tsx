@@ -578,7 +578,7 @@ const CreateIssue: React.FC = () => {
 
           <div>
             <label htmlFor="priority" className="block text-sm font-medium text-gray-300 mb-2">
-              Priority *
+              How urgent is it? *
             </label>
             <select
               id="priority"

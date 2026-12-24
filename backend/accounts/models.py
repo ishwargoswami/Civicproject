@@ -140,13 +140,6 @@ class User(ServiceArea, AbstractUser):
     def is_platform_admin(self):
         return self.role == 'admin'
     
-    def save(self, *args, **kwargs):
-        # Auto-verify citizens, require manual verification for officials
-        if self.role == 'citizen' and not self.is_verified:
-            self.is_verified = True
-
-        super().save(*args, **kwargs)
-
 
 class UserProfile(models.Model):
     """Extended profile information for users"""

@@ -138,6 +138,7 @@ const ActionForm: React.FC<{
   const [photo, setPhoto] = useState<File | null>(null);
   const [holder, setHolder] = useState('');
   const [step, setStep] = useState<HandoverStep>('officer');
+  const [priority, setPriority] = useState<string>(issue.priority);
   const [date, setDate] = useState(action === 'record' ? today() : '');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -151,7 +152,11 @@ const ActionForm: React.FC<{
       case 'forward':
         return issuesAPI.moveChain(issue.id, 'forward', { official: holder, note: text });
       case 'give_work':
-        return issuesAPI.moveChain(issue.id, 'forward', { organization: holder, note: text });
+        return issuesAPI.moveChain(issue.id, 'forward', {
+          organization: holder,
+          priority,
+          note: text,
+        });
       case 'send_back':
         return issuesAPI.moveChain(issue.id, 'send-back', { note: text });
       case 'delay':
@@ -196,6 +201,21 @@ const ActionForm: React.FC<{
           value={holder}
           onChange={setHolder}
         />
+      )}
+      {action === 'give_work' && (
+        <label className="block text-sm text-gray-300">
+          How urgent is it? The reporter only suggested this; your choice decides the queue.
+          <select
+            value={priority}
+            onChange={(event) => setPriority(event.target.value)}
+            className={`${selectClass} mt-1.5`}
+          >
+            <option value="critical">Critical: someone could get hurt</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
       )}
       {action === 'record' && (
         <select

@@ -249,7 +249,7 @@ class QueueAndRecordTests(Base):
     def test_queue_is_danger_then_wait_then_support(self):
         newer = self.with_abc()
         old = self.with_abc()
-        urgent = self.with_abc(priority='critical')
+        urgent = self.with_abc(priority='critical', priority_confirmed=True)
         popular = self.with_abc()
         Issue.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=5))
         Issue.objects.filter(pk=popular.pk).update(supporter_count=9)
@@ -264,6 +264,37 @@ class QueueAndRecordTests(Base):
         self.act(self.worker, newer, 'start', status=400)
         self.act(self.worker, newer, 'start', note='Same street as the first job')
         self.act(self.worker, urgent, 'start')
+
+    def test_only_an_official_can_move_an_issue_up_the_queue(self):
+        first = self.with_abc()
+        pushy = self.issue(priority='critical')
+        self.take(self.officer, pushy)
+        self.act(self.officer, pushy, 'forward', organization=self.abc.pk)
+        detail = f'/api/issues/{pushy.pk}/'
+        self.assertEqual(APIClient().get(detail).data['queue']['position'], 2)
+
+        reporter = self.client_for(self.asha)
+        res = reporter.patch(detail, {'priority': 'high'}, format='json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(APIClient().get(detail).data['queue']['position'], 2)
+        other = self.client_for(self.other)
+        self.assertEqual(
+            other.patch(detail, {'priority': 'critical'}, format='json').status_code, 403)
+
+        # Agreeing with the reporter counts, even though nothing visible changes.
+        self.client_for(self.officer).patch(detail, {'priority': 'high'}, format='json')
+        self.assertEqual(APIClient().get(detail).data['queue']['position'], 1)
+        res = reporter.patch(detail, {'priority': 'critical'}, format='json')
+        self.assertEqual(res.status_code, 403)
+        first.refresh_from_db()
+        self.assertFalse(first.priority_confirmed)
+
+    def test_giving_out_work_confirms_how_urgent_it_is(self):
+        issue = self.issue()
+        self.take(self.officer, issue)
+        self.act(self.officer, issue, 'forward', organization=self.abc.pk, priority='critical')
+        issue.refresh_from_db()
+        self.assertEqual((issue.priority, issue.priority_confirmed), ('critical', True))
 
     def test_record_needs_enough_turns_and_counts_late_ones(self):
         now = timezone.now()

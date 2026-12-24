@@ -12,7 +12,7 @@ import logging
 import math
 import uuid
 
-from core.throttles import AIChatThrottle
+from core.throttles import AIChatThrottle, ChatStartThrottle
 from ai.assistant import get_grounded_assistant
 from ai.decision_log import hash_input_payload, record_ai_decision
 from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion
@@ -53,6 +53,7 @@ def contains_legacy_claim(text):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([ChatStartThrottle])
 def start_chat_session(request):
     """
     Start a new chat session
@@ -295,6 +296,7 @@ def get_chat_history(request, session_id):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AIChatThrottle])
 def rate_message(request):
     """
     Rate a chatbot response
@@ -304,27 +306,32 @@ def rate_message(request):
     helpful = request.data.get('helpful', True)
     comment = request.data.get('comment', '')
     
-    if not message_id or not rating:
+    if rating not in dict(ChatFeedback.RATING_CHOICES):
         return Response(
-            {'error': 'message_id and rating are required'},
+            {'error': 'message_id and a rating from 1 to 5 are required'},
             status=status.HTTP_400_BAD_REQUEST
         )
-    
+
     try:
-        message = ChatMessage.objects.get(id=message_id, sender='bot')
-    except ChatMessage.DoesNotExist:
+        message = ChatMessage.objects.select_related('session').get(
+            id=message_id, sender='bot'
+        )
+    except (ChatMessage.DoesNotExist, TypeError, ValueError):
         return Response(
             {'error': 'Message not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # Create feedback
+    auth_error = _authorize_chat_session(request, message.session)
+    if auth_error is not None:
+        return auth_error
+
     feedback = ChatFeedback.objects.create(
         message=message,
         user=request.user if request.user.is_authenticated else None,
         rating=rating,
-        helpful=helpful,
-        comment=comment
+        helpful=bool(helpful),
+        comment=str(comment or '')[:1000]
     )
     
     return Response({
@@ -396,6 +403,7 @@ def get_common_questions(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AIChatThrottle])
 def ask_common_question(request):
     """
     Get answer to a common question by ID

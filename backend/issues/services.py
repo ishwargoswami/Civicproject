@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from core.net import keyed_hash
-from core.permissions import is_platform_admin
+from core.permissions import is_official_or_admin, is_platform_admin
 
 from . import handovers, notify
 from .categories import compute_sla_due_at, resolve_category
@@ -154,14 +154,22 @@ def assign_issue(issue, *, assignee, actor, note=''):
 
 
 def change_priority(issue, *, priority, actor):
+    """Officials confirm a priority. Reporters may only change their own guess."""
     if priority not in dict(Issue.PRIORITY_CHOICES):
         raise ValidationError('Invalid priority.')
     old = issue.priority
+    confirms = is_official_or_admin(actor)
+    if issue.priority_confirmed and not confirms:
+        raise PermissionDenied('An official has already set the priority.')
     if old == priority:
+        if confirms and not issue.priority_confirmed:
+            issue.priority_confirmed = True
+            issue.save(update_fields=['priority_confirmed', 'updated_at'])
         return
     with transaction.atomic():
         issue.priority = priority
-        issue.save(update_fields=['priority', 'updated_at'])
+        issue.priority_confirmed = confirms
+        issue.save(update_fields=['priority', 'priority_confirmed', 'updated_at'])
         note = f'Priority changed from {old} to {priority}'
         record(issue, 'priority_changed', note, actor)
         notify.issue_changed(issue, actor=actor, message=note)

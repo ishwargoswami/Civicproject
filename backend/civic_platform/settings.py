@@ -31,6 +31,13 @@ RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
 if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
+# The header that holds the visitor's address. Cloudflare sits in front of every
+# Render service and always overwrites this one, so visitors cannot fake it.
+# On another host, name a header its proxy overwrites, or leave this empty.
+CLIENT_IP_HEADER = config(
+    'CLIENT_IP_HEADER', default='CF-Connecting-IP' if RENDER_EXTERNAL_HOSTNAME else ''
+)
+
 # Application definition
 DJANGO_APPS = [
     'django.contrib.admin',
@@ -225,6 +232,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'ai_suggest': '30/min',
         'ai_chat': '60/min',
+        'chat_start': '30/hour',
         'issue_report': '30/hour',
         'comment': '20/min',
         'content_report': '20/hour',
@@ -248,6 +256,8 @@ SIMPLE_JWT = {
     'USER_ID_CLAIM': 'user_id',
     'AUTH_TOKEN_CLASSES': ('rest_framework_simplejwt.tokens.AccessToken',),
     'TOKEN_TYPE_CLAIM': 'token_type',
+    # A new password ends every session at once, not when its token runs out.
+    'CHECK_REVOKE_TOKEN': True,
 }
 
 # CORS Configuration (override in production via comma-separated env var)

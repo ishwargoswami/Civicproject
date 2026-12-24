@@ -67,6 +67,7 @@ Runs at `http://localhost:8000/api/`.
   - `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`
   - `FRONTEND_URL` (your Vercel URL: emails link to it)
   - `REDIS_URL` (needed with more than one server process, so rate limits and caches are shared)
+  - `CLIENT_IP_HEADER` (set for you on Render; elsewhere, a header your proxy always overwrites. Rate limits rely on it)
   - `CORS_ALLOWED_ORIGINS` (your exact Vercel URL, no trailing slash)
   - `BREVO_API_KEY` (or `RESEND_API_KEY`) + `DEFAULT_FROM_EMAIL` for OTP emails on Render Free tier (SMTP ports are blocked)
 
@@ -89,6 +90,8 @@ To add partners, use the Django admin (`/admin/`):
 1. **Contractor or city team**: create an Organization and set its area. Then edit the member's account: role
    `contractor`, their organization, and verified.
 2. **Official**: set role `official`, office (representative or officer), a service area, and verified.
+
+A reporter only suggests how urgent an issue is. It moves up a work queue once an official sets or confirms it.
 
 ## Useful Commands
 

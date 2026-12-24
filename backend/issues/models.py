@@ -68,6 +68,9 @@ class Issue(models.Model):
     priority = models.CharField(
         max_length=20, choices=PRIORITY_CHOICES, default='medium'
     )
+    # A reporter only suggests a priority. It moves nobody up a work queue
+    # until an official agrees.
+    priority_confirmed = models.BooleanField(default=False, editable=False)
     status = models.CharField(
         max_length=20, choices=STATUS_CHOICES, default='reported'
     )

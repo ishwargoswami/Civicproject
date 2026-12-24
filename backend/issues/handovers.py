@@ -12,7 +12,9 @@ from django.utils import timezone
 from .constants import DEFAULT_SLA_DAYS, SLA_DAYS_BY_CATEGORY, STEP_TARGET_DAYS
 from .models import Handover, Issue
 
+# What reporters say about their own issue counts as medium until confirmed.
 PRIORITY_ORDER = Case(
+    When(priority_confirmed=False, then=2),
     When(priority='critical', then=0),
     When(priority='high', then=1),
     When(priority='medium', then=2),

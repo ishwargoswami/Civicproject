@@ -238,6 +238,11 @@ class IssueViewSet(ModelViewSet):
             raise PermissionDenied('You do not have permission to update this issue.')
         # Status, assignment and proof photos only change through their actions.
         priority = serializer.validated_data.pop('priority', None)
+        if (
+            priority and issue.assigned_to_id not in (None, user.pk)
+            and not self.actor.is_reporter_of(issue) and not is_platform_admin(user)
+        ):
+            raise PermissionDenied('Another official is responsible for this issue.')
         serializer.save()
         if priority:
             services.change_priority(issue, priority=priority, actor=user)
@@ -373,7 +378,8 @@ class IssueViewSet(ModelViewSet):
         organization = request.data.get('organization')
         if organization:
             workflow.give_to_organization(
-                issue, user=request.user, note=note, organization=find_organization(organization)
+                issue, user=request.user, note=note, priority=request.data.get('priority'),
+                organization=find_organization(organization),
             )
         else:
             workflow.forward_to_official(

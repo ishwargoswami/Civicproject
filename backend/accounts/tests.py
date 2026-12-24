@@ -62,7 +62,7 @@ class RegistrationOtpFlowTests(TestCase):
         self.assertEqual(response.status_code, 201)
         user = User.objects.get(email='new@example.com')
         self.assertEqual(user.role, 'citizen')
-        self.assertTrue(user.is_verified)
+        self.assertFalse(user.is_verified)  # only staff verify people
         self.assertFalse(OTPVerification.objects.filter(
             email='new@example.com').exists())
 

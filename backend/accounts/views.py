@@ -11,9 +11,10 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.net import client_ip, hit_counter
+from core.net import client_ip, client_network, hit_counter
 from core.permissions import IsOfficialOrAdmin, IsPlatformAdmin
 
+from . import login_limits
 from .models import OTPVerification, User, UserActivity, UserProfile
 from .otp import issue_otp
 from .serializers import (
@@ -35,8 +36,6 @@ OTP_SEND_MAX_PER_IP = 20
 OTP_SEND_WINDOW_SECONDS = 900
 OTP_VERIFY_MAX_ATTEMPTS = 5
 OTP_VERIFY_WINDOW_SECONDS = 600
-LOGIN_MAX_FAILURES = 10
-LOGIN_WINDOW_SECONDS = 900
 
 
 def _too_many(message):
@@ -103,16 +102,15 @@ class UserLoginView(APIView):
 
     def post(self, request):
         email = str(request.data.get('email') or '').strip().lower()
-        failures_key = f'login_failures:{email}:{client_ip(request)}'
-        if cache.get(failures_key, 0) >= LOGIN_MAX_FAILURES:
-            return _too_many('Too many failed sign-ins. Try again in 15 minutes or reset your password.')
+        if login_limits.is_blocked(request, email):
+            return _too_many(login_limits.BLOCKED_MESSAGE)
 
         serializer = UserLoginSerializer(data=request.data)
         if not serializer.is_valid():
-            hit_counter(failures_key, LOGIN_WINDOW_SECONDS)
+            login_limits.count_failure(request, email)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        cache.delete(failures_key)
+        login_limits.forget_failures(request, email)
         user = serializer.validated_data['user']
         user.last_active = timezone.now()
         user.save(update_fields=['last_active'])
@@ -222,7 +220,7 @@ class VerifyUserView(APIView):
 def _otp_send_blocked(request, email, purpose):
     """Count this request and return a 429 response once a limit is passed."""
     if hit_counter(
-        f'otp_send_ip:{client_ip(request)}', OTP_SEND_WINDOW_SECONDS
+        f'otp_send_ip:{client_network(request)}', OTP_SEND_WINDOW_SECONDS
     ) > OTP_SEND_MAX_PER_IP:
         return _too_many('Too many OTP requests. Please wait before trying again.')
     if hit_counter(
