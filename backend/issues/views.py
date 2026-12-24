@@ -1,6 +1,4 @@
 """HTTP layer for issues. Rules and side effects live in services.py."""
-import math
-
 from django.core.cache import cache
 from django.db.models import (
     Avg,
@@ -14,6 +12,7 @@ from django.db.models import (
     Q,
 )
 from django.shortcuts import get_object_or_404
+from django.utils.dateparse import parse_date
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
@@ -21,16 +20,23 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 
-from accounts.models import User
+from accounts.models import Organization, User
 from core.permissions import is_official_or_admin, is_platform_admin
 from core.throttles import CommentThrottle, IssueReportThrottle
 
-from . import notify, services
+from . import handovers, notify, records, services, workflow
+from .area import (
+    area_filters,
+    parse_area,
+    parse_point,
+    parse_radius,
+    suggest_radius,
+)
 from .categories import resolve_category
 from .constants import MAX_NEARBY_RADIUS_M, OPEN_STATUSES
-from .geo import bounding_box
 from .identity import Actor
 from .models import (
+    Handover,
     Issue,
     IssueCategory,
     IssueComment,
@@ -61,27 +67,11 @@ def _parse_bool(value):
     return None
 
 
-def _parse_point(params):
-    """Read lat/lng from query parameters or raise a 400."""
+def _parse_date(value):
     try:
-        lat, lng = float(params['lat']), float(params['lng'])
-    except (KeyError, TypeError, ValueError):
-        raise ValidationError({'detail': 'lat and lng must be valid numbers.'})
-    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        raise ValidationError(
-            {'detail': 'Latitude must be -90..90 and longitude must be -180..180.'}
-        )
-    return lat, lng
-
-
-def _parse_radius(raw, *, maximum):
-    try:
-        radius = float(raw)
-    except (TypeError, ValueError):
-        radius = math.nan
-    if not 0 < radius <= maximum:
-        raise ValidationError({'detail': f'The radius must be between 1 and {maximum:g}.'})
-    return radius
+        return parse_date(str(value or ''))
+    except ValueError:
+        return None
 
 
 def find_official(user_id):
@@ -94,11 +84,33 @@ def find_official(user_id):
     return official
 
 
+def find_organization(organization_id):
+    organization = None
+    if str(organization_id).isdigit():
+        organization = Organization.objects.filter(
+            pk=organization_id, is_active=True).first()
+    if organization is None:
+        raise ValidationError({'detail': 'Choose an active organisation.'})
+    return organization
+
+
+DETAIL_STEPS = Prefetch(
+    'handovers', queryset=Handover.objects.select_related('user', 'organization')
+)
+
+
 def issues_for(user):
     """Issues this viewer may see, with everything the serializer needs."""
     queryset = Issue.objects.select_related(
         'category', 'reported_by', 'assigned_to'
-    ).prefetch_related('images')
+    ).prefetch_related(
+        'images',
+        Prefetch(
+            'handovers', to_attr='open_steps',
+            queryset=Handover.objects.filter(ended_at=None).select_related(
+                'user', 'organization'),
+        ),
+    )
     if user is None:
         return queryset.visible()
     if not is_platform_admin(user):
@@ -136,7 +148,7 @@ class IssueViewSet(ModelViewSet):
     ordering = ['-created_at']
 
     # Actions that guests may call; each one checks the report key itself.
-    GUEST_ACTIONS = {'create', 'verify', 'official_reference'}
+    GUEST_ACTIONS = {'create', 'verify', 'official_reference', 'record_step', 'fixed'}
 
     @property
     def actor(self):
@@ -170,7 +182,7 @@ class IssueViewSet(ModelViewSet):
         queryset = issues_for(self.actor.user)
         params = self.request.query_params
         if self.action != 'list':
-            return queryset
+            return queryset.prefetch_related(DETAIL_STEPS)
 
         if params.get('mine') == 'true':
             queryset = queryset.filter(reported_by=self.actor.user) if self.actor.user \
@@ -193,15 +205,22 @@ class IssueViewSet(ModelViewSet):
         if area:
             queryset = queryset.filter(Q(area__icontains=area) | Q(address__icontains=area))
 
-        if params.get('lat') and params.get('lng'):
-            lat, lng = _parse_point(params)
-            radius_km = _parse_radius(params.get('radius', '10'), maximum=100)
-            queryset = queryset.filter(**bounding_box(lat, lng, radius_km * 1000))
+        organization = params.get('organization', '')
+        if organization.isdigit():
+            queryset = handovers.held_by_organization(queryset, int(organization))
+        return queryset.filter(**area_filters(parse_area(params)))
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        # A public work queue is read in the order the work should be done.
+        if self.action == 'list' and self.request.query_params.get('organization') \
+                and not self.request.query_params.get('ordering'):
+            queryset = handovers.in_queue_order(queryset)
         return queryset
 
     def _detail(self, issue):
         """Re-read the issue so the response shows what was actually stored."""
-        fresh = issues_for(self.actor.user).get(pk=issue.pk)
+        fresh = issues_for(self.actor.user).prefetch_related(DETAIL_STEPS).get(pk=issue.pk)
         return IssueDetailSerializer(fresh, context=self.get_serializer_context()).data
 
     def create(self, request, *args, **kwargs):
@@ -237,8 +256,8 @@ class IssueViewSet(ModelViewSet):
     @action(detail=False, methods=['get'])
     def nearby(self, request):
         """Find open duplicate candidates in the same category within radius_m."""
-        lat, lng = _parse_point(request.query_params)
-        radius_m = _parse_radius(
+        lat, lng = parse_point(request.query_params)
+        radius_m = parse_radius(
             request.query_params.get('radius_m', '200'), maximum=MAX_NEARBY_RADIUS_M
         )
         matches = services.find_nearby_issues(
@@ -296,7 +315,7 @@ class IssueViewSet(ModelViewSet):
         if not is_official_or_admin(request.user):
             raise PermissionDenied('Only officials or administrators can change issue status.')
         assignee = request.data.get('assigned_to')
-        services.change_status_as_official(
+        workflow.change_status(
             issue,
             user=request.user,
             to_status=request.data.get('status'),
@@ -341,6 +360,82 @@ class IssueViewSet(ModelViewSet):
             ).data,
             'issue': data,
         })
+
+    def _moved(self, issue):
+        """A handover may take the issue out of the caller's own lists, never out of
+        sight, so answer with the issue as it is now."""
+        return Response(self._detail(issue))
+
+    @action(detail=True, methods=['post'])
+    def forward(self, request, pk=None):
+        """Pass the issue to another official, or give the work to an organisation."""
+        issue, note = self.get_object(), request.data.get('note')
+        organization = request.data.get('organization')
+        if organization:
+            workflow.give_to_organization(
+                issue, user=request.user, note=note, organization=find_organization(organization)
+            )
+        else:
+            workflow.forward_to_official(
+                issue, user=request.user, note=note,
+                official=find_official(request.data.get('official')),
+            )
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'])
+    def start(self, request, pk=None):
+        issue = self.get_object()
+        workflow.start_work(issue, user=request.user, note=request.data.get('note'))
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'])
+    def finish(self, request, pk=None):
+        issue = self.get_object()
+        photo = validate_uploaded_image(request.FILES.get('photo'), field_name='photo')
+        workflow.finish_work(
+            issue, user=request.user, photo=photo, note=request.data.get('note'))
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'], url_path='send-back')
+    def send_back(self, request, pk=None):
+        issue = self.get_object()
+        workflow.send_back(issue, user=request.user, note=request.data.get('note'))
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'])
+    def delay(self, request, pk=None):
+        issue = self.get_object()
+        workflow.explain_delay(
+            issue, user=request.user, reason=request.data.get('note'),
+            expected_on=_parse_date(request.data.get('expected_on')),
+        )
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'])
+    def remind(self, request, pk=None):
+        issue = self.get_object()
+        workflow.remind(issue, user=request.user)
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'], url_path='record-step')
+    def record_step(self, request, pk=None):
+        """The reporter notes which office they have told outside the app."""
+        issue = self.get_object()
+        workflow.record_by_reporter(
+            issue, actor=self.actor, step=request.data.get('step'),
+            told_on=_parse_date(request.data.get('told_on')), note=request.data.get('note'),
+        )
+        return self._moved(issue)
+
+    @action(detail=True, methods=['post'])
+    def fixed(self, request, pk=None):
+        """The reporter closes their report because the problem is gone."""
+        issue = self.get_object()
+        workflow.mark_fixed_by_reporter(
+            issue, actor=self.actor, photo=request.FILES.get('photo'),
+            note=request.data.get('note'),
+        )
+        return self._moved(issue)
 
     @action(detail=True, methods=['post'], url_path='official-reference')
     def official_reference(self, request, pk=None):
@@ -400,9 +495,9 @@ class IssueViewSet(ModelViewSet):
         )
 
 
-def compute_public_stats():
-    """City-wide totals. "Confirmed" means a citizen checked the fix."""
-    visible = Issue.objects.visible()
+def compute_public_stats(area=None):
+    """Totals for one area, or for everywhere. "Confirmed" means a citizen checked."""
+    visible = Issue.objects.visible().filter(**area_filters(area))
     totals = visible.aggregate(
         total_issues=Count('id'),
         open_issues=Count('id', filter=Q(status__in=OPEN_STATUSES)),
@@ -430,10 +525,31 @@ def compute_public_stats():
     }
 
 
+def _cached(name, area, compute):
+    """Public numbers are computed at most once a minute for each area."""
+    key = f'{name}:{"all" if area is None else "{}:{}:{:g}".format(*area)}'
+    return Response(cache.get_or_set(key, lambda: compute(area), STATS_CACHE_SECONDS))
+
+
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def issue_stats(request):
-    """Public statistics, computed at most once a minute."""
-    return Response(
-        cache.get_or_set('issue-stats', compute_public_stats, STATS_CACHE_SECONDS)
+    return _cached('issue-stats', parse_area(request.query_params), compute_public_stats)
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def track_records(request):
+    """How long each step, person and organisation keeps issues."""
+    return _cached('track-records', parse_area(request.query_params), records.track_record)
+
+
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def around(request):
+    """How far "your area" has to reach to show something."""
+    lat, lng = parse_point(request.query_params)
+    return _cached(
+        'around', (round(lat, 2), round(lng, 2), 0),
+        lambda area: suggest_radius(Issue.objects.visible(), area[0], area[1]),
     )

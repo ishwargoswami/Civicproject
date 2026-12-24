@@ -46,7 +46,7 @@ const FixCheck: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue,
           Is it really fixed?
         </h2>
         <p className="mt-1 text-sm text-gray-300">
-          The official says this is done. It only closes once the reporter confirms it.
+          This was marked as done. It only closes once the reporter confirms it.
           {fixed + not_fixed > 0 && ` So far ${fixed} said fixed and ${not_fixed} said not fixed.`}
         </p>
       </div>

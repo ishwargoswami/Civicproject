@@ -15,15 +15,24 @@ import {
   Heart,
   Check,
   CheckCheck,
+  ClipboardList,
+  Briefcase,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { logoutUser } from '../../store/slices/authSlice';
+import { logoutUser, type User } from '../../store/slices/authSlice';
 import {
   fetchNotifications,
   markAllAsRead,
   markAsRead,
 } from '../../store/slices/notificationsSlice';
 import { getInitials } from '../../utils/formatters';
+
+/** Where people who handle issues do their work. */
+const WORK_PAGES: Partial<Record<User['role'], { name: string; href: string }>> = {
+  official: { name: 'Your Work', href: '/dashboard/official' },
+  contractor: { name: 'Your Jobs', href: '/dashboard/contractor' },
+  admin: { name: 'Administration', href: '/dashboard/admin' },
+};
 
 const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -71,12 +80,16 @@ const DashboardLayout: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [notificationsOpen]);
 
+  const workPage = user && WORK_PAGES[user.role];
+
   const navigationItems = [
+    ...(workPage ? [{ ...workPage, icon: Briefcase }] : []),
     ...(user ? [{ name: 'Dashboard', href: '/dashboard', icon: Home }] : []),
     { name: 'Report Issue', href: '/dashboard/issues/new', icon: AlertTriangle },
     { name: 'Issues', href: '/dashboard/issues', icon: List },
     { name: 'Maps', href: '/dashboard/maps', icon: Map },
     { name: 'Track a Report', href: '/dashboard/track', icon: Search },
+    { name: 'Track Record', href: '/dashboard/records', icon: ClipboardList },
     ...(user
       ? [
           { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },

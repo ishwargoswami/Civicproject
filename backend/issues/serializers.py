@@ -2,7 +2,9 @@
 import math
 from rest_framework import serializers
 
+from . import handovers
 from .models import (
+    Handover,
     Issue,
     IssueCategory,
     IssueComment,
@@ -14,6 +16,7 @@ from .models import (
 from .categories import resolve_category
 from .identity import Actor
 from .services import create_issue, verification_state
+from .workflow import allowed_actions
 from .uploads import validate_uploaded_image
 from core.permissions import is_official_or_admin
 
@@ -224,6 +227,22 @@ class IssueLocationValidationMixin:
         return normalize_legacy_zero_zero_output(super().to_representation(instance))
 
 
+class HandoverSerializer(serializers.ModelSerializer):
+    """One turn in the chain, as the public sees it."""
+
+    holder = serializers.CharField(source='holder_name', read_only=True)
+    step_label = serializers.CharField(source='get_step_display', read_only=True)
+    position = serializers.CharField(source='user.position', read_only=True, default='')
+
+    class Meta:
+        model = Handover
+        fields = [
+            'id', 'step', 'step_label', 'source', 'holder', 'position', 'organization', 'note',
+            'started_at', 'target_at', 'delay_reason', 'expected_on', 'reminder_count',
+            'ended_at', 'outcome', 'repair_failed',
+        ]
+
+
 class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer):
     """Public issue representation. Viewer flags are annotated by the queryset."""
 
@@ -244,6 +263,7 @@ class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer)
         source='user_has_subscribed', read_only=True, default=False
     )
     has_official_reference = serializers.SerializerMethodField()
+    with_now = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -254,7 +274,7 @@ class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer)
             'latitude', 'longitude', 'accuracy_m', 'coordinates', 'area', 'address',
             'reported_by_name', 'assigned_to', 'assigned_to_name',
             'sla_due_at', 'official_token', 'has_official_reference',
-            'supporter_count', 'comments_count', 'tags', 'images',
+            'supporter_count', 'comments_count', 'tags', 'images', 'with_now',
             'is_reporter', 'is_supported', 'is_subscribed', 'is_hidden',
             'created_at', 'updated_at', 'resolved_at',
         ]
@@ -278,6 +298,11 @@ class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer)
     def get_is_reporter(self, obj):
         return self._actor().is_reporter_of(obj)
 
+    def get_with_now(self, obj):
+        """Whoever has it now, loaded in one query for the whole list."""
+        steps = getattr(obj, 'open_steps', None)
+        return HandoverSerializer(steps[0]).data if steps else None
+
     def get_has_official_reference(self, obj):
         return bool(obj.official_token)
 
@@ -294,15 +319,31 @@ class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer)
 
 
 class IssueDetailSerializer(IssueSerializer):
-    """Adds what the "is it really fixed?" screen needs."""
+    """Adds the fix check, the chain and what the viewer may do next."""
 
     verification = serializers.SerializerMethodField()
+    handovers = HandoverSerializer(many=True, read_only=True)
+    queue = serializers.SerializerMethodField()
+    actions = serializers.SerializerMethodField()
 
     class Meta(IssueSerializer.Meta):
-        fields = IssueSerializer.Meta.fields + ['verification']
+        fields = IssueSerializer.Meta.fields + ['verification', 'handovers', 'queue', 'actions']
 
     def get_verification(self, obj):
         return verification_state(obj, self._actor())
+
+    @staticmethod
+    def _step(obj):
+        return next((step for step in obj.handovers.all() if step.ended_at is None), None)
+
+    def get_queue(self, obj):
+        step = self._step(obj)
+        if step is None or not step.organization_id:
+            return None
+        return handovers.queue_position(obj, step.organization_id)
+
+    def get_actions(self, obj):
+        return allowed_actions(obj, self._actor(), self._step(obj))
 
 
 class NearbyIssueSerializer(IssueSerializer):

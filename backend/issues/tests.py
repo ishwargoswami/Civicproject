@@ -526,7 +526,7 @@ class CoreLoopIssueTests(TestCase):
             IssueSupport.objects.create(issue=issue, user=self.supporter)
 
         # Query count for list should stay constant/bounded (not scale per item)
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             res = self.client.get('/api/issues/')
             self.assertEqual(res.status_code, 200)
 

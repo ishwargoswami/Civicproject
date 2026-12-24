@@ -175,11 +175,11 @@ class CitizenFlowTests(TestCase):
     def test_list_query_count_does_not_grow_with_rows(self):
         client = self.as_user(self.asha)
         self.report(client)
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             client.get('/api/issues/')
         for _ in range(8):
             self.report(client)
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):
             client.get('/api/issues/')
 
     def test_guest_reporting_is_rate_limited(self):

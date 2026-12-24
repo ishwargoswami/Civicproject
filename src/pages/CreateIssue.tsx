@@ -17,6 +17,7 @@ import { issuesAPI } from '../services/realApi';
 import type { CreatedIssue } from '../types/issue';
 import { getApiErrorMessage } from '../utils/apiError';
 import { saveGuestReport } from '../utils/guestReports';
+import { getAreaChoice, setMyArea } from '../utils/myArea';
 import NearbyIssues from '../components/issues/NearbyIssues';
 import ReportSubmitted from '../components/issues/ReportSubmitted';
 import { aiAPI, AISuggestionResponse } from '../services/ai';
@@ -449,6 +450,11 @@ const CreateIssue: React.FC = () => {
           code: data.tracking_code,
           title: data.title,
         });
+      const { latitude, longitude, area } = formData.location;
+      // Somebody who never chose a place most likely lives near what they report.
+      if (!getAreaChoice().area && latitude !== null && longitude !== null) {
+        setMyArea({ name: area.trim() || 'your report', latitude, longitude });
+      }
       setSubmitted({ issue: data, isSaved });
     } catch (error) {
       setSubmitError(getApiErrorMessage(error, 'Your issue could not be saved. Please try again.'));

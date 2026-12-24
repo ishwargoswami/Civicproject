@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, MapPin, MessageCircle, Users } from 'lucide-react';
 import type { Issue } from '../../types/issue';
+import { describeHolder, isLate } from '../../utils/chain';
 import { formatDate } from '../../utils/formatters';
 import { PriorityBadge, StatusBadge } from './IssueBadges';
 
@@ -23,6 +24,16 @@ const IssueCard: React.FC<{ issue: Issue; footer?: React.ReactNode }> = ({ issue
               {issue.area || issue.address || (issue.latitude ? 'Pinned on the map' : 'No location given')}
             </span>
           </p>
+          {issue.with_now && (
+            <p
+              className={`mt-1 text-sm break-words ${
+                isLate(issue.with_now) ? 'text-red-300' : 'text-gray-300'
+              }`}
+            >
+              {describeHolder(issue.with_now)}
+              {isLate(issue.with_now) && ', late'}
+            </p>
+          )}
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
             <span className="inline-flex items-center gap-1" title="Supporters">
               <Users className="h-3.5 w-3.5" /> {issue.supporter_count}

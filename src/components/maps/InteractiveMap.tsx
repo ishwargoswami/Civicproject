@@ -95,7 +95,8 @@ const MapEventHandler: React.FC<{
       return;
     }
     lastVersionRef.current = viewport.version;
-    map.setView(viewport.center, viewport.zoom);
+    // No animation: leaving the page during one makes Leaflet fail.
+    map.setView(viewport.center, viewport.zoom, { animate: false });
   }, [map, viewport]);
 
   return null;

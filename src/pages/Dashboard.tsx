@@ -81,7 +81,7 @@ const Dashboard: React.FC = () => {
       </section>
 
       <section>
-        <h2 className="text-xl font-semibold text-white mb-4">The whole city</h2>
+        <h2 className="text-xl font-semibold text-white mb-4">Your area</h2>
         <CityStats />
       </section>
       <AIInsightsPanel />

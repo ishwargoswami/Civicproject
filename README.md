@@ -75,6 +75,21 @@ Runs at `http://localhost:8000/api/`.
 - **Backend**: Deploy `render.yaml` as a Render Blueprint (PostgreSQL + Gunicorn).
 - **Frontend**: Deploy root via Vercel (`vercel.json` handles SPA routing and headers) with `VITE_API_BASE_URL` pointing to your Render `/api` URL.
 
+## Who Has an Issue
+
+Each issue moves along a chain: ward representative, municipal or panchayat officer, contractor or city team, and
+finally the citizen who checks the repair. Every turn records who had it, since when, its target date and how it ended.
+Rules live in `backend/issues/workflow.py`; only `backend/issues/handovers.py` writes the record.
+
+It also works before any office joins: the reporter can note which office they told (shown as their word, never counted
+in anyone's track record) and can close the report once it is repaired.
+
+To add partners, use the Django admin (`/admin/`):
+
+1. **Contractor or city team**: create an Organization and set its area. Then edit the member's account: role
+   `contractor`, their organization, and verified.
+2. **Official**: set role `official`, office (representative or officer), a service area, and verified.
+
 ## Useful Commands
 
 ```bash

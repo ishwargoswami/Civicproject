@@ -99,7 +99,7 @@ const ModerationQueue: React.FC = () => {
 const AdminDashboard: React.FC = () => (
   <div className="p-4 sm:p-6 pb-24 max-w-6xl mx-auto space-y-8">
     <h1 className="text-2xl sm:text-3xl font-bold text-white">Administration</h1>
-    <CityStats />
+    <CityStats everywhere />
     <ModerationQueue />
     <AIInsightsPanel />
   </div>

@@ -51,7 +51,9 @@ const WorkQueue: React.FC = () => {
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-white">Your work</h1>
         <p className="text-sm text-gray-400">
-          {[numbers?.position, numbers?.department_name].filter(Boolean).join(', ')}
+          {[numbers?.position, numbers?.department_name, numbers?.area_name]
+            .filter(Boolean)
+            .join(', ')}
         </p>
       </div>
 
