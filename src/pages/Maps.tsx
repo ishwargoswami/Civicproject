@@ -1,31 +1,23 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Filter,
-  Layers,
   Search,
   BarChart3,
   X,
   AlertTriangle,
-  Eye,
-  EyeOff,
   Navigation,
   Loader2,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../store';
-import {
-  fetchMapData,
-  fetchMapStatistics,
-  setFilters,
-  toggleLayer,
-  clearError,
-} from '../store/slices/mapsSlice';
+import { fetchMapData, fetchMapStatistics } from '../store/slices/mapsSlice';
+import type { MapBounds, MapFilters as Filters } from '../services/mapsApi';
+import { ErrorNotice } from '../components/ui/Feedback';
 import InteractiveMap, {
   MapViewportTarget,
 } from '../components/maps/InteractiveMap';
 import MapFilters from '../components/maps/MapFilters';
 import MapStatistics from '../components/maps/MapStatistics';
-import LayerControl from '../components/maps/LayerControl';
 import {
   HIGH_ACCURACY_GEO_OPTIONS,
   LOCAL_MAP_ZOOM,
@@ -36,13 +28,19 @@ import {
   pickInitialMapViewport,
 } from '../utils/location';
 
+/** A search looks at the whole city, not only at the visible part of the map. */
+function withoutSearch(filters: Filters): Filters {
+  const kept = { ...filters };
+  for (const key of ['search', 'north', 'south', 'east', 'west'] as const) delete kept[key];
+  return kept;
+}
+
 const Maps: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { mapData, statistics, isLoading, error, selectedLayers, filters } =
+  const { mapData, statistics, isLoading, error, filters } =
     useAppSelector((state) => state.maps);
 
   const [showFilters, setShowFilters] = useState(false);
-  const [showLayers, setShowLayers] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -71,9 +69,8 @@ const Maps: React.FC = () => {
   };
 
   useEffect(() => {
-    dispatch(fetchMapData(filters));
-    dispatch(fetchMapStatistics());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void dispatch(fetchMapData({}));
+    void dispatch(fetchMapStatistics());
   }, [dispatch]);
 
   // Passive initial GPS center ONLY when geolocation permission is already granted
@@ -131,12 +128,6 @@ const Maps: React.FC = () => {
     }
   }, [mapData?.issues, pinnedIssues.length, userCoords]);
 
-  useEffect(() => {
-    if (Object.keys(filters).length > 0) {
-      dispatch(fetchMapData(filters));
-    }
-  }, [dispatch, filters]);
-
   const handleLocateMe = () => {
     setMapNotice(null);
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -165,73 +156,46 @@ const Maps: React.FC = () => {
     );
   };
 
+  /** Issues that match come first. Otherwise treat the text as a place name. */
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = searchQuery.trim();
+    const text = searchQuery.trim();
+    const everywhere = withoutSearch(filters);
     setMapNotice(null);
-
-    if (!trimmed) {
-      const nextFilters = { ...filters };
-      delete nextFilters.search;
-      dispatch(setFilters(nextFilters));
-      return;
-    }
-
-    dispatch(setFilters({ ...filters, search: trimmed }));
-
-    const lower = trimmed.toLowerCase();
-    const matchedIssue = pinnedIssues.find(({ issue }) => {
-      const titleMatch = issue.title?.toLowerCase().includes(lower);
-      const addrMatch = issue.address?.toLowerCase().includes(lower);
-      const areaMatch = issue.area?.toLowerCase().includes(lower);
-      return Boolean(titleMatch || addrMatch || areaMatch);
-    });
-
-    if (matchedIssue) {
-      hasAutoCenteredRef.current = true;
-      updateViewport(
-        [matchedIssue.latitude, matchedIssue.longitude],
-        LOCAL_MAP_ZOOM,
-      );
+    if (!text) {
+      void dispatch(fetchMapData(everywhere));
       return;
     }
 
     setIsSearching(true);
-    const placeCandidates = await forwardGeocodeNominatim(trimmed);
-    setIsSearching(false);
-
-    if (placeCandidates.length > 0) {
-      const firstPlace = placeCandidates[0];
+    try {
+      const found = await dispatch(fetchMapData({ ...everywhere, search: text })).unwrap();
+      const [match] = filterPinnedItems(found.issues);
       hasAutoCenteredRef.current = true;
-      updateViewport([firstPlace.latitude, firstPlace.longitude], 14);
-    } else {
-      setMapNotice(`No matching issues or places found for "${trimmed}".`);
+      if (match) {
+        updateViewport([match.latitude, match.longitude], LOCAL_MAP_ZOOM);
+        return;
+      }
+      const [place] = await forwardGeocodeNominatim(text);
+      if (place) updateViewport([place.latitude, place.longitude], 14);
+      else setMapNotice(`No matching issues or places found for "${text}".`);
+      // No issue matched, so show every issue around the place instead of none.
+      void dispatch(fetchMapData(everywhere));
+    } catch {
+      // The slice holds the message and the page shows it.
+    } finally {
+      setIsSearching(false);
     }
   };
 
-  if (error) {
-    return (
-      <div className="p-6">
-        <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-8 text-center">
-          <AlertTriangle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-white mb-2">
-            Error Loading Maps
-          </h3>
-          <p className="text-red-400 mb-4">{error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              dispatch(clearError());
-              dispatch(fetchMapData(filters));
-            }}
-            className="bg-red-500 text-white px-6 py-2 rounded-lg hover:bg-red-600 transition-colors"
-          >
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // Only a full answer has pins left out, so only then ask again for this area.
+  const isPartial = Boolean(mapData?.truncated) || filters.north !== undefined;
+  const handleBoundsChange = useCallback(
+    (bounds: MapBounds) => {
+      if (isPartial) void dispatch(fetchMapData({ ...filters, ...bounds }));
+    },
+    [dispatch, filters, isPartial],
+  );
 
   return (
     <div className="min-h-screen lg:h-screen flex flex-col">
@@ -285,20 +249,6 @@ const Maps: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => setShowLayers(!showLayers)}
-              className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition-all duration-200 ${
-                showLayers
-                  ? 'bg-purple-500 text-white'
-                  : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-              }`}
-              title="Layers"
-              aria-label="Toggle map layers"
-            >
-              <Layers className="h-5 w-5" />
-            </button>
-
-            <button
-              type="button"
               onClick={() => setShowFilters(!showFilters)}
               className={`min-h-[44px] flex items-center space-x-1.5 px-3.5 py-2.5 rounded-xl text-sm transition-all duration-200 ${
                 showFilters
@@ -331,9 +281,7 @@ const Maps: React.FC = () => {
                   onClick={() => {
                     setSearchQuery('');
                     setMapNotice(null);
-                    const nextFilters = { ...filters };
-                    delete nextFilters.search;
-                    dispatch(setFilters(nextFilters));
+                    void dispatch(fetchMapData(withoutSearch(filters)));
                   }}
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center text-gray-400 hover:text-white shrink-0"
                 >
@@ -350,28 +298,16 @@ const Maps: React.FC = () => {
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={() => dispatch(toggleLayer('issues'))}
-            className={`self-start sm:self-auto min-h-[44px] flex items-center space-x-2 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
-              selectedLayers.includes('issues')
-                ? 'bg-white/10 text-white border border-white/20'
-                : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            {selectedLayers.includes('issues') ? (
-              <Eye className="h-4 w-4" />
-            ) : (
-              <EyeOff className="h-4 w-4" />
-            )}
-            <AlertTriangle className="h-4 w-4 text-red-400" />
-            <span>Pinned Issues</span>
-            <span className="text-xs bg-white/10 px-1.5 py-0.5 rounded">
-              {pinnedIssues.length}
-            </span>
-          </button>
+          <p className="flex items-center gap-2 text-sm text-gray-300">
+            <AlertTriangle className="h-4 w-4 text-red-400" /> Pinned Issues: {pinnedIssues.length}
+            {mapData?.truncated && ' newest. Zoom in to see more.'}
+          </p>
         </div>
 
+        <ErrorNotice
+          message={error ?? ''}
+          onRetry={() => void dispatch(fetchMapData(filters))}
+        />
         {mapNotice && (
           <div
             role="status"
@@ -392,9 +328,13 @@ const Maps: React.FC = () => {
 
       {/* Map Container */}
       <div className="relative h-[520px] lg:flex-1 lg:h-auto lg:min-h-[540px] px-4 sm:px-6 pb-20 sm:pb-6">
-        <InteractiveMap mapData={mapData} viewport={viewportTarget} />
+        <InteractiveMap
+          mapData={mapData}
+          viewport={viewportTarget}
+          onBoundsChange={handleBoundsChange}
+        />
 
-        {!isLoading && pinnedIssues.length === 0 && (
+        {!isLoading && !error && pinnedIssues.length === 0 && (
           <div className="pointer-events-none absolute inset-x-0 bottom-24 sm:bottom-10 flex justify-center z-20 px-4">
             <div className="bg-slate-900/90 border border-white/15 text-gray-200 text-xs sm:text-sm px-4 py-2 rounded-full shadow-lg">
               No pinned civic issues match this view yet.
@@ -414,20 +354,6 @@ const Maps: React.FC = () => {
               <MapStatistics
                 statistics={statistics}
                 onClose={() => setShowStats(false)}
-              />
-            </motion.div>
-          )}
-
-          {showLayers && (
-            <motion.div
-              initial={{ opacity: 0, x: -300 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -300 }}
-              className="absolute top-4 left-4 sm:left-6 z-40"
-            >
-              <LayerControl
-                layers={mapData?.layers || []}
-                onClose={() => setShowLayers(false)}
               />
             </motion.div>
           )}

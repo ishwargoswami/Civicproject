@@ -34,6 +34,22 @@ function makeAuthStore(role: 'citizen' | 'official' | 'admin' = 'citizen') {
 }
 
 describe('DashboardLayout navigation', () => {
+  it('lets a guest browse, report and track, and offers to sign in', () => {
+    const store = configureStore({ reducer: { auth: () => ({ user: null }) } });
+    const html = renderToStaticMarkup(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/dashboard/issues']}>
+          <DashboardLayout />
+        </MemoryRouter>
+      </Provider>,
+    );
+    expect(html).toContain('Report Issue');
+    expect(html).toContain('Track a Report');
+    expect(html).toContain('href="/login"');
+    expect(html).not.toContain('aria-label="Notifications"');
+    expect(html).not.toContain('Settings');
+  });
+
   it('excludes Events, Rewards, Community, and Transparency from navigation', () => {
     const html = renderToStaticMarkup(
       <Provider store={makeAuthStore('citizen')}>

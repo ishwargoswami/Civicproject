@@ -4,17 +4,18 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Icon, Map as LeafletMap } from 'leaflet';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import { AlertTriangle, MapPin, Clock, ExternalLink } from 'lucide-react';
-import { IssueMapData, MapData } from '../../services/mapsApi';
-import { useAppSelector, useAppDispatch } from '../../store';
-import { setMapCenter, setMapZoom } from '../../store/slices/mapsSlice';
+import type { MapBounds, MapData } from '../../services/mapsApi';
 import {
   filterPinnedItems,
   formatAccuracyLabel,
   pickInitialMapViewport,
 } from '../../utils/location';
-import { formatVoteCount } from '../../utils/formatters';
+import { formatDate, formatSupporters } from '../../utils/formatters';
+import { STATUS_LABELS } from '../../utils/issueStatus';
 import { attachCooperativeTouchGestures } from '../../utils/mapGestures';
 import 'leaflet/dist/leaflet.css';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.css';
+import 'react-leaflet-cluster/dist/assets/MarkerCluster.Default.css';
 
 export interface MapViewportTarget {
   center: [number, number];
@@ -25,6 +26,7 @@ export interface MapViewportTarget {
 interface InteractiveMapProps {
   mapData: MapData | null;
   viewport?: MapViewportTarget | null;
+  onBoundsChange?: (bounds: MapBounds) => void;
 }
 
 const createCustomIcon = (color: string, label: string) => {
@@ -49,9 +51,9 @@ const createCustomIcon = (color: string, label: string) => {
 const MapEventHandler: React.FC<{
   viewport?: MapViewportTarget | null;
   onShowGestureHint: (visible: boolean) => void;
-}> = ({ viewport, onShowGestureHint }) => {
+  onBoundsChange?: (bounds: MapBounds) => void;
+}> = ({ viewport, onShowGestureHint, onBoundsChange }) => {
   const map = useMap();
-  const dispatch = useAppDispatch();
   const lastVersionRef = useRef<number>(-1);
 
   useEffect(() => {
@@ -68,20 +70,25 @@ const MapEventHandler: React.FC<{
           map.dragging.enable();
         };
 
-    const handleMoveEnd = () => {
-      const center = map.getCenter();
-      const zoom = map.getZoom();
+    return cleanupGestures;
+  }, [map, onShowGestureHint]);
 
-      dispatch(setMapCenter([center.lat, center.lng]));
-      dispatch(setMapZoom(zoom));
+  useEffect(() => {
+    if (!onBoundsChange) return;
+    const report = () => {
+      const bounds = map.getBounds();
+      onBoundsChange({
+        north: bounds.getNorth(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        west: bounds.getWest(),
+      });
     };
-
-    map.on('moveend', handleMoveEnd);
+    map.on('moveend', report);
     return () => {
-      cleanupGestures();
-      map.off('moveend', handleMoveEnd);
+      map.off('moveend', report);
     };
-  }, [map, dispatch, onShowGestureHint]);
+  }, [map, onBoundsChange]);
 
   useEffect(() => {
     if (!viewport || viewport.version === lastVersionRef.current) {
@@ -110,10 +117,7 @@ const getStatusBadgeClasses = (status: string) => {
   }
 };
 
-const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) => {
-  const { selectedLayers, clusteringEnabled } = useAppSelector(
-    (state) => state.maps,
-  );
+const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport, onBoundsChange }) => {
   const mapRef = useRef<LeafletMap | null>(null);
   const [gestureHint, setGestureHint] = useState(false);
 
@@ -131,7 +135,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
   );
 
   const renderIssueMarkers = () => {
-    if (!selectedLayers.includes('issues') || pinnedIssues.length === 0) {
+    if (pinnedIssues.length === 0) {
       return null;
     }
 
@@ -169,14 +173,14 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
                   </h3>
                   <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-gray-600">
                     <span
-                      className={`px-1.5 py-0.5 rounded-full capitalize font-medium ${getStatusBadgeClasses(
+                      className={`px-1.5 py-0.5 rounded-full font-medium ${getStatusBadgeClasses(
                         issue.status,
                       )}`}
                     >
-                      {issue.status.replace('_', ' ')}
+                      {STATUS_LABELS[issue.status]}
                     </span>
                     <span className="capitalize">{issue.priority}</span>
-                    <span>• {formatVoteCount(issue.votes)}</span>
+                    <span>• {formatSupporters(issue.supporter_count)}</span>
                   </div>
                 </div>
               </div>
@@ -195,7 +199,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
               <p className="flex items-center gap-1 text-[11px] text-gray-500">
                 <Clock className="h-3 w-3 shrink-0" />
                 <span className="truncate">
-                  Reported by {issue.reporter_name || 'Citizen'}
+                  Reported {formatDate(issue.created_at)}
                 </span>
               </p>
 
@@ -224,11 +228,7 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
       );
     });
 
-    return clusteringEnabled ? (
-      <MarkerClusterGroup>{markers}</MarkerClusterGroup>
-    ) : (
-      <>{markers}</>
-    );
+    return <MarkerClusterGroup>{markers}</MarkerClusterGroup>;
   };
 
   return (
@@ -246,7 +246,11 @@ const InteractiveMap: React.FC<InteractiveMapProps> = ({ mapData, viewport }) =>
         boxZoom={true}
         keyboard={true}
       >
-        <MapEventHandler viewport={viewport} onShowGestureHint={setGestureHint} />
+        <MapEventHandler
+          viewport={viewport}
+          onShowGestureHint={setGestureHint}
+          onBoundsChange={onBoundsChange}
+        />
 
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

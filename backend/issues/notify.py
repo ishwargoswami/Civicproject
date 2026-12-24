@@ -1,0 +1,88 @@
+"""Turn issue events into notifications for the people who follow the issue."""
+from notifications.services import send_notifications
+
+from .models import IssueSubscription
+
+
+def _followers(issue, *, exclude):
+    ids = set(
+        IssueSubscription.objects.filter(
+            issue=issue, notify_status_changes=True
+        ).values_list('user_id', flat=True)
+    )
+    if issue.assigned_to_id:
+        ids.add(issue.assigned_to_id)
+    if exclude is not None:
+        ids.discard(exclude.pk)
+    return ids
+
+
+def _send(issue, recipients, *, kind, title, message):
+    send_notifications(
+        recipients,
+        kind=kind,
+        title=title,
+        message=message,
+        issue_id=str(issue.pk),
+    )
+
+
+STATUS_MESSAGES = {
+    'reported': 'The report is waiting to be picked up.',
+    'assigned': 'It has been assigned to an official.',
+    'in_progress': 'Work has started.',
+    'resolved': 'It has been marked as fixed. Please check and confirm if it really is.',
+    'reopened': 'It was reopened because the problem is still there.',
+    'closed': 'The fix has been confirmed.',
+}
+
+
+def status_changed(issue, *, actor, note='', skip=None):
+    """``skip`` is someone who is being told about this change separately."""
+    message = STATUS_MESSAGES[issue.status]
+    if note:
+        message = f'{message} Note: {note}'
+    _send(
+        issue, _followers(issue, exclude=actor) - {skip}, kind='issue_update',
+        title=f'{issue.get_status_display()}: {issue.title}', message=message,
+    )
+
+
+def issue_changed(issue, *, actor, message, skip=None):
+    _send(
+        issue, _followers(issue, exclude=actor) - {skip}, kind='issue_update',
+        title=f'Update: {issue.title}', message=message,
+    )
+
+
+def assigned(issue, *, assignee, actor):
+    if actor is not None and assignee.pk == actor.pk:
+        return
+    _send(
+        issue, {assignee.pk}, kind='issue_assigned',
+        title=f'Assigned to you: {issue.title}',
+        message='You are now responsible for this issue.',
+    )
+
+
+def comment_added(comment):
+    """Comments reach the reporter, the official and whoever is being answered.
+
+    Supporters are not told about every comment: on a popular issue that would
+    be thousands of messages for each reply.
+    """
+    issue = comment.issue
+    ids = {issue.reported_by_id, issue.assigned_to_id}
+    if comment.parent_id:
+        ids.add(comment.parent.user_id)
+    ids -= {None, comment.user_id}
+    muted = IssueSubscription.objects.filter(
+        issue=issue, user_id__in=ids, notify_comments=False
+    ).values_list('user_id', flat=True)
+    blocked_by = comment.user.blocked_by.filter(
+        blocker_id__in=ids
+    ).values_list('blocker_id', flat=True)
+    _send(
+        issue, ids - set(muted) - set(blocked_by), kind='issue_comment',
+        title=f'New comment: {issue.title}', message=comment.content[:200],
+    )

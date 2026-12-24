@@ -1,29 +1,22 @@
-"""Core-loop business logic for issues: SLA, status history, support, verification, nearby."""
-import math
-import os
-from datetime import timedelta
+"""Issue lifecycle: report, support, change status, verify the fix.
 
+Every write that changes an issue goes through this module, so history rows and
+notifications can never be skipped by a view.
+"""
 from django.db import IntegrityError, transaction
-from django.db.models import Count
 from django.utils import timezone
-from PIL import Image, UnidentifiedImageError
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from .constants import (
-    ALLOWED_IMAGE_EXTENSIONS,
-    ALLOWED_IMAGE_FORMATS,
-    CANONICAL_CATEGORY_SPECS,
-    DEFAULT_SLA_DAYS,
-    LEGACY_CATEGORY_ID_MAP,
-    LEGACY_CATEGORY_SLUG_MAP,
-    MAX_UPLOAD_SIZE_BYTES,
-    OFFICIAL_ROLES,
-    OPEN_STATUSES,
-    SLA_DAYS_BY_CATEGORY,
-)
+from core.net import keyed_hash
+from core.permissions import is_platform_admin
+
+from . import notify
+from .categories import compute_sla_due_at, resolve_category
+from .constants import MAX_NEARBY_CANDIDATES
+from .geo import bounding_box, haversine_meters
+from .identity import generate_guest_key
 from .models import (
     Issue,
-    IssueCategory,
     IssueImage,
     IssueStatusHistory,
     IssueSubscription,
@@ -31,410 +24,279 @@ from .models import (
     IssueTimeline,
     IssueVerification,
 )
+from .uploads import validate_uploaded_image
 
 
-def is_official_or_admin(user):
-    """Return True if user is an admin/staff/superuser or a verified official."""
-    if not user or not user.is_authenticated:
-        return False
-    if user.is_staff or user.is_superuser or getattr(user, 'role', None) == 'admin':
-        return True
-    return getattr(user, 'role', None) == 'official' and bool(getattr(user, 'is_verified', False))
-
-
-def get_sla_days(category_slug):
-    """Return SLA days for a canonical category slug."""
-    return SLA_DAYS_BY_CATEGORY.get(category_slug, DEFAULT_SLA_DAYS)
-
-
-def compute_sla_due_at(category_slug, from_time=None):
-    """Compute SLA deadline timestamp from creation time and category SLA."""
-    base = from_time or timezone.now()
-    return base + timedelta(days=get_sla_days(category_slug))
-
-
-def resolve_category(raw_value):
-    """Resolve a canonical slug, legacy slug, or ID to a canonical IssueCategory."""
-    if isinstance(raw_value, IssueCategory):
-        if raw_value.slug in CANONICAL_CATEGORY_SPECS:
-            return raw_value
-        mapped_slug = LEGACY_CATEGORY_SLUG_MAP.get(raw_value.slug)
-        if mapped_slug:
-            canonical = IssueCategory.objects.filter(slug=mapped_slug).first()
-            if canonical:
-                return canonical
-        return raw_value
-
-    if raw_value is None or str(raw_value).strip() == '':
-        raise ValidationError('Please select a valid issue category.')
-
-    text = str(raw_value).strip()
-    lower = text.lower()
-
-    if lower in CANONICAL_CATEGORY_SPECS:
-        cat = IssueCategory.objects.filter(slug=lower).first()
-        if cat:
-            return cat
-
-    if lower in LEGACY_CATEGORY_SLUG_MAP:
-        mapped_slug = LEGACY_CATEGORY_SLUG_MAP[lower]
-        cat = IssueCategory.objects.filter(slug=mapped_slug).first()
-        if cat:
-            return cat
-
-    if text.isdigit():
-        pk = int(text)
-        cat = IssueCategory.objects.filter(pk=pk).first()
-        if cat:
-            if cat.slug in CANONICAL_CATEGORY_SPECS:
-                return cat
-            mapped_slug = LEGACY_CATEGORY_SLUG_MAP.get(cat.slug)
-            if mapped_slug:
-                canonical = IssueCategory.objects.filter(slug=mapped_slug).first()
-                if canonical:
-                    return canonical
-            return cat
-        mapped_slug = LEGACY_CATEGORY_ID_MAP.get(pk)
-        if mapped_slug:
-            canonical = IssueCategory.objects.filter(slug=mapped_slug).first()
-            if canonical:
-                return canonical
-
-    raise ValidationError(
-        'Please select a valid issue category (road_pothole, garbage, water_drainage, or streetlight).'
-    )
-
-
-def validate_uploaded_image(uploaded_file, field_name='photo'):
-    """Validate uploaded image size, extension, and actual image payload."""
-    if uploaded_file is None:
-        return None
-
-    size = getattr(uploaded_file, 'size', None)
-    if size is not None and size > MAX_UPLOAD_SIZE_BYTES:
-        raise ValidationError(
-            {field_name: 'Photo must be 5 MB or smaller.'}
-        )
-
-    filename = getattr(uploaded_file, 'name', '') or ''
-    ext = os.path.splitext(filename)[1].lower()
-    if ext and ext not in ALLOWED_IMAGE_EXTENSIONS:
-        raise ValidationError(
-            {field_name: 'Please upload a JPEG, PNG, or WebP image.'}
-        )
-
-    try:
-        import warnings as py_warnings
-        from ai.photo_quality import SAFE_MAX_IMAGE_PIXELS, strip_exif_from_image_file
-
-        uploaded_file.seek(0)
-        with py_warnings.catch_warnings():
-            py_warnings.simplefilter('error', Image.DecompressionBombWarning)
-            with Image.open(uploaded_file) as img:
-                img_format = (img.format or '').upper()
-                raw_w, raw_h = img.size
-                if raw_w <= 0 or raw_h <= 0 or (raw_w * raw_h) > SAFE_MAX_IMAGE_PIXELS:
-                    raise ValidationError(
-                        {field_name: 'Photo dimensions exceed the 40-megapixel safety limit.'}
-                    )
-                img.verify()
-        uploaded_file.seek(0)
-    except ValidationError:
-        raise
-    except (Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise ValidationError(
-            {field_name: 'Photo dimensions exceed the 40-megapixel safety limit.'}
-        )
-    except (UnidentifiedImageError, OSError, ValueError):
-        raise ValidationError(
-            {field_name: 'The uploaded file is not a valid image.'}
-        )
-
-    if img_format not in ALLOWED_IMAGE_FORMATS:
-        raise ValidationError(
-            {field_name: 'Please upload a JPEG, PNG, or WebP image.'}
-        )
-
-    return strip_exif_from_image_file(uploaded_file, field_name=field_name)
+def _lock(issue):
+    """Serialise writers on one issue and pick up the latest committed row."""
+    Issue.objects.select_for_update().filter(pk=issue.pk).first()
+    issue.refresh_from_db()
 
 
 @transaction.atomic
-def create_issue_with_history(
-    *,
-    reported_by,
-    category,
-    title,
-    description,
-    priority='medium',
-    latitude=None,
-    longitude=None,
-    accuracy_m=None,
-    area='',
-    address='',
-    before_photo=None,
-    images=None,
-    tags=None,
-):
-    """Create an issue in 'reported' status with SLA and initial history row."""
-    resolved_category = resolve_category(category)
-    sla_due_at = compute_sla_due_at(resolved_category.slug)
+def create_issue(*, reported_by, category, images=(), **fields):
+    """Create a report. Returns ``(issue, guest_key)``; the key is '' for accounts."""
+    category = resolve_category(category)
+    lat, lng = fields.get('latitude'), fields.get('longitude')
+    if lat is not None and lng is not None and float(lat) == float(lng) == 0.0:
+        fields.update(latitude=None, longitude=None, accuracy_m=None)
 
-    if (
-        latitude is not None
-        and longitude is not None
-        and float(latitude) == 0.0
-        and float(longitude) == 0.0
-    ):
-        latitude = None
-        longitude = None
-        accuracy_m = None
-
+    guest_key = '' if reported_by else generate_guest_key()
     issue = Issue.objects.create(
-        title=title,
-        description=description,
-        category=resolved_category,
-        priority=priority,
-        status='reported',
-        latitude=latitude,
-        longitude=longitude,
-        accuracy_m=accuracy_m,
-        area=area or '',
-        address=address or '',
-        before_photo=before_photo,
+        category=category,
         reported_by=reported_by,
-        sla_due_at=sla_due_at,
-        tags=tags if tags is not None else [],
+        guest_key_hash=keyed_hash(guest_key) if guest_key else '',
+        sla_due_at=compute_sla_due_at(category.slug),
+        **fields,
     )
-
-    for image_file in images or []:
-        if hasattr(image_file, 'seek'):
-            image_file.seek(0)
-        IssueImage.objects.create(
-            issue=issue,
-            image=image_file,
-            uploaded_by=reported_by,
-        )
+    for image in images:
+        image.seek(0)
+        IssueImage.objects.create(issue=issue, image=image, uploaded_by=reported_by)
 
     IssueStatusHistory.objects.create(
-        issue=issue,
-        from_status=None,
-        to_status='reported',
-        actor=reported_by,
-        note='Issue reported',
+        issue=issue, to_status='reported', actor=reported_by, note='Issue reported'
     )
+    if reported_by:
+        IssueSubscription.objects.create(issue=issue, user=reported_by)
+    return issue, guest_key
 
-    IssueTimeline.objects.create(
-        issue=issue,
-        event_type='created',
-        description=f'Issue "{issue.title}" was reported',
-        user=reported_by,
-    )
 
-    IssueSubscription.objects.get_or_create(
-        issue=issue,
-        user=reported_by,
-    )
-
-    return issue
+@transaction.atomic
+def claim_guest_issue(issue, *, actor):
+    """Move a guest report into the signed-in account that holds its key."""
+    _lock(issue)
+    if issue.reported_by_id is not None:
+        raise ValidationError('This report already belongs to an account.')
+    if actor.user is None or not actor.is_reporter_of(issue):
+        raise PermissionDenied('This device does not hold the key for this report.')
+    issue.reported_by = actor.user
+    issue.guest_key_hash = ''
+    issue.save(update_fields=['reported_by', 'guest_key_hash', 'updated_at'])
+    IssueSubscription.objects.get_or_create(issue=issue, user=actor.user)
 
 
 @transaction.atomic
 def transition_issue_status(
-    issue,
-    *,
-    to_status,
-    actor=None,
-    note='',
-    assigned_to=None,
-    official_token=None,
-    after_photo=None,
+    issue, *, to_status, actor=None, note='', assigned_to=None,
+    official_token=None, after_photo=None,
 ):
-    """Perform a validated status transition and always record IssueStatusHistory."""
-    valid_statuses = dict(Issue.STATUS_CHOICES)
-    if to_status not in valid_statuses:
+    """Change status, always writing history and telling followers."""
+    if to_status not in dict(Issue.STATUS_CHOICES):
         raise ValidationError(
-            f'Invalid status "{to_status}". Choose one of: {", ".join(valid_statuses)}.'
+            f'Invalid status "{to_status}". '
+            f'Choose one of: {", ".join(dict(Issue.STATUS_CHOICES))}.'
         )
-
+    _lock(issue)
     old_status = issue.status
+    if old_status == to_status:
+        raise ValidationError(f'This issue is already {issue.get_status_display().lower()}.')
+
     issue.status = to_status
-
-    if to_status in ('resolved', 'closed'):
+    # Closing keeps the date of the fix itself, so fix times stay honest.
+    if to_status == 'resolved' or (to_status == 'closed' and not issue.resolved_at):
         issue.resolved_at = timezone.now()
-    elif to_status == 'reopened':
+    elif to_status not in ('resolved', 'closed'):
         issue.resolved_at = None
-
+    newly_assigned = assigned_to is not None and assigned_to.pk != issue.assigned_to_id
     if assigned_to is not None:
         issue.assigned_to = assigned_to
     if official_token is not None:
         issue.official_token = official_token
     if after_photo is not None:
         issue.after_photo = after_photo
-
     issue.save()
 
-    history_note = (note or '').strip() or f'Status changed from {old_status} to {to_status}'
     history = IssueStatusHistory.objects.create(
         issue=issue,
         from_status=old_status,
         to_status=to_status,
         actor=actor,
-        note=history_note,
+        note=(note or '').strip(),
     )
-
-    if actor is not None:
-        IssueTimeline.objects.create(
-            issue=issue,
-            event_type='status_changed',
-            description=history_note,
-            user=actor,
-            metadata={'old_status': old_status, 'new_status': to_status},
-        )
-
+    notify.status_changed(
+        issue, actor=actor, note=history.note,
+        skip=assigned_to.pk if newly_assigned else None,
+    )
+    if newly_assigned:
+        notify.assigned(issue, assignee=assigned_to, actor=actor)
     return history
 
 
-def support_issue(issue, user):
-    """Idempotently record a user's support for an issue."""
-    try:
-        with transaction.atomic():
-            _, created = IssueSupport.objects.get_or_create(issue=issue, user=user)
-    except IntegrityError:
-        created = False
-    supporter_count = IssueSupport.objects.filter(issue=issue).count()
-    return created, supporter_count
-
-
-def unsupport_issue(issue, user):
-    """Remove only the requesting user's support for an issue."""
-    deleted, _ = IssueSupport.objects.filter(issue=issue, user=user).delete()
-    supporter_count = IssueSupport.objects.filter(issue=issue).count()
-    return deleted > 0, supporter_count
+def change_status_as_official(issue, *, user, to_status, **changes):
+    """Officials may mark work resolved; only citizens or an admin close it."""
+    if to_status == 'closed' and not is_platform_admin(user):
+        raise PermissionDenied(
+            'Mark the issue as resolved. It closes when the reporter confirms the fix.'
+        )
+    return transition_issue_status(issue, to_status=to_status, actor=user, **changes)
 
 
 @transaction.atomic
-def verify_issue_resolution(
-    issue,
-    *,
-    user,
-    actually_fixed,
-    photo=None,
-    note='',
-):
-    """Record citizen verification on a resolved issue and apply status rules.
+def assign_issue(issue, *, assignee, actor):
+    note = f'Assigned to {assignee.full_name}'
+    if issue.status in ('reported', 'reopened'):
+        transition_issue_status(
+            issue, to_status='assigned', actor=actor, assigned_to=assignee, note=note
+        )
+    else:
+        issue.assigned_to = assignee
+        issue.save(update_fields=['assigned_to', 'updated_at'])
+        _log(issue, 'assigned', note, actor)
+        notify.issue_changed(issue, actor=actor, message=note, skip=assignee.pk)
+        notify.assigned(issue, assignee=assignee, actor=actor)
 
-    Rules:
-    - Only allowed when issue.status == 'resolved' (400 otherwise).
-    - Only the reporter or an existing supporter can verify (403 otherwise).
-    - One verification per user per resolution cycle (400 on repeat).
-    - actually_fixed=False reopens the issue with a history entry.
-    - actually_fixed=True from the reporter closes the issue.
-    - actually_fixed=True from a supporter is recorded without closing alone.
+
+def change_priority(issue, *, priority, actor):
+    if priority not in dict(Issue.PRIORITY_CHOICES):
+        raise ValidationError('Invalid priority.')
+    old = issue.priority
+    if old == priority:
+        return
+    with transaction.atomic():
+        issue.priority = priority
+        issue.save(update_fields=['priority', 'updated_at'])
+        note = f'Priority changed from {old} to {priority}'
+        _log(issue, 'priority_changed', note, actor)
+        notify.issue_changed(issue, actor=actor, message=note)
+
+
+def set_official_reference(issue, *, reference, actor_user):
+    """Store the city's own complaint number for this issue."""
+    reference = (reference or '').strip()
+    if len(reference) > 120:
+        raise ValidationError('Complaint number must be 120 characters or fewer.')
+    if reference == issue.official_token:
+        return
+    with transaction.atomic():
+        issue.official_token = reference
+        issue.save(update_fields=['official_token', 'updated_at'])
+        if reference:
+            notify.issue_changed(
+                issue, actor=actor_user,
+                message='This issue is now filed with the city under an official complaint number.',
+            )
+
+
+def _log(issue, event_type, description, user):
+    IssueTimeline.objects.create(
+        issue=issue, event_type=event_type, description=description, user=user
+    )
+
+
+def support_issue(issue, user):
+    """Back an issue once and follow its updates. Safe to repeat."""
+    try:
+        with transaction.atomic():
+            _, created = IssueSupport.objects.get_or_create(issue=issue, user=user)
+            IssueSubscription.objects.get_or_create(issue=issue, user=user)
+    except IntegrityError:  # the same person tapped twice at once
+        created = False
+    issue.refresh_from_db(fields=['supporter_count'])
+    return created, issue.supporter_count
+
+
+def unsupport_issue(issue, user):
+    """Withdraw only this user's support."""
+    support = IssueSupport.objects.filter(issue=issue, user=user).first()
+    if support:
+        with transaction.atomic():
+            support.delete()
+            if issue.reported_by_id != user.pk:
+                IssueSubscription.objects.filter(issue=issue, user=user).delete()
+    issue.refresh_from_db(fields=['supporter_count'])
+    return support is not None, issue.supporter_count
+
+
+def resolution_cycle(issue):
+    """How many times the issue has been marked resolved (at least 1)."""
+    return max(1, issue.status_history.filter(to_status='resolved').count())
+
+
+def verification_state(issue, actor):
+    """What the current viewer may do about a claimed fix, and the tally so far."""
+    if issue.status not in ('resolved', 'closed'):
+        return {'can_verify': False, 'has_verified': False, 'fixed': 0, 'not_fixed': 0}
+    votes = list(
+        issue.verifications.filter(cycle=resolution_cycle(issue)).values_list(
+            'user_id', 'actually_fixed'
+        )
+    )
+    is_reporter = actor.is_reporter_of(issue)
+    user_id = actor.user.pk if actor.user else None
+    has_verified = any(voter == user_id for voter, _ in votes) and (
+        user_id is not None or is_reporter
+    )
+    may_vote = is_reporter or (
+        user_id is not None and issue.supports.filter(user_id=user_id).exists()
+    )
+    fixed = sum(1 for _, ok in votes if ok)
+    return {
+        'can_verify': issue.status == 'resolved' and may_vote and not has_verified,
+        'has_verified': has_verified,
+        'fixed': fixed,
+        'not_fixed': len(votes) - fixed,
+    }
+
+
+@transaction.atomic
+def verify_issue_resolution(issue, *, actor, actually_fixed, photo=None, note=''):
+    """Record a citizen's answer to "is it really fixed?".
+
+    - Only a resolved issue can be verified, once per person per resolution.
+    - Only the reporter (account or guest key) or a supporter may answer.
+    - "No" reopens the issue. "Yes" from the reporter closes it; "Yes" from a
+      supporter is recorded and waits for the reporter.
     """
+    _lock(issue)
     if issue.status != 'resolved':
         raise ValidationError('Only resolved issues can be verified.')
 
-    is_reporter = user == issue.reported_by
-    is_supporter = IssueSupport.objects.filter(issue=issue, user=user).exists()
+    is_reporter = actor.is_reporter_of(issue)
+    is_supporter = actor.user is not None and issue.supports.filter(user=actor.user).exists()
     if not (is_reporter or is_supporter):
         raise PermissionDenied(
             'Only the issue reporter or supporters can verify whether the fix worked.'
         )
 
-    cycle = max(
-        1,
-        IssueStatusHistory.objects.filter(
-            issue=issue, to_status='resolved'
-        ).count(),
-    )
+    cycle = resolution_cycle(issue)
+    if issue.verifications.filter(user=actor.user, cycle=cycle).exists():
+        raise ValidationError('You have already verified this resolution.')
 
-    if IssueVerification.objects.filter(
-        issue=issue, user=user, cycle=cycle
-    ).exists():
-        raise ValidationError(
-            'You have already verified this resolution.'
-        )
-
-    if photo is not None:
-        photo = validate_uploaded_image(photo, field_name='photo')
-
+    note = (note or '').strip()
     verification = IssueVerification.objects.create(
         issue=issue,
-        user=user,
+        user=actor.user,
         cycle=cycle,
         actually_fixed=actually_fixed,
-        photo=photo,
-        note=(note or '').strip(),
+        photo=validate_uploaded_image(photo, field_name='photo'),
+        note=note,
     )
-
     if not actually_fixed:
-        reopen_note = (note or '').strip() or 'Citizen verification reported the issue is not fixed.'
         transition_issue_status(
-            issue,
-            to_status='reopened',
-            actor=user,
-            note=reopen_note,
+            issue, to_status='reopened', actor=actor.user,
+            note=note or 'A citizen checked and it is not fixed.',
         )
     elif is_reporter:
-        close_note = (note or '').strip() or 'Reporter confirmed the issue is fixed.'
         transition_issue_status(
-            issue,
-            to_status='closed',
-            actor=user,
-            note=close_note,
+            issue, to_status='closed', actor=actor.user,
+            note=note or 'The reporter confirmed the fix.',
         )
-
     return verification
 
 
-def haversine_meters(lat1, lng1, lat2, lng2):
-    """Compute great-circle distance between two lat/lng points in meters."""
-    earth_radius_m = 6_371_000.0
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
-    d_phi = math.radians(lat2 - lat1)
-    d_lambda = math.radians(lng2 - lng1)
-    a = (
-        math.sin(d_phi / 2) ** 2
-        + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
-    )
-    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-    return earth_radius_m * c
-
-
 def find_nearby_issues(*, lat, lng, category, radius_m=200.0):
-    """Find open issues in the same category within radius_m, nearest first.
-
-    Uses a SQL bounding box followed by Haversine filtering so it runs
-    identically on PostgreSQL and SQLite without PostGIS.
-    """
-    lat_delta = radius_m / 111_000.0
-    cos_lat = max(abs(math.cos(math.radians(lat))), 0.01)
-    lng_delta = radius_m / (111_000.0 * cos_lat)
-
+    """Open issues of one category within ``radius_m``, nearest first."""
     candidates = (
-        Issue.objects.select_related('category', 'reported_by', 'assigned_to')
+        Issue.objects.visible().open().located()
+        .select_related('category', 'reported_by', 'assigned_to')
         .prefetch_related('images')
-        .annotate(supporter_count=Count('supports', distinct=True))
-        .filter(
-            category=category,
-            status__in=OPEN_STATUSES,
-            latitude__isnull=False,
-            longitude__isnull=False,
-            latitude__range=(lat - lat_delta, lat + lat_delta),
-            longitude__range=(lng - lng_delta, lng + lng_delta),
-        )
-        .exclude(latitude=0, longitude=0)
+        .filter(category=category, **bounding_box(lat, lng, radius_m))
+        .order_by('-created_at')[:MAX_NEARBY_CANDIDATES]
     )
-
     matches = []
     for issue in candidates:
-        dist = haversine_meters(
-            lat, lng, float(issue.latitude), float(issue.longitude)
-        )
-        if dist <= radius_m:
-            issue.distance_m = round(dist, 1)
+        distance = haversine_meters(lat, lng, float(issue.latitude), float(issue.longitude))
+        if distance <= radius_m:
+            issue.distance_m = round(distance, 1)
             matches.append(issue)
-
-    matches.sort(key=lambda item: item.distance_m)
-    return matches
+    return sorted(matches, key=lambda item: item.distance_m)

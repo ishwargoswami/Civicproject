@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
+from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from ai.eval import run_full_evaluation
 from ai.models import AIDecisionLog
 from ai.providers import get_llm_provider
-from ai.similarity import find_similar_open_issues, score_duplicate_candidates
+from ai.similarity import score_duplicate_candidates
 from issues.models import Issue, IssueCategory, IssueSupport
 
 User = get_user_model()
@@ -349,6 +349,7 @@ class Phase2APIIntegrationTests(TestCase):
         IssueSupport.objects.create(issue=breached_issue, user=self.citizen)
         IssueSupport.objects.create(issue=breached_issue, user=self.other_citizen)
 
+        cache.clear()  # results are reused for a minute
         full_res = self.client.get('/api/ai/insights/')
         self.assertEqual(full_res.status_code, 200)
         self.assertTrue(full_res.data['has_data'])

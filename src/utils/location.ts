@@ -248,25 +248,23 @@ export function validateIssueLocationSubmission(location: {
 
 export function extractIssueCoordinates(issue: {
   coordinates?: { latitude: number; longitude: number } | null;
-  latitude?: number | null;
-  longitude?: number | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
 }): { latitude: number; longitude: number } | null {
   const lat = issue.coordinates?.latitude ?? issue.latitude ?? null;
   const lng = issue.coordinates?.longitude ?? issue.longitude ?? null;
-  if (!isValidCoordinatePair(lat, lng)) {
-    return null;
-  }
-  return {
-    latitude: Number(lat),
-    longitude: Number(lng),
-  };
+  if (lat === null || lng === null) return null;
+  // The API sends decimals as text, for example "23.022500".
+  const latitude = Number(lat);
+  const longitude = Number(lng);
+  return isValidCoordinatePair(latitude, longitude) ? { latitude, longitude } : null;
 }
 
 export function filterPinnedItems<
   T extends {
     coordinates?: { latitude: number; longitude: number } | null;
-    latitude?: number | null;
-    longitude?: number | null;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
   },
 >(items?: T[] | null): Array<{ issue: T; latitude: number; longitude: number }> {
   if (!items || !Array.isArray(items)) {
@@ -287,8 +285,8 @@ export function filterPinnedItems<
 export function pickInitialMapViewport(
   issues: Array<{
     coordinates?: { latitude: number; longitude: number } | null;
-    latitude?: number | null;
-    longitude?: number | null;
+    latitude?: number | string | null;
+    longitude?: number | string | null;
   }>,
   userCoords?: { latitude: number | null; longitude: number | null } | null,
 ): { center: [number, number]; zoom: number; source: 'user' | 'issue' | 'fallback' } {

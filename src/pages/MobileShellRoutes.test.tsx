@@ -51,7 +51,7 @@ describe('Mobile shell routes, auth links, notifications, and map copy', () => {
     expect(notFoundHtml).toContain('Back to Home');
   });
 
-  it('removes dead /forgot-password link from LoginForm', () => {
+  it('links the sign-in form to password reset and to reporting without an account', () => {
     const store = configureStore({
       reducer: {
         auth: () => ({ isLoading: false, error: null }),
@@ -64,8 +64,8 @@ describe('Mobile shell routes, auth links, notifications, and map copy', () => {
         </MemoryRouter>
       </Provider>,
     );
-    expect(html).not.toContain('/forgot-password');
-    expect(html).toContain('Settings');
+    expect(html).toContain('href="/forgot-password"');
+    expect(html).toContain('href="/dashboard/issues/new"');
   });
 
   it('renders live notifications from Redux state', async () => {
@@ -84,9 +84,8 @@ describe('Mobile shell routes, auth links, notifications, and map copy', () => {
               title: 'Pothole status updated',
               message: 'Marked in progress by road engineer',
               isRead: false,
-              priority: 'medium',
               createdAt: '2026-12-21T10:00:00Z',
-              actionUrl: '/dashboard/issues/abc',
+              issueId: 'abc',
             },
           ],
           unreadCount: 1,

@@ -10,15 +10,8 @@ class Notification(models.Model):
         ('issue_update', 'Issue Update'),
         ('issue_comment', 'Issue Comment'),
         ('issue_assigned', 'Issue Assigned'),
-        ('forum_reply', 'Forum Reply'),
-        ('forum_mention', 'Forum Mention'),
-        ('event_reminder', 'Event Reminder'),
-        ('event_update', 'Event Update'),
-        ('event_rsvp_approved', 'Event RSVP Approved'),
-        ('volunteer_confirmed', 'Volunteer Confirmed'),
         ('system_announcement', 'System Announcement'),
         ('account_verified', 'Account Verified'),
-        ('achievement_unlocked', 'Achievement Unlocked'),
     ]
     
     PRIORITY_CHOICES = [
@@ -39,9 +32,12 @@ class Notification(models.Model):
     priority = models.CharField(max_length=20, choices=PRIORITY_CHOICES, default='medium')
     is_read = models.BooleanField(default=False)
     is_sent = models.BooleanField(default=False)
+    # Email queue: rows waiting for deliver_pending_emails().
+    email_pending = models.BooleanField(default=False)
+    email_attempts = models.PositiveSmallIntegerField(default=0)
     
     # Related Objects
-    content_type = models.CharField(max_length=50, blank=True)  # 'issue', 'forum_post', 'event'
+    content_type = models.CharField(max_length=50, blank=True)  # currently always 'issue'
     object_id = models.CharField(max_length=100, blank=True)
     
     # Action URL
@@ -63,6 +59,11 @@ class Notification(models.Model):
         indexes = [
             models.Index(fields=['recipient', 'is_read']),
             models.Index(fields=['notification_type', 'created_at']),
+            models.Index(fields=['recipient', '-created_at'], name='notif_recipient_recent_idx'),
+            models.Index(
+                fields=['created_at'], condition=models.Q(email_pending=True),
+                name='notif_email_queue_idx',
+            ),
         ]
     
     def __str__(self):

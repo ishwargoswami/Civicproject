@@ -7,10 +7,6 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from rest_framework_simplejwt.views import TokenRefreshView
-from rest_framework.routers import DefaultRouter
-
-# API Router
-router = DefaultRouter()
 
 
 def health_check(request):
@@ -29,14 +25,12 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     
     # API endpoints
-    path('api/', include(router.urls)),
+    path('api/auth/officials/', include('officials.urls')),
     path('api/auth/', include('accounts.urls')),
     path('api/issues/', include('issues.urls')),
     path('api/ai/', include('ai.urls')),
-    path('api/forum/', include('forum.urls')),
-    path('api/events/', include('events.urls')),
     path('api/notifications/', include('notifications.urls')),
-    path('api/transparency/', include('transparency.urls')),
+    path('api/moderation/', include('moderation.urls')),
     path('api/maps/', include('maps.urls')),
     path('api/chatbot/', include('chatbot.urls')),
     

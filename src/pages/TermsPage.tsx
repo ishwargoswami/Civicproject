@@ -34,14 +34,14 @@ const TermsPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-white">Public Civic Visibility</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              Issue titles, descriptions, photos, map pins, and status timelines are visible to neighbours and municipal officials so issues can be supported, fixed, and verified.
+              Everything in a report is public: title, description, photos, map pin, and what happened to it. You do not need an account to report. A report you file without one shows no name, and only the device you used can confirm the fix.
             </p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-semibold text-white">Account Conduct</h2>
+            <h2 className="text-lg font-semibold text-white">Moderation and Conduct</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              Keep your login credentials secure. Abuse, spam, or impersonation of civic officials may result in account suspension.
+              Anyone can report an issue or a comment that is abusive, false, or shows private information. Moderators may hide it and suspend its author. Keep your login credentials secure, and do not pretend to be an official.
             </p>
           </section>
         </div>

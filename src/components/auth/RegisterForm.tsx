@@ -1,376 +1,158 @@
-import React, { useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Eye, EyeOff, Mail, Lock, User, UserPlus, Heart } from 'lucide-react';
-import { AppDispatch, RootState } from '../../store';
-import { registerUser, clearError, sendOTP, clearOTPState, getRoleDashboardRoute, setRegistrationStep, setPendingRegistrationData } from '../../store/slices/authSlice';
-import OTPVerification from './OTPVerification';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { authAPI } from '../../services/realApi';
+import { useAppDispatch, useAppSelector } from '../../store';
+import { clearError, registerUser } from '../../store/slices/authSlice';
+import { getApiErrorMessage } from '../../utils/apiError';
+import { ErrorNotice } from '../ui/Feedback';
+import { inputClass, primaryButton } from '../ui/styles';
+import AuthShell from './AuthShell';
+import CodeInput from './CodeInput';
+import PasswordInput from './PasswordInput';
+
+const FIELDS = [
+  { name: 'firstName', label: 'First name', type: 'text', autoComplete: 'given-name' },
+  { name: 'lastName', label: 'Last name', type: 'text', autoComplete: 'family-name' },
+  { name: 'email', label: 'Email address', type: 'email', autoComplete: 'email' },
+] as const;
 
 const RegisterForm: React.FC = () => {
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [passwordError, setPasswordError] = useState('');
-  const [otpEmail, setOtpEmail] = useState('');
+  const dispatch = useAppDispatch();
+  const location = useLocation();
+  const { isLoading, error: registerError } = useAppSelector((state) => state.auth);
+  const [step, setStep] = useState<'form' | 'code'>('form');
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '' });
+  const [code, setCode] = useState('');
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState('');
 
-  const dispatch = useDispatch<AppDispatch>();
-  const navigate = useNavigate();
-  
-  const { isLoading, error, otpSent, otpVerified, pendingEmail, registrationStep, pendingRegistrationData } = useSelector((state: RootState) => state.auth);
-
-  // Debug: Track step changes from Redux
-  React.useEffect(() => {
-  }, [registrationStep]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-    
-    // Clear errors when user starts typing
-    if (error) {
-      dispatch(clearError());
-    }
-    if (passwordError) {
-      setPasswordError('');
-    }
-  };
-
-  const validatePassword = () => {
-    if (formData.password !== formData.confirmPassword) {
-      setPasswordError('Passwords do not match');
-      return false;
-    }
-    if (formData.password.length < 8) {
-      setPasswordError('Password must be at least 8 characters long');
-      return false;
-    }
-    return true;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    
-    // Clear any existing errors
+  useEffect(() => {
     dispatch(clearError());
-    
-    if (!validatePassword()) {
-      return;
-    }
-    
-    
-    // Preserve email before sending OTP
-    setOtpEmail(formData.email);
-    
-    // Save registration data to Redux so it persists through OTP flow (always citizen)
-    const registrationData = {
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      email: formData.email,
-      password: formData.password,
-      role: 'citizen' as const,
-    };
-    dispatch(setPendingRegistrationData(registrationData));
-    
+  }, [dispatch]);
+
+  const run = async (action: () => Promise<unknown>, fallback: string) => {
+    setIsSending(true);
+    setError('');
     try {
-      // Send OTP for email verification
-      
-      const result = await dispatch(sendOTP({
-        email: formData.email,
-        purpose: 'registration'
-      })).unwrap();
-      
-      
-      // Redux automatically sets registrationStep to 'otp' in the reducer
-      // No need to manually set it here
-      
-    } catch (error: any) {
-      console.error('❌ Failed to send OTP:', error);
-      console.error('Error details:', error);
-      // Error is already handled by Redux, just log it
+      await action();
+      return true;
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, fallback));
+      return false;
+    } finally {
+      setIsSending(false);
     }
   };
 
-  const handleOTPVerified = async () => {
-    try {
-      // Use the saved registration data from Redux
-      const userData = pendingRegistrationData || formData;
-      
-      
-      if (!userData.email || !userData.firstName || !userData.lastName || !userData.password) {
-        console.error('❌ Registration data is incomplete!', userData);
-        setPasswordError('Registration session expired. Please fill out the form again.');
-        dispatch(clearOTPState());
-        return;
-      }
-      
-      // After OTP is verified, proceed with registration
-      const result = await dispatch(registerUser({ ...userData, role: 'citizen' }));
-      
-      if (registerUser.fulfilled.match(result)) {
-        // Registration successful, clear OTP state and redirect
-        dispatch(clearOTPState());
-        const redirectTo = getRoleDashboardRoute('citizen');
-        navigate(redirectTo);
-      }
-    } catch (error) {
-      console.error('Registration failed:', error);
-    }
+  const sendCode = () =>
+    run(() => authAPI.sendOTP(form.email), 'Could not send the code. Please try again.');
+
+  const submitForm = async (event: React.FormEvent) => {
+    event.preventDefault();
+    dispatch(clearError());
+    if (isEmailVerified) await dispatch(registerUser(form));
+    else if (await sendCode()) setStep('code');
   };
 
-  const handleResendOTP = async () => {
-    try {
-      const emailToUse = otpEmail || pendingEmail || formData.email;
-      await dispatch(sendOTP({
-        email: emailToUse,
-        purpose: 'registration'
-      }));
-    } catch (error) {
-      console.error('Failed to resend OTP:', error);
-    }
+  const submitCode = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const isRight = await run(
+      () => authAPI.verifyOTP(form.email, code),
+      'That code did not work. Please try again.',
+    );
+    if (!isRight) return;
+    setIsEmailVerified(true);
+    const result = await dispatch(registerUser(form));
+    // For example a password that is too common: fix it without a new code.
+    if (registerUser.rejected.match(result)) setStep('form');
   };
 
-  const handleCancelOTP = () => {
-    dispatch(clearOTPState()); // This will reset registrationStep to 'form'
-  };
+  const isBusy = isLoading || isSending;
 
-  // Show OTP verification step - using Redux state
-  if (registrationStep === 'otp') {
-    const emailForOTP = otpEmail || pendingEmail || formData.email;
-    
-    // Fallback: if email is missing, go back to form
-    if (!emailForOTP) {
-      console.error('No email available for OTP verification');
-      dispatch(setRegistrationStep('form'));
-      return null;
-    }
-    
+  if (step === 'code') {
     return (
-      <OTPVerification
-        email={emailForOTP}
-        purpose="registration"
-        onVerified={handleOTPVerified}
-        onResendOTP={handleResendOTP}
-        onCancel={handleCancelOTP}
-        isLoading={isLoading}
-        error={error}
-      />
+      <AuthShell title="Check your email" subtitle={`We sent a code to ${form.email}`}>
+        <form onSubmit={submitCode} className="space-y-5">
+          <ErrorNotice message={error} />
+          <CodeInput value={code} onChange={setCode} onResend={sendCode} />
+          <button type="submit" disabled={isBusy} className={`${primaryButton} w-full`}>
+            {isBusy ? 'Checking...' : 'Create account'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStep('form');
+              setCode('');
+              setError('');
+            }}
+            className="w-full min-h-[44px] text-sm text-gray-400 hover:text-white"
+          >
+            Change my details
+          </button>
+        </form>
+      </AuthShell>
     );
   }
 
-  // Show registration form
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4">
-      <div className="max-w-md w-full space-y-8">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center"
-        >
-          <Link to="/" className="flex items-center justify-center space-x-2 mb-4 hover:opacity-80 transition-opacity">
-            <Heart className="h-10 w-10 text-blue-500" />
-            <span className="text-2xl font-bold text-white">Civic Platform</span>
-          </Link>
-          <h2 className="text-3xl font-bold text-white">Create your account</h2>
-          <p className="mt-2 text-gray-400">Join our community and make a difference</p>
-        </motion.div>
-
-        <motion.form
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mt-8 space-y-6"
-          onSubmit={handleSubmit}
-        >
-          {(error || passwordError) && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="bg-red-500/10 border border-red-500/20 rounded-lg p-4"
-            >
-              <p className="text-red-400 text-sm">{error || passwordError}</p>
-            </motion.div>
-          )}
-
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="firstName" className="block text-sm font-medium text-gray-300 mb-2">
-                  First name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                  <input
-                    id="firstName"
-                    name="firstName"
-                    type="text"
-                    required
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                    placeholder="First name"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="lastName" className="block text-sm font-medium text-gray-300 mb-2">
-                  Last name
-                </label>
-                <input
-                  id="lastName"
-                  name="lastName"
-                  type="text"
-                  required
-                  value={formData.lastName}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                  placeholder="Last name"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
-                Email address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                  placeholder="Enter your email"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-2">
-                Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                  placeholder="Create a password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-300 mb-2">
-                Confirm password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  className="w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-colors"
-                  placeholder="Confirm your password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white transition-colors"
-                >
-                  {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center">
-            <input
-              id="terms"
-              name="terms"
-              type="checkbox"
-              required
-              className="h-4 w-4 text-blue-500 focus:ring-blue-500 border-gray-300 rounded bg-white/5"
-            />
-            <label htmlFor="terms" className="ml-2 block text-sm text-gray-300">
-              I agree to the{' '}
-              <Link to="/terms" className="text-blue-400 hover:text-blue-300">
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link to="/privacy" className="text-blue-400 hover:text-blue-300">
-                Privacy Policy
-              </Link>
+    <AuthShell title="Create your account" subtitle="Get updates and support your neighbours">
+      <form onSubmit={submitForm} className="space-y-5">
+        <ErrorNotice message={error || registerError || ''} />
+        {FIELDS.map((field) => (
+          <div key={field.name}>
+            <label htmlFor={field.name} className="block text-sm font-medium text-gray-300 mb-2">
+              {field.label}
             </label>
+            <input
+              id={field.name}
+              type={field.type}
+              autoComplete={field.autoComplete}
+              required
+              maxLength={150}
+              value={form[field.name]}
+              onChange={(event) => {
+                if (field.name === 'email') setIsEmailVerified(false);
+                setForm({ ...form, [field.name]: event.target.value });
+              }}
+              className={inputClass}
+            />
           </div>
-
-          <motion.button
-            type="submit"
-            disabled={isLoading}
-            className="w-full min-h-[44px] flex justify-center items-center px-4 py-3 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-            whileHover={{ scale: isLoading ? 1 : 1.02 }}
-            whileTap={{ scale: isLoading ? 1 : 0.98 }}
-          >
-            {isLoading ? (
-              <div className="flex items-center space-x-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Creating account...</span>
-              </div>
-            ) : (
-              <div className="flex items-center space-x-2">
-                <UserPlus className="h-4 w-4" />
-                <span>Create account</span>
-              </div>
-            )}
-          </motion.button>
-
-          <div className="text-center">
-            <p className="text-gray-400">
-              Already have an account?{' '}
-              <Link
-                to="/login"
-                className="text-blue-400 hover:text-blue-300 font-medium transition-colors"
-              >
-                Sign in
-              </Link>
-            </p>
-          </div>
-        </motion.form>
-      </div>
-    </div>
+        ))}
+        <PasswordInput
+          id="password"
+          label="Password"
+          isNew
+          value={form.password}
+          onChange={(password) => setForm({ ...form, password })}
+        />
+        <p className="text-xs text-gray-400">
+          Others see your first name and the first letter of your last name.
+        </p>
+        <label className="flex items-start gap-2 text-sm text-gray-300">
+          <input type="checkbox" required className="mt-0.5 h-4 w-4" />
+          <span>
+            I agree to the{' '}
+            <Link to="/terms" className="text-blue-400">
+              Terms of Service
+            </Link>{' '}
+            and{' '}
+            <Link to="/privacy" className="text-blue-400">
+              Privacy Policy
+            </Link>
+          </span>
+        </label>
+        <button type="submit" disabled={isBusy} className={`${primaryButton} w-full`}>
+          {isBusy ? 'Please wait...' : 'Continue'}
+        </button>
+        <p className="text-center text-sm text-gray-400">
+          Already have an account?{' '}
+          <Link to="/login" state={location.state} className="text-blue-400 hover:text-blue-300">
+            Sign in
+          </Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 };
 

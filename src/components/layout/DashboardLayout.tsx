@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useSelector, useDispatch } from 'react-redux';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Home,
   AlertTriangle,
@@ -9,14 +7,17 @@ import {
   Bell,
   Settings,
   LogOut,
+  List,
+  LogIn,
   Menu,
+  Search,
   X,
   Heart,
   Check,
   CheckCheck,
 } from 'lucide-react';
-import { RootState, AppDispatch } from '../../store';
-import { logout } from '../../store/slices/authSlice';
+import { useAppDispatch, useAppSelector } from '../../store';
+import { logoutUser } from '../../store/slices/authSlice';
 import {
   fetchNotifications,
   markAllAsRead,
@@ -31,18 +32,30 @@ const DashboardLayout: React.FC = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useDispatch<AppDispatch>();
+  const dispatch = useAppDispatch();
 
-  const { user } = useSelector((state: RootState) => state.auth);
-  const notificationsState = useSelector((state: RootState) => state.notifications);
+  const { user } = useAppSelector((state) => state.auth);
+  const notificationsState = useAppSelector((state) => state.notifications);
   const notifications = notificationsState?.notifications ?? [];
   const unreadCount = notificationsState?.unreadCount ?? 0;
 
+  // This element scrolls, not the window.
+  const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (user) {
-      dispatch(fetchNotifications({ limit: 10 }));
-    }
-  }, [dispatch, user]);
+    mainRef.current?.scrollTo(0, 0);
+  }, [location.pathname, location.search]);
+
+  // Badge count: on sign-in, and whenever the person comes back to the app.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void dispatch(fetchNotifications(10));
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [dispatch, userId]);
 
   useEffect(() => {
     if (!notificationsOpen) return;
@@ -59,52 +72,23 @@ const DashboardLayout: React.FC = () => {
   }, [notificationsOpen]);
 
   const navigationItems = [
-    {
-      name: 'Dashboard',
-      href: '/dashboard',
-      icon: Home,
-      roles: ['citizen', 'official', 'admin'],
-    },
-    {
-      name: 'Report Issue',
-      href: '/dashboard/issues/new',
-      icon: AlertTriangle,
-      roles: ['citizen', 'official', 'admin'],
-    },
-    {
-      name: 'Issues',
-      href: '/dashboard/issues',
-      icon: AlertTriangle,
-      roles: ['citizen', 'official', 'admin'],
-    },
-    {
-      name: 'Maps',
-      href: '/dashboard/maps',
-      icon: Map,
-      roles: ['citizen', 'official', 'admin'],
-    },
-    {
-      name: 'Notifications',
-      href: '/dashboard/notifications',
-      icon: Bell,
-      roles: ['citizen', 'official', 'admin'],
-    },
-    {
-      name: 'Settings',
-      href: '/dashboard/settings',
-      icon: Settings,
-      roles: ['citizen', 'official', 'admin'],
-    },
+    ...(user ? [{ name: 'Dashboard', href: '/dashboard', icon: Home }] : []),
+    { name: 'Report Issue', href: '/dashboard/issues/new', icon: AlertTriangle },
+    { name: 'Issues', href: '/dashboard/issues', icon: List },
+    { name: 'Maps', href: '/dashboard/maps', icon: Map },
+    { name: 'Track a Report', href: '/dashboard/track', icon: Search },
+    ...(user
+      ? [
+          { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
+          { name: 'Settings', href: '/dashboard/settings', icon: Settings },
+        ]
+      : []),
   ];
-
-  const filteredNavigation = navigationItems.filter(
-    (item) => user?.role && item.roles.includes(user.role),
-  );
 
   const initials = getInitials(user?.first_name, user?.last_name, user?.email);
 
   const handleLogout = () => {
-    dispatch(logout());
+    void dispatch(logoutUser());
     navigate('/');
   };
 
@@ -141,7 +125,7 @@ const DashboardLayout: React.FC = () => {
 
         <nav className="flex-1 overflow-y-auto py-4 px-3">
           <div className="space-y-1">
-            {filteredNavigation.map((item) => {
+            {navigationItems.map((item) => {
               const isActive =
                 location.pathname === item.href ||
                 (item.href === '/dashboard/issues' &&
@@ -184,7 +168,21 @@ const DashboardLayout: React.FC = () => {
           </div>
         </nav>
 
-        <div className="p-4 border-t border-white/10 bg-gray-950 shrink-0 safe-pb">
+        {!user && (
+          <div className="p-4 border-t border-white/10 shrink-0 safe-pb">
+            <p className="mb-3 text-xs text-gray-400">
+              Sign in to support issues, comment and get updates.
+            </p>
+            <Link
+              to="/login"
+              state={{ from: location }}
+              className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-medium"
+            >
+              <LogIn className="h-4 w-4" /> Sign in
+            </Link>
+          </div>
+        )}
+        {user && <div className="p-4 border-t border-white/10 bg-gray-950 shrink-0 safe-pb">
           <div className="flex items-center space-x-3 mb-3 min-w-0">
             <div
               className="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
@@ -224,7 +222,7 @@ const DashboardLayout: React.FC = () => {
               <LogOut className="h-4 w-4" />
             </button>
           </div>
-        </div>
+        </div>}
       </aside>
 
       {/* Main content */}
@@ -252,10 +250,10 @@ const DashboardLayout: React.FC = () => {
 
               <div className="hidden lg:block min-w-0">
                 <h2 className="text-lg font-semibold text-white truncate">
-                  Welcome back, {user?.first_name}
+                  {user ? `Welcome back, ${user.first_name}` : 'Report it. Track it. Check the fix.'}
                 </h2>
                 <p className="text-sm text-gray-400">
-                  {new Date().toLocaleDateString('en-US', {
+                  {new Date().toLocaleDateString(undefined, {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',
@@ -267,14 +265,14 @@ const DashboardLayout: React.FC = () => {
 
             <div className="flex items-center space-x-1.5 sm:space-x-3 shrink-0">
               {/* Notifications Bell */}
-              <div className="relative" ref={bellWrapperRef}>
+              {user && <div className="relative" ref={bellWrapperRef}>
                 <button
                   type="button"
                   onClick={() => {
                     const next = !notificationsOpen;
                     setNotificationsOpen(next);
                     if (next) {
-                      dispatch(fetchNotifications({ limit: 10 }));
+                      dispatch(fetchNotifications(10));
                     }
                   }}
                   aria-label="Notifications"
@@ -324,14 +322,25 @@ const DashboardLayout: React.FC = () => {
                               item.isRead ? 'bg-transparent' : 'bg-blue-500/10'
                             }`}
                           >
-                            <div className="min-w-0 flex-1">
+                            <Link
+                              to={
+                                item.issueId
+                                  ? `/dashboard/issues/${item.issueId}`
+                                  : '/dashboard/notifications'
+                              }
+                              onClick={() => {
+                                setNotificationsOpen(false);
+                                if (!item.isRead) void dispatch(markAsRead(item.id));
+                              }}
+                              className="min-w-0 flex-1"
+                            >
                               <p className="text-xs sm:text-sm font-medium text-white break-words">
                                 {item.title}
                               </p>
                               <p className="text-xs text-gray-400 mt-0.5 break-words line-clamp-2">
                                 {item.message}
                               </p>
-                            </div>
+                            </Link>
                             {!item.isRead && (
                               <button
                                 type="button"
@@ -358,10 +367,10 @@ const DashboardLayout: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </div>
+              </div>}
 
               {/* Profile Initials */}
-              <Link
+              {user && <Link
                 to="/dashboard/settings"
                 aria-label="Profile and settings"
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center"
@@ -369,7 +378,17 @@ const DashboardLayout: React.FC = () => {
                 <span className="w-9 h-9 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-xs font-bold text-white border border-white/20">
                   {initials}
                 </span>
-              </Link>
+              </Link>}
+
+              {!user && (
+                <Link
+                  to="/login"
+                  state={{ from: location }}
+                  className="min-h-[44px] px-4 inline-flex items-center rounded-lg text-sm font-medium text-white hover:bg-white/10"
+                >
+                  Sign in
+                </Link>
+              )}
 
               {/* Quick action CTA (desktop) */}
               <button
@@ -385,19 +404,12 @@ const DashboardLayout: React.FC = () => {
         </header>
 
         {/* Page content */}
-        <main className="flex-1 min-w-0 overflow-y-auto safe-pb">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-              className="min-h-full"
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto safe-pb">
+          {/* A fresh page for each address. An exit animation here would mount the
+              next page twice, and so send all of its requests twice. */}
+          <div key={location.pathname} className="min-h-full">
+            <Outlet />
+          </div>
         </main>
       </div>
 

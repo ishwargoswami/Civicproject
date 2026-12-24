@@ -7,8 +7,7 @@ const PWAUpdatePrompt: React.FC = () => {
   const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
 
   useEffect(() => {
-    const handleUpdate = (event: Event) => {
-      const customEvent = event as CustomEvent;
+    const handleUpdate = () => {
       setShowPrompt(true);
       
       // Get the registration

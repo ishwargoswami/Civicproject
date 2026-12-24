@@ -1,40 +1,24 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { useDispatch, useSelector, TypedUseSelectorHook } from 'react-redux';
-import authSlice from './slices/authSlice';
-import issuesSlice from './slices/issuesSlice';
-import forumSlice from './slices/forumSlice';
-import eventsSlice from './slices/eventsSlice';
-import notificationsSlice from './slices/notificationsSlice';
-import mapsSlice from './slices/mapsSlice';
-import transparencySlice from './slices/transparencySlice';
-import officialsSlice from './slices/officialsSlice';
-import chatbotSlice from './slices/chatbotSlice';
-import gamificationSlice from './slices/gamificationSlice';
+import { setSessionEndedHandler } from '../services/apiClient';
+import authReducer, { sessionEnded } from './slices/authSlice';
+import chatbotReducer from './slices/chatbotSlice';
+import mapsReducer from './slices/mapsSlice';
+import notificationsReducer from './slices/notificationsSlice';
 
 export const store = configureStore({
   reducer: {
-    auth: authSlice,
-    issues: issuesSlice,
-    forum: forumSlice,
-    events: eventsSlice,
-    notifications: notificationsSlice,
-    maps: mapsSlice,
-    transparency: transparencySlice,
-    officials: officialsSlice,
-    chatbot: chatbotSlice,
-    gamification: gamificationSlice,
+    auth: authReducer,
+    chatbot: chatbotReducer,
+    maps: mapsReducer,
+    notifications: notificationsReducer,
   },
-  middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware({
-      serializableCheck: {
-        ignoredActions: ['persist/PERSIST'],
-      },
-    }),
 });
+
+setSessionEndedHandler(() => store.dispatch(sessionEnded()));
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
 
-// Typed hooks
 export const useAppDispatch = () => useDispatch<AppDispatch>();
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;

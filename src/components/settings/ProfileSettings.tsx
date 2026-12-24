@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { User, Camera, Save, X, Phone, MapPin, FileText } from 'lucide-react';
 import { UserProfile, UserProfileUpdate } from '../../types/settings';
 import { settingsAPI } from '../../services/settingsApi';
+import { getApiErrorMessage } from '../../utils/apiError';
 import { getInitials } from '../../utils/formatters';
 
 interface ProfileSettingsProps {
@@ -74,15 +75,14 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
         bio: formData.bio || '',
       };
       
-      const updatedProfile = await settingsAPI.profile.update(cleanedData);
+      const { data: updatedProfile } = await settingsAPI.updateProfile(cleanedData);
       onUpdate(updatedProfile);
       setSuccess('Profile updated successfully!');
       setIsEditing(false);
       
       setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
-      console.error('❌ Profile update failed:', err);
-      setError(err.response?.data?.message || 'Failed to update profile');
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, 'Could not save your profile.'));
     } finally {
       setIsLoading(false);
     }
@@ -245,7 +245,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2 flex items-center">
               <Phone className="w-4 h-4 mr-2" />
-              Phone Number (For WhatsApp notifications)
+              Phone Number (optional)
             </label>
             <input
               type="tel"
@@ -256,7 +256,7 @@ const ProfileSettings: React.FC<ProfileSettingsProps> = ({ profile, onUpdate }) 
               placeholder="+91 98765 43210"
               className="w-full min-h-[44px] px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-            <p className="text-xs text-gray-400 mt-1">Include country code (e.g., +91)</p>
+            <p className="text-xs text-gray-400 mt-1">Only you and platform staff can see this</p>
           </div>
 
           {/* Address */}

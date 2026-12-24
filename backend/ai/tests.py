@@ -193,9 +193,11 @@ class AIEndToEndIntegrationTests(TestCase):
         self.road_cat = IssueCategory.objects.get(slug='road_pothole')
         self.garbage_cat = IssueCategory.objects.get(slug='garbage')
 
-    def test_suggest_report_requires_auth_validates_inputs_detects_duplicates_and_logs(self):
+    def test_suggest_report_validates_inputs_detects_duplicates_and_logs(self):
+        # Guests may report, so they get suggestions too; nothing ties the log to them.
         anon_res = self.client.post('/api/ai/suggest-report/', {'title': 'Pothole'}, format='json')
-        self.assertEqual(anon_res.status_code, 401)
+        self.assertEqual(anon_res.status_code, 200)
+        self.assertIsNone(AIDecisionLog.objects.get().user)
 
         self.client.force_authenticate(self.user)
 

@@ -4,6 +4,7 @@ from accounts.models import User
 import uuid
 
 from .constants import OPEN_STATUSES, STATUS_CHOICES
+from .identity import generate_tracking_code
 
 
 class IssueCategory(models.Model):
@@ -27,6 +28,21 @@ class IssueCategory(models.Model):
         return self.name
 
 
+class IssueQuerySet(models.QuerySet):
+    def visible(self):
+        """Issues the public may see (not hidden by a moderator)."""
+        return self.filter(is_hidden=False)
+
+    def open(self):
+        return self.filter(status__in=OPEN_STATUSES)
+
+    def located(self):
+        """Issues with a real pin; (0, 0) is a legacy "unknown" marker."""
+        return self.filter(
+            latitude__isnull=False, longitude__isnull=False
+        ).exclude(latitude=0, longitude=0)
+
+
 class Issue(models.Model):
     """Main issue model for community problems."""
 
@@ -40,6 +56,9 @@ class Issue(models.Model):
     STATUS_CHOICES = STATUS_CHOICES
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tracking_code = models.CharField(
+        max_length=16, unique=True, default=generate_tracking_code, editable=False
+    )
     title = models.CharField(max_length=200)
     description = models.TextField()
     category = models.ForeignKey(
@@ -83,9 +102,17 @@ class Issue(models.Model):
     area = models.CharField(max_length=200, blank=True, default='')
     address = models.CharField(max_length=500, blank=True, default='')
 
-    # User Information
+    # Reporter: an account, or a guest who holds the key behind guest_key_hash.
+    # Public records outlive the account that filed them.
     reported_by = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name='reported_issues'
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reported_issues',
+    )
+    guest_key_hash = models.CharField(
+        max_length=64, blank=True, default='', editable=False
     )
     assigned_to = models.ForeignKey(
         User,
@@ -100,9 +127,12 @@ class Issue(models.Model):
     sla_due_at = models.DateTimeField(null=True, blank=True)
     official_token = models.CharField(max_length=120, blank=True, default='')
 
-    # Engagement (supporter_count is always computed/annotated from IssueSupport)
-    votes = models.PositiveIntegerField(default=0)
-    views = models.PositiveIntegerField(default=0)
+    # Stored totals so lists never count rows. Kept in step by signals.py.
+    supporter_count = models.PositiveIntegerField(default=0, editable=False)
+    comment_count = models.PositiveIntegerField(default=0, editable=False)
+
+    # Set by a moderator; hidden issues disappear from every public view.
+    is_hidden = models.BooleanField(default=False)
 
     # Metadata
     tags = models.JSONField(default=list, blank=True)
@@ -112,6 +142,8 @@ class Issue(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
+
+    objects = IssueQuerySet.as_manager()
 
     class Meta:
         db_table = 'issues'
@@ -126,6 +158,8 @@ class Issue(models.Model):
             models.Index(fields=['status', 'priority']),
             models.Index(fields=['category', 'status']),
             models.Index(fields=['reported_by', 'status']),
+            models.Index(fields=['is_hidden', '-created_at'], name='issues_visible_recent_idx'),
+            models.Index(fields=['assigned_to', 'status'], name='issues_assignee_status_idx'),
         ]
 
     def __str__(self):
@@ -211,8 +245,13 @@ class IssueVerification(models.Model):
     issue = models.ForeignKey(
         Issue, on_delete=models.CASCADE, related_name='verifications'
     )
+    # Empty when a guest reporter confirmed with their report key.
     user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name='issue_verifications'
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='issue_verifications',
     )
     cycle = models.PositiveIntegerField(default=1)
     actually_fixed = models.BooleanField()
@@ -240,7 +279,9 @@ class IssueImage(models.Model):
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='images')
     image = models.ImageField(upload_to='issues/%Y/%m/%d/')
     caption = models.CharField(max_length=200, blank=True)
-    uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE)
+    uploaded_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -251,26 +292,6 @@ class IssueImage(models.Model):
 
     def __str__(self):
         return f"Image for {self.issue.title}"
-
-
-class IssueVote(models.Model):
-    """Legacy user votes on issues (kept for backwards compatibility)."""
-
-    issue = models.ForeignKey(
-        Issue, on_delete=models.CASCADE, related_name='user_votes'
-    )
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = 'issue_votes'
-        verbose_name = 'Issue Vote'
-        verbose_name_plural = 'Issue Votes'
-        unique_together = ['issue', 'user']
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.user.get_full_name()} voted for {self.issue.title}"
 
 
 class IssueComment(models.Model):
@@ -306,7 +327,7 @@ class IssueComment(models.Model):
 
 
 class IssueTimeline(models.Model):
-    """Legacy timeline events for an issue (status transitions also write IssueStatusHistory)."""
+    """Work log for changes that are not status transitions (see IssueStatusHistory)."""
 
     EVENT_TYPES = [
         ('created', 'Issue Created'),
@@ -326,7 +347,7 @@ class IssueTimeline(models.Model):
     )
     event_type = models.CharField(max_length=50, choices=EVENT_TYPES)
     description = models.TextField()
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

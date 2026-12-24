@@ -15,7 +15,7 @@ const Notifications: React.FC = () => {
   );
 
   useEffect(() => {
-    dispatch(fetchNotifications({ limit: 50 }));
+    dispatch(fetchNotifications(50));
   }, [dispatch]);
 
   return (
@@ -109,9 +109,10 @@ const Notifications: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {item.actionUrl && (
+                  {item.issueId && (
                     <Link
-                      to={item.actionUrl}
+                      to={`/dashboard/issues/${item.issueId}`}
+                      onClick={() => !item.isRead && dispatch(markAsRead(item.id))}
                       className="min-h-[44px] px-3 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     >
                       <span>Open</span>

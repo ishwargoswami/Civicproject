@@ -3,7 +3,7 @@
  * Floating chat interface for civic assistant
  */
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDispatch, useSelector } from 'react-redux';
 import { AppDispatch, RootState } from '../../store';
@@ -13,8 +13,6 @@ import {
   openChat,
   closeChat,
   minimizeChat,
-  maximizeChat,
-  toggleChat,
   resetChat,
   loadChatHistory,
 } from '../../store/slices/chatbotSlice';
@@ -24,7 +22,6 @@ import {
   MessageCircle,
   X,
   Minimize2,
-  Maximize2,
   Send,
   RotateCcw,
   Sparkles,
@@ -39,6 +36,7 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
   const location = useLocation();
   const hideLauncher = shouldHideChatLauncher(location.pathname);
   const dispatch = useDispatch<AppDispatch>();
+  const navigate = useNavigate();
   const { isOpen, isMinimized, sessionId, messages, isTyping, unreadCount } = useSelector(
     (state: RootState) => state.chatbot
   );
@@ -92,9 +90,9 @@ const ChatWidget: React.FC<ChatWidgetProps> = ({ className = '' }) => {
     }
   };
 
-  const handleQuickReply = (reply: any) => {
+  const handleQuickReply = (reply: { text: string; action?: string; url?: string }) => {
     if (reply.action === 'navigate' && reply.url) {
-      window.location.href = reply.url;
+      navigate(reply.url);
     } else {
       setInputMessage(reply.text);
       inputRef.current?.focus();

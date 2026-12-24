@@ -13,7 +13,6 @@ import importlib
 import io
 import shutil
 import tempfile
-from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
