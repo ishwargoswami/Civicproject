@@ -189,7 +189,14 @@ if USE_S3:
     AWS_S3_ENDPOINT_URL = config('AWS_S3_ENDPOINT_URL', default=None)
     AWS_S3_FILE_OVERWRITE = False
     AWS_DEFAULT_ACL = None
-    AWS_QUERYSTRING_AUTH = False
+    AWS_S3_SIGNATURE_VERSION = 's3v4'
+    # The bucket stays private and photo links are signed for a day. To let
+    # browsers cache photos, set a public address for the bucket instead.
+    AWS_S3_CUSTOM_DOMAIN = (
+        config('AWS_S3_CUSTOM_DOMAIN', default='').split('://')[-1].strip('/') or None
+    )
+    AWS_QUERYSTRING_AUTH = AWS_S3_CUSTOM_DOMAIN is None
+    AWS_QUERYSTRING_EXPIRE = 24 * 60 * 60
     STORAGES = {
         'default': {'BACKEND': 'storages.backends.s3.S3Storage'},
         'staticfiles': {
