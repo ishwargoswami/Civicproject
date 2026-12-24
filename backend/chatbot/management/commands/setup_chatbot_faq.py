@@ -27,7 +27,7 @@ class Command(BaseCommand):
             {
                 'category': 'general',
                 'question': 'How do I get started?',
-                'answer': 'Create an account or sign in, then: 1) Report an issue with a photo and location, 2) Support nearby issues, 3) Follow the status timeline, and 4) Confirm or reopen after-fix photos.',
+                'answer': 'You can report right away, no account needed: 1) Report an issue with a photo and location, 2) Sign in to support nearby issues, 3) Follow the status timeline, and 4) Confirm or reopen after-fix photos.',
                 'keywords': ['start', 'begin', 'getting started', 'new'],
                 'priority': 90,
             },
@@ -59,7 +59,7 @@ class Command(BaseCommand):
             {
                 'category': 'account',
                 'question': 'How do I update my profile and notifications?',
-                'answer': 'Go to Dashboard → Settings to update your personal profile details or configure email, WhatsApp, and push notification preferences.',
+                'answer': 'Go to Dashboard → Settings to update your personal profile details or choose which emails you get.',
                 'keywords': ['profile', 'update', 'edit', 'settings', 'notifications'],
                 'priority': 75,
             },

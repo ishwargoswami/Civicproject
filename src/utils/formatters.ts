@@ -1,6 +1,17 @@
-export function formatVoteCount(count: number | null | undefined): string {
-  const safeCount = typeof count === 'number' && Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
-  return `${safeCount} ${safeCount === 1 ? 'vote' : 'votes'}`;
+export function formatSupporters(count: number): string {
+  return `${count} ${count === 1 ? 'supporter' : 'supporters'}`;
+}
+
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 export function getInitials(
@@ -20,12 +31,4 @@ export function getInitials(
     return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase();
   }
   return parts[0].slice(0, 2).toUpperCase();
-}
-
-export function formatShortIssueRef(id: string | number | null | undefined): string {
-  if (id === null || id === undefined) return '';
-  const raw = String(id).trim();
-  if (!raw) return '';
-  const clean = raw.replace(/-/g, '');
-  return `#${clean.slice(0, 8)}`;
 }

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X, Filter, AlertTriangle, RotateCcw } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { setFilters, clearFilters } from '../../store/slices/mapsSlice';
+import type { MapFilters as Filters } from '../../services/mapsApi';
+import { fetchMapData } from '../../store/slices/mapsSlice';
 
 interface MapFiltersProps {
   onClose: () => void;
@@ -49,7 +50,7 @@ const MapFilters: React.FC<MapFiltersProps> = ({ onClose }) => {
   };
 
   const handleApplyFilters = () => {
-    const nextFilters: Record<string, unknown> = { ...filters };
+    const nextFilters: Filters = { ...filters };
     if (localFilters.issue_status.length > 0) {
       nextFilters.issue_status = localFilters.issue_status;
     } else {
@@ -74,7 +75,7 @@ const MapFilters: React.FC<MapFiltersProps> = ({ onClose }) => {
       delete nextFilters.date_to;
     }
 
-    dispatch(setFilters(nextFilters));
+    void dispatch(fetchMapData(nextFilters));
     onClose();
   };
 
@@ -85,7 +86,7 @@ const MapFilters: React.FC<MapFiltersProps> = ({ onClose }) => {
       date_from: '',
       date_to: '',
     });
-    dispatch(clearFilters());
+    void dispatch(fetchMapData({}));
     onClose();
   };
 

@@ -1,19 +1,16 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { notificationsAPI } from '../../services/realApi';
 import { getApiErrorMessage } from '../../utils/apiError';
+import { logoutUser, sessionEnded } from './authSlice';
 
 export interface Notification {
   id: string;
-  type: 'issue_update' | 'event_reminder' | 'forum_reply' | 'system' | 'achievement';
+  type: string;
   title: string;
   message: string;
-  data?: Record<string, any>;
   isRead: boolean;
-  priority: 'low' | 'medium' | 'high';
   createdAt: string;
-  readAt?: string;
-  actionUrl?: string;
-  icon?: string;
+  issueId: string | null;
 }
 
 interface NotificationsState {
@@ -21,14 +18,6 @@ interface NotificationsState {
   unreadCount: number;
   isLoading: boolean;
   error: string | null;
-  settings: {
-    emailNotifications: boolean;
-    pushNotifications: boolean;
-    issueUpdates: boolean;
-    eventReminders: boolean;
-    forumReplies: boolean;
-    systemNotifications: boolean;
-  };
 }
 
 const initialState: NotificationsState = {
@@ -36,89 +25,37 @@ const initialState: NotificationsState = {
   unreadCount: 0,
   isLoading: false,
   error: null,
-  settings: {
-    emailNotifications: true,
-    pushNotifications: true,
-    issueUpdates: true,
-    eventReminders: true,
-    forumReplies: true,
-    systemNotifications: true,
-  },
 };
 
-// Async thunks
 export const fetchNotifications = createAsyncThunk(
-  'notifications/fetchNotifications',
-  async (params: { page?: number; limit?: number; unreadOnly?: boolean }, { rejectWithValue }) => {
+  'notifications/fetch',
+  async (limit: number, { rejectWithValue }) => {
     try {
-      const response = await notificationsAPI.getNotifications(params);
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to fetch notifications'));
+      return (await notificationsAPI.getNotifications(limit)).data as Pick<
+        NotificationsState,
+        'notifications' | 'unreadCount'
+      >;
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error, 'Could not load notifications.'));
     }
-  }
+  },
 );
 
-export const markAsRead = createAsyncThunk(
-  'notifications/markAsRead',
-  async (notificationId: string, { rejectWithValue }) => {
-    try {
-      const response = await notificationsAPI.markAsRead(notificationId);
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to mark notification as read'));
-    }
-  }
-);
+export const markAsRead = createAsyncThunk('notifications/read', async (id: string) => {
+  await notificationsAPI.markAsRead(id);
+  return id;
+});
 
-export const markAllAsRead = createAsyncThunk(
-  'notifications/markAllAsRead',
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await notificationsAPI.markAllAsRead();
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to mark all notifications as read'));
-    }
-  }
-);
-
-export const updateNotificationSettings = createAsyncThunk(
-  'notifications/updateSettings',
-  async (settings: Partial<NotificationsState['settings']>, { rejectWithValue }) => {
-    try {
-      const response = await notificationsAPI.updateSettings(settings);
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to update notification settings'));
-    }
-  }
-);
+export const markAllAsRead = createAsyncThunk('notifications/readAll', async () => {
+  await notificationsAPI.markAllAsRead();
+});
 
 const notificationsSlice = createSlice({
   name: 'notifications',
   initialState,
-  reducers: {
-    addNotification: (state, action: PayloadAction<Notification>) => {
-      state.notifications.unshift(action.payload);
-      if (!action.payload.isRead) {
-        state.unreadCount += 1;
-      }
-    },
-    removeNotification: (state, action: PayloadAction<string>) => {
-      const notification = state.notifications.find(n => n.id === action.payload);
-      if (notification && !notification.isRead) {
-        state.unreadCount -= 1;
-      }
-      state.notifications = state.notifications.filter(n => n.id !== action.payload);
-    },
-    clearError: (state) => {
-      state.error = null;
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
-      // Fetch notifications
       .addCase(fetchNotifications.pending, (state) => {
         state.isLoading = true;
         state.error = null;
@@ -130,34 +67,25 @@ const notificationsSlice = createSlice({
       })
       .addCase(fetchNotifications.rejected, (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
+        state.error = (action.payload as string) ?? 'Could not load notifications.';
       })
-      // Mark as read
       .addCase(markAsRead.fulfilled, (state, action) => {
-        const notificationId = action.payload.id;
-        const notification = state.notifications.find(n => n.id === notificationId);
-        if (notification && !notification.isRead) {
-          notification.isRead = true;
-          notification.readAt = action.payload.readAt;
+        const item = state.notifications.find((n) => n.id === action.payload);
+        if (item && !item.isRead) {
+          item.isRead = true;
           state.unreadCount -= 1;
         }
       })
-      // Mark all as read
       .addCase(markAllAsRead.fulfilled, (state) => {
-        state.notifications.forEach(notification => {
-          if (!notification.isRead) {
-            notification.isRead = true;
-            notification.readAt = new Date().toISOString();
-          }
+        state.notifications.forEach((n) => {
+          n.isRead = true;
         });
         state.unreadCount = 0;
       })
-      // Update settings
-      .addCase(updateNotificationSettings.fulfilled, (state, action) => {
-        state.settings = { ...state.settings, ...action.payload };
-      });
+      // The next person on this device must not see them.
+      .addCase(logoutUser.pending, () => initialState)
+      .addCase(sessionEnded, () => initialState);
   },
 });
 
-export const { addNotification, removeNotification, clearError } = notificationsSlice.actions;
 export default notificationsSlice.reducer;

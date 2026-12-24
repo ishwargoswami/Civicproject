@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -13,11 +12,17 @@ import {
   CheckCircle2,
   Info,
 } from 'lucide-react';
-import { AppDispatch, RootState } from '../store';
-import { createIssue } from '../store/slices/issuesSlice';
+import { useAppSelector } from '../store';
+import { issuesAPI } from '../services/realApi';
+import type { CreatedIssue } from '../types/issue';
+import { getApiErrorMessage } from '../utils/apiError';
+import { saveGuestReport } from '../utils/guestReports';
+import NearbyIssues from '../components/issues/NearbyIssues';
+import ReportSubmitted from '../components/issues/ReportSubmitted';
 import { aiAPI, AISuggestionResponse } from '../services/ai';
 import AISuggestionCard from '../components/issues/AISuggestionCard';
 import { applySuggestionToForm } from '../utils/aiSuggestion';
+import { CANONICAL_CATEGORIES } from '../utils/issueStatus';
 import { compressImages } from '../utils/imageCompression';
 import PinPickerMap from '../components/maps/PinPickerMap';
 import {
@@ -30,35 +35,15 @@ import {
   validateIssueLocationSubmission,
 } from '../utils/location';
 
-const CATEGORY_OPTIONS = [
-  { value: 'road_pothole', label: 'Road & Pothole' },
-  { value: 'garbage', label: 'Garbage' },
-  { value: 'water_drainage', label: 'Water & Drainage' },
-  { value: 'streetlight', label: 'Streetlight' },
-];
-
-const LEGACY_TO_CANONICAL_CATEGORY: Record<string, string> = {
-  infrastructure: 'road_pothole',
-  transportation: 'road_pothole',
-  environment: 'garbage',
-  utilities: 'water_drainage',
-  safety: 'streetlight',
-  other: 'road_pothole',
-};
-
-const resolveInitialCategory = (param: string | null): string => {
-  if (!param) return 'road_pothole';
-  if (CATEGORY_OPTIONS.some((option) => option.value === param)) {
-    return param;
-  }
-  return LEGACY_TO_CANONICAL_CATEGORY[param] || 'road_pothole';
-};
+const resolveInitialCategory = (param: string | null): string =>
+  CANONICAL_CATEGORIES.find(({ slug }) => slug === param)?.slug ?? CANONICAL_CATEGORIES[0].slug;
 
 const CreateIssue: React.FC = () => {
-  const dispatch = useDispatch<AppDispatch>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { isLoading } = useSelector((state: RootState) => state.issues);
+  const user = useAppSelector((state) => state.auth?.user);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState<{ issue: CreatedIssue; isSaved: boolean } | null>(null);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -79,7 +64,7 @@ const CreateIssue: React.FC = () => {
   const [geocodeNote, setGeocodeNote] = useState('');
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [images, setImages] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const imagePreviews = useMemo(() => images.map((file) => URL.createObjectURL(file)), [images]);
   const [imageError, setImageError] = useState('');
   const [locationError, setLocationError] = useState('');
   const [submitError, setSubmitError] = useState('');
@@ -99,6 +84,11 @@ const CreateIssue: React.FC = () => {
   } | null>(null);
   const addressEditedRef = useRef(false);
   const pinRequestSeqRef = useRef(0);
+
+  useEffect(
+    () => () => imagePreviews.forEach((url) => URL.revokeObjectURL(url)),
+    [imagePreviews],
+  );
 
   useEffect(() => {
     return () => {
@@ -402,19 +392,8 @@ const CreateIssue: React.FC = () => {
       return;
     }
 
-    const newImages = [...images, ...files];
-    const newPreviews = [...imagePreviews];
-
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = (loadEvent) => {
-        newPreviews.push(loadEvent.target?.result as string);
-        setImagePreviews([...newPreviews]);
-      };
-      reader.readAsDataURL(file);
-    });
-
-    setImages(newImages);
+    e.target.value = '';
+    setImages([...images, ...files]);
     setAiDismissed(false);
   };
 
@@ -442,10 +421,7 @@ const CreateIssue: React.FC = () => {
   };
 
   const removeImage = (index: number) => {
-    const newImages = images.filter((_, i) => i !== index);
-    const newPreviews = imagePreviews.filter((_, i) => i !== index);
-    setImages(newImages);
-    setImagePreviews(newPreviews);
+    setImages(images.filter((_, i) => i !== index));
     setImageError('');
   };
 
@@ -459,27 +435,29 @@ const CreateIssue: React.FC = () => {
     }
 
     setSubmitError('');
+    setIsSubmitting(true);
     try {
-      const compressed = await compressImages(images);
-      const result = await dispatch(
-        createIssue({
-          ...formData,
-          images: compressed,
-        }),
-      );
-
-      if (createIssue.fulfilled.match(result)) {
-        navigate('/dashboard/issues');
-      } else {
-        setSubmitError(
-          (result.payload as string) ||
-            'Your issue could not be saved. Please check your connection and try again.',
-        );
-      }
-    } catch {
-      setSubmitError('Your issue could not be saved. Please try again.');
+      const { data } = await issuesAPI.createIssue({
+        ...formData,
+        images: await compressImages(images),
+      });
+      const isSaved =
+        !data.guest_key ||
+        saveGuestReport({
+          id: data.id,
+          key: data.guest_key,
+          code: data.tracking_code,
+          title: data.title,
+        });
+      setSubmitted({ issue: data, isSaved });
+    } catch (error) {
+      setSubmitError(getApiErrorMessage(error, 'Your issue could not be saved. Please try again.'));
+    } finally {
+      setIsSubmitting(false);
     }
   };
+
+  if (submitted) return <ReportSubmitted {...submitted} />;
 
   return (
     <div className="p-4 sm:p-6 pb-24 sm:pb-8 max-w-4xl mx-auto">
@@ -501,7 +479,9 @@ const CreateIssue: React.FC = () => {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">Report an Issue</h1>
           <p className="text-sm sm:text-base text-gray-400">
-            Pin the exact spot so neighbours and officials can find it quickly
+            {user
+              ? 'Pin the exact spot so neighbours and officials can find it quickly'
+              : 'No account needed. You get a code to follow what happens.'}
           </p>
         </div>
       </motion.div>
@@ -533,6 +513,7 @@ const CreateIssue: React.FC = () => {
             id="title"
             name="title"
             required
+            maxLength={200}
             value={formData.title}
             onChange={handleInputChange}
             className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -549,6 +530,7 @@ const CreateIssue: React.FC = () => {
             id="description"
             name="description"
             required
+            maxLength={5000}
             rows={4}
             value={formData.description}
             onChange={handleInputChange}
@@ -580,9 +562,9 @@ const CreateIssue: React.FC = () => {
               onChange={handleInputChange}
               className="w-full px-4 py-3 bg-slate-900 border border-white/10 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              {CATEGORY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
+              {CANONICAL_CATEGORIES.map((option) => (
+                <option key={option.slug} value={option.slug}>
+                  {option.name}
                 </option>
               ))}
             </select>
@@ -736,6 +718,12 @@ const CreateIssue: React.FC = () => {
           )}
         </div>
 
+        <NearbyIssues
+          latitude={formData.location.latitude}
+          longitude={formData.location.longitude}
+          category={formData.category}
+        />
+
         {/* Image Upload */}
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -797,12 +785,12 @@ const CreateIssue: React.FC = () => {
           </button>
           <motion.button
             type="submit"
-            disabled={isLoading}
+            disabled={isSubmitting}
             className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center space-x-2"
-            whileHover={{ scale: isLoading ? 1 : 1.02 }}
-            whileTap={{ scale: isLoading ? 1 : 0.98 }}
+            whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
+            whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
           >
-            {isLoading ? (
+            {isSubmitting ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin" />
                 <span>Submitting...</span>

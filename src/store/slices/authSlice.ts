@@ -1,285 +1,113 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, isAnyOf } from '@reduxjs/toolkit';
+import { clearSession, saveSession } from '../../services/apiClient';
 import { authAPI } from '../../services/realApi';
 import { getApiErrorMessage } from '../../utils/apiError';
 
 export interface User {
-  id: string;
+  id: number;
   email: string;
   first_name: string;
   last_name: string;
   role: 'citizen' | 'official' | 'admin';
-  avatar?: string;
+  avatar?: string | null;
   is_verified: boolean;
-  full_name?: string;
-  created_at?: string;
 }
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  /** True until a stored session has been checked once. */
+  isChecking: boolean;
   isLoading: boolean;
   error: string | null;
-  isAuthenticated: boolean;
-  otpSent: boolean;
-  otpVerified: boolean;
-  pendingEmail: string | null;
-  pendingPurpose: string | null;
-  registrationStep: 'form' | 'otp' | 'complete';
-  pendingRegistrationData: {
-    firstName: string;
-    lastName: string;
-    email: string;
-    password: string;
-    role: 'citizen' | 'official';
-  } | null;
 }
-
-// Check if user has a valid token on initial load
-const storedToken = localStorage.getItem('token');
-const hasToken = !!storedToken;
 
 const initialState: AuthState = {
   user: null,
-  token: storedToken,
-  isLoading: hasToken, // If we have a token, we're loading to verify it
+  isChecking: typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('token')),
+  isLoading: false,
   error: null,
-  isAuthenticated: false, // Will be set to true after verification
-  otpSent: false,
-  otpVerified: false,
-  pendingEmail: null,
-  pendingPurpose: null,
-  registrationStep: 'form',
-  pendingRegistrationData: null,
 };
 
-// Async thunks
 export const loginUser = createAsyncThunk(
-  'auth/loginUser',
+  'auth/login',
   async (credentials: { email: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await authAPI.login(credentials);
-      
-      localStorage.setItem('token', response.data.token);
-      
-      if (response.data.refresh) {
-        localStorage.setItem('refreshToken', response.data.refresh);
-      }
-      
-      // Verify token was actually saved
-      const savedToken = localStorage.getItem('token');
-      
-      return response.data;
-    } catch (error: any) {
-      console.error('❌ Login error:', error);
-      console.error('❌ Error response:', error.response?.data);
-      console.error('❌ Error status:', error.response?.status);
-      return rejectWithValue(getApiErrorMessage(error, 'Login failed. Please try again.'));
+      const { data } = await authAPI.login(credentials);
+      saveSession(data.token, data.refresh);
+      return data.user as User;
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error, 'Could not sign in. Please try again.'));
     }
-  }
+  },
 );
 
-// Helper function to get role-based dashboard route
-export const getRoleDashboardRoute = (role: string): string => {
-  switch (role) {
-    case 'admin':
-      return '/dashboard/admin';
-    case 'official':
-      return '/dashboard/official';
-    case 'citizen':
-    default:
-      return '/dashboard';
-  }
-};
-
 export const registerUser = createAsyncThunk(
-  'auth/registerUser',
-  async (userData: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    role?: 'citizen';
-  }, { rejectWithValue }) => {
+  'auth/register',
+  async (
+    details: { email: string; password: string; firstName: string; lastName: string },
+    { rejectWithValue },
+  ) => {
     try {
-      const response = await authAPI.register(userData);
-      localStorage.setItem('token', response.data.token);
-      if (response.data.refresh) {
-        localStorage.setItem('refreshToken', response.data.refresh);
-      }
-      return response.data;
-    } catch (error: any) {
-      console.error('❌ Registration error:', error.response?.data);
-      return rejectWithValue(getApiErrorMessage(error, 'Registration failed. Please try again.'));
+      const { data } = await authAPI.register(details);
+      saveSession(data.token, data.refresh);
+      return data.user as User;
+    } catch (error) {
+      return rejectWithValue(
+        getApiErrorMessage(error, 'Could not create the account. Please try again.'),
+      );
     }
-  }
+  },
 );
 
 export const getCurrentUser = createAsyncThunk(
-  'auth/getCurrentUser',
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await authAPI.getCurrentUser();
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to get user'));
-    }
-  }
+  'auth/me',
+  async () => (await authAPI.getCurrentUser()).data as User,
 );
 
-export const sendOTP = createAsyncThunk(
-  'auth/sendOTP',
-  async (data: { email: string; purpose: 'registration' | 'login' | 'password_reset' }, { rejectWithValue }) => {
-    try {
-      const response = await authAPI.sendOTP(data);
-      // Return both the response and the email for state preservation
-      return { ...response.data, email: data.email, purpose: data.purpose };
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to send OTP. Please try again.'));
-    }
-  }
-);
-
-export const verifyOTP = createAsyncThunk(
-  'auth/verifyOTP',
-  async (data: { email: string; otp_code: string; purpose: string }, { rejectWithValue }) => {
-    try {
-      const response = await authAPI.verifyOTP(data);
-      return response.data;
-    } catch (error: any) {
-      return rejectWithValue(getApiErrorMessage(error, 'OTP verification failed. Please check the code.'));
-    }
-  }
-);
+/** Ends the session on the server too, so a copied token stops working. */
+export const logoutUser = createAsyncThunk('auth/logout', async () => {
+  const refresh = localStorage.getItem('refreshToken');
+  clearSession();
+  if (refresh) await authAPI.logout(refresh).catch(() => undefined);
+});
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    logout: (state) => {
-      localStorage.removeItem('token');
-      localStorage.removeItem('refreshToken');
-      state.user = null;
-      state.token = null;
-      state.isAuthenticated = false;
-      state.error = null;
-    },
     clearError: (state) => {
       state.error = null;
     },
-    setToken: (state, action: PayloadAction<string>) => {
-      state.token = action.payload;
-      localStorage.setItem('token', action.payload);
-    },
-    clearOTPState: (state) => {
-      state.otpSent = false;
-      state.otpVerified = false;
-      state.pendingEmail = null;
-      state.pendingPurpose = null;
-      state.registrationStep = 'form';
-      state.pendingRegistrationData = null;
-    },
-    setRegistrationStep: (state, action: PayloadAction<'form' | 'otp' | 'complete'>) => {
-      state.registrationStep = action.payload;
-    },
-    setPendingRegistrationData: (state, action: PayloadAction<{
-      firstName: string;
-      lastName: string;
-      email: string;
-      password: string;
-      role: 'citizen' | 'official';
-    }>) => {
-      state.pendingRegistrationData = action.payload;
+    sessionEnded: (state) => {
+      state.user = null;
     },
   },
   extraReducers: (builder) => {
     builder
-      // Login
-      .addCase(loginUser.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(loginUser.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.user = action.payload.user;
-        state.token = action.payload.token;
-        state.isAuthenticated = true;
-        state.error = null;
-      })
-      .addCase(loginUser.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        state.isAuthenticated = false;
-      })
-      // Register
-      .addCase(registerUser.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(registerUser.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.user = action.payload.user;
-        state.token = action.payload.token;
-        state.isAuthenticated = true;
-        state.error = null;
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        state.isAuthenticated = false;
-      })
-      // Get current user
-      .addCase(getCurrentUser.pending, (state) => {
-        state.isLoading = true;
-      })
       .addCase(getCurrentUser.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.isChecking = false;
+      })
+      .addCase(getCurrentUser.rejected, (state) => {
+        state.isChecking = false;
+      })
+      .addCase(logoutUser.pending, (state) => {
+        state.user = null;
+      })
+      .addMatcher(isAnyOf(loginUser.pending, registerUser.pending), (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addMatcher(isAnyOf(loginUser.fulfilled, registerUser.fulfilled), (state, action) => {
         state.isLoading = false;
         state.user = action.payload;
-        state.isAuthenticated = true;
-        state.error = null;
       })
-      .addCase(getCurrentUser.rejected, (state, action) => {
+      .addMatcher(isAnyOf(loginUser.rejected, registerUser.rejected), (state, action) => {
         state.isLoading = false;
-        state.error = action.payload as string;
-        state.isAuthenticated = false;
-        state.user = null;
-        state.token = null;
-        localStorage.removeItem('token');
-      })
-      // Send OTP
-      .addCase(sendOTP.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(sendOTP.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.otpSent = true;
-        state.pendingEmail = action.payload.email;
-        state.pendingPurpose = action.payload.purpose;
-        state.registrationStep = 'otp'; // Automatically switch to OTP step
-        state.error = null;
-      })
-      .addCase(sendOTP.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        state.otpSent = false;
-      })
-      // Verify OTP
-      .addCase(verifyOTP.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(verifyOTP.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.otpVerified = true;
-        state.error = null;
-      })
-      .addCase(verifyOTP.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        state.otpVerified = false;
+        state.error = (action.payload as string) ?? 'Something went wrong. Please try again.';
       });
   },
 });
 
-export const { logout, clearError, setToken, clearOTPState, setRegistrationStep, setPendingRegistrationData } = authSlice.actions;
+export const { clearError, sessionEnded } = authSlice.actions;
 export default authSlice.reducer;

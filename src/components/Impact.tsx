@@ -1,5 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
+import CityStats from './issues/CityStats';
 import { TrendingUp, MapPin, Zap, Camera } from 'lucide-react';
 
 const Impact = () => {
@@ -31,29 +31,6 @@ const Impact = () => {
       value: "Step 4",
       description: "Before and after photos confirmed by residents",
       color: "from-orange-500 to-red-500"
-    }
-  ];
-
-  // Illustrative journeys (not claimed results): how one report moves
-  // through the proof-and-escalation loop.
-  const caseStudies = [
-    {
-      title: "Broken road near your house",
-      description: "Photo and location go in, neighbours support the same issue, and the ward office sees one complaint backed by many households — not scattered calls.",
-      impact: "Example journey",
-      image: "https://images.pexels.com/photos/466685/pexels-photo-466685.jpeg"
-    },
-    {
-      title: "Garbage not collected for days",
-      description: "The issue stays open on a public timeline until an after-photo is uploaded and residents confirm the spot is actually clean.",
-      impact: "Example journey",
-      image: "https://images.pexels.com/photos/159711/books-bookstore-book-reading-159711.jpeg"
-    },
-    {
-      title: "Streetlight dead on a dark stretch",
-      description: "If the complaint is closed without a fix, one tap reopens it with a new photo and escalates it with proof.",
-      impact: "Example journey",
-      image: "https://images.pexels.com/photos/1089549/pexels-photo-1089549.jpeg"
     }
   ];
 
@@ -103,34 +80,8 @@ const Impact = () => {
           ))}
         </motion.div>
 
-        {/* Illustrative examples */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          viewport={{ once: true }}
-        >
-          <h3 className="text-3xl font-bold text-white text-center mb-12">How an Issue Gets Fixed</h3>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {caseStudies.map((study, index) => (
-              <motion.div
-                key={study.title}
-                className="bg-gradient-to-br from-white/5 to-white/10 border border-white/10 rounded-2xl p-6 backdrop-blur-sm hover:border-white/20 transition-all duration-300"
-                whileHover={{ scale: 1.02, y: -4 }}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.15 }}
-                viewport={{ once: true }}
-              >
-                <span className="inline-block bg-blue-500/20 text-blue-300 px-3 py-1 rounded-full text-xs font-medium mb-4">
-                  {study.impact}
-                </span>
-                <h4 className="text-xl font-bold text-white mb-3">{study.title}</h4>
-                <p className="text-gray-400 text-sm leading-relaxed">{study.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </motion.div>
+        <h3 className="text-3xl font-bold text-white text-center mb-8">So far, in real numbers</h3>
+        <CityStats />
       </div>
     </section>
   );

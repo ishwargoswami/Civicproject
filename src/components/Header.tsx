@@ -1,16 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
 import { Menu, X, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { RootState } from '../store';
+import { useAppSelector } from '../store';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
-
-  const hasToken = typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null;
-  const isUserAuthenticated = isAuthenticated && !!user && !!hasToken;
+  const isSignedIn = useAppSelector((state) => Boolean(state.auth.user));
 
   const navItems = [
     { name: 'Home', href: '#home' },
@@ -34,7 +30,7 @@ const Header = () => {
             >
               <Heart className="h-7 w-7 sm:h-8 sm:w-8 text-blue-500 shrink-0" />
               <span className="text-base sm:text-xl font-bold text-white truncate">
-                Social Good &amp; Civic Tech
+                Civic Platform
               </span>
             </Link>
           </motion.div>
@@ -58,13 +54,13 @@ const Header = () => {
               to="/dashboard/issues"
               className="text-gray-300 hover:text-white transition-colors duration-200 py-2"
             >
-              Track Issues
+              Browse Issues
             </Link>
             <Link
-              to={isUserAuthenticated ? '/dashboard' : '/login'}
+              to={isSignedIn ? '/dashboard' : '/login'}
               className="text-gray-300 hover:text-white transition-colors duration-200 py-2"
             >
-              {isUserAuthenticated ? 'Dashboard' : 'Sign in'}
+              {isSignedIn ? 'Dashboard' : 'Sign in'}
             </Link>
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
@@ -127,14 +123,14 @@ const Header = () => {
                   className="flex items-center min-h-[44px] px-3 rounded-lg text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
                   onClick={() => setIsMenuOpen(false)}
                 >
-                  Track Issues
+                  Browse Issues
                 </Link>
                 <Link
-                  to={isUserAuthenticated ? '/dashboard' : '/login'}
+                  to={isSignedIn ? '/dashboard' : '/login'}
                   className="flex items-center min-h-[44px] px-3 rounded-lg text-gray-200 hover:text-white hover:bg-white/10 transition-colors"
                   onClick={() => setIsMenuOpen(false)}
                 >
-                  {isUserAuthenticated ? 'Dashboard' : 'Sign in'}
+                  {isSignedIn ? 'Dashboard' : 'Sign in'}
                 </Link>
                 <div className="pt-2">
                   <Link

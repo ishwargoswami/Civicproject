@@ -1,16 +1,10 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.core.validators import RegexValidator
-from PIL import Image
-import os
 import secrets
 import string
 from datetime import timedelta
 from django.utils import timezone
-
-
-# Import NotificationPreference here to avoid circular imports
-# We'll define it in a separate file but import after User is defined
 
 
 class User(AbstractUser):
@@ -78,6 +72,14 @@ class User(AbstractUser):
         return f"{self.first_name} {self.last_name}".strip()
     
     @property
+    def public_name(self):
+        """What strangers see. Officials act publicly; citizens keep their surname."""
+        if self.role != 'citizen':
+            return self.full_name or 'Official'
+        initial = f' {self.last_name[0]}.' if self.last_name else ''
+        return f'{self.first_name or "Citizen"}{initial}'
+
+    @property
     def is_citizen(self):
         return self.role == 'citizen'
     
@@ -93,20 +95,8 @@ class User(AbstractUser):
         # Auto-verify citizens, require manual verification for officials
         if self.role == 'citizen' and not self.is_verified:
             self.is_verified = True
-        
+
         super().save(*args, **kwargs)
-        
-        # Resize avatar if it exists
-        if self.avatar:
-            self.resize_avatar()
-    
-    def resize_avatar(self):
-        """Resize avatar to 300x300 pixels"""
-        if self.avatar and os.path.exists(self.avatar.path):
-            with Image.open(self.avatar.path) as img:
-                if img.height > 300 or img.width > 300:
-                    img.thumbnail((300, 300), Image.Resampling.LANCZOS)
-                    img.save(self.avatar.path)
 
 
 class UserProfile(models.Model):
@@ -188,9 +178,7 @@ class OTPVerification(models.Model):
     
     PURPOSE_CHOICES = [
         ('registration', 'Registration'),
-        ('login', 'Login'),
         ('password_reset', 'Password Reset'),
-        ('phone_verification', 'Phone Verification'),
     ]
     
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='otp_verifications', null=True, blank=True)

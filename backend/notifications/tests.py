@@ -1,9 +1,12 @@
 """Notifications API tests (PR 1): endpoints previously 404'd."""
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from .models import Notification
+from .services import deliver_pending_emails
 
 User = get_user_model()
 
@@ -60,3 +63,36 @@ class NotificationApiTests(TestCase):
         response = self.client.patch(
             f'/api/notifications/{self.notification.id}/read/')
         self.assertEqual(response.status_code, 404)
+
+
+class EmailQueueTests(TestCase):
+    def setUp(self):
+        user = User.objects.create_user(
+            username='reader', email='reader@example.com', password='test-pass-123',
+        )
+        self.item = Notification.objects.create(
+            recipient=user, notification_type='issue_update', title='Update',
+            message='Work has started.', email_pending=True,
+        )
+
+    @patch('notifications.services.send_email', return_value=True)
+    def test_a_delivered_email_is_never_sent_again(self, send):
+        self.assertEqual(deliver_pending_emails(), 1)
+        self.assertEqual(deliver_pending_emails(), 0)
+        send.assert_called_once()
+        self.item.refresh_from_db()
+        self.assertFalse(self.item.email_pending)
+        self.assertTrue(self.item.is_sent)
+
+    @patch('notifications.services.send_email', return_value=False)
+    def test_a_failing_email_is_given_up_after_three_tries(self, send):
+        for _ in range(5):
+            deliver_pending_emails()
+        self.assertEqual(send.call_count, 3)
+
+    @patch('notifications.services.send_email', return_value=True)
+    def test_a_row_put_back_by_mistake_is_not_sent_twice(self, send):
+        deliver_pending_emails()
+        Notification.objects.update(email_pending=True)
+        deliver_pending_emails()
+        send.assert_called_once()

@@ -110,7 +110,7 @@ class PWAInstaller {
     }
     
     if (/windows/.test(ua)) {
-      return 'Click the install icon in the address bar or Ctrl+Shift+I';
+      return 'Click the install icon in the address bar';
     }
     
     return 'Look for the install option in your browser';
@@ -147,6 +147,11 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
     setInterval(() => {
       registration.update();
     }, 60 * 60 * 1000); // Check every hour
+
+    // A new version may already have been waiting before this page opened.
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      window.dispatchEvent(new CustomEvent('pwa-update-available'));
+    }
 
     // Handle service worker updates
     registration.addEventListener('updatefound', () => {
@@ -190,57 +195,3 @@ export async function unregisterServiceWorker(): Promise<boolean> {
     return false;
   }
 }
-
-/**
- * Request notification permission
- */
-export async function requestNotificationPermission(): Promise<NotificationPermission> {
-  if (!('Notification' in window)) {
-    devLog('[PWA] Notifications not supported');
-    return 'denied';
-  }
-
-  if (Notification.permission === 'granted') {
-    return 'granted';
-  }
-
-  if (Notification.permission !== 'denied') {
-    const permission = await Notification.requestPermission();
-    devLog('[PWA] Notification permission:', permission);
-    return permission;
-  }
-
-  return Notification.permission;
-}
-
-/**
- * Show local notification
- */
-export async function showNotification(
-  title: string,
-  options?: NotificationOptions
-): Promise<void> {
-  if (!('serviceWorker' in navigator) || !('Notification' in window)) {
-    return;
-  }
-
-  const permission = await requestNotificationPermission();
-  if (permission !== 'granted') {
-    return;
-  }
-
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (registration) {
-      await registration.showNotification(title, {
-        icon: '/icons/icon-192x192.svg',
-        badge: '/icons/icon-72x72.svg',
-        vibrate: [200, 100, 200],
-        ...options,
-      });
-    }
-  } catch (error) {
-    console.error('[PWA] Error showing notification:', error);
-  }
-}
-

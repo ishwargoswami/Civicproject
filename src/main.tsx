@@ -3,17 +3,11 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import 'leaflet/dist/leaflet.css';
-import { registerServiceWorker } from './utils/pwaInstall';
+import { registerServiceWorker, unregisterServiceWorker } from './utils/pwaInstall';
 
-// Register service worker for PWA functionality
-// Works in both development (localhost) and production
-registerServiceWorker().then((registration) => {
-  if (registration && import.meta.env.DEV) {
-    console.log('[PWA] Service Worker registered successfully');
-  }
-}).catch((error) => {
-  console.error('[PWA] Service Worker registration failed:', error);
-});
+// The worker caches scripts, which would serve stale code during development.
+if (import.meta.env.PROD) void registerServiceWorker();
+else void unregisterServiceWorker();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

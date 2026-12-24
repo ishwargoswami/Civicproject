@@ -128,11 +128,7 @@ class CommonQuestion(models.Model):
     CATEGORY_CHOICES = [
         ('general', 'General'),
         ('issues', 'Issue Reporting'),
-        ('events', 'Events'),
-        ('forum', 'Forum & Discussion'),
-        ('transparency', 'Transparency'),
         ('account', 'Account & Profile'),
-        ('gamification', 'Rewards & Levels'),
     ]
     
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES)

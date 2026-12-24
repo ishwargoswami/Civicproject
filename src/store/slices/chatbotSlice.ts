@@ -46,7 +46,7 @@ export const startChatSession = createAsyncThunk(
       // Store session ID in localStorage
       localStorage.setItem('chat_session_id', data.session_id);
       return data;
-    } catch (error: any) {
+    } catch (error) {
       return rejectWithValue(getApiErrorMessage(error, 'Failed to start chat session'));
     }
   }
@@ -64,7 +64,7 @@ export const sendChatMessage = createAsyncThunk(
     try {
       const data = await chatbotService.sendMessage(sessionId, message);
       return data;
-    } catch (error: any) {
+    } catch (error) {
       return rejectWithValue(getApiErrorMessage(error, 'Failed to send message'));
     }
   }
@@ -79,7 +79,7 @@ export const loadChatHistory = createAsyncThunk(
     try {
       const data = await chatbotService.getChatHistory(sessionId);
       return data;
-    } catch (error: any) {
+    } catch (error) {
       return rejectWithValue(getApiErrorMessage(error, 'Failed to load chat history'));
     }
   }
@@ -94,7 +94,7 @@ export const endChatSession = createAsyncThunk(
     try {
       await chatbotService.endSession(sessionId);
       localStorage.removeItem('chat_session_id');
-    } catch (error: any) {
+    } catch (error) {
       return rejectWithValue(getApiErrorMessage(error, 'Failed to end session'));
     }
   }
@@ -114,18 +114,6 @@ const chatbotSlice = createSlice({
     },
     minimizeChat: (state) => {
       state.isMinimized = true;
-    },
-    maximizeChat: (state) => {
-      state.isMinimized = false;
-    },
-    toggleChat: (state) => {
-      if (state.isOpen && !state.isMinimized) {
-        state.isMinimized = true;
-      } else {
-        state.isOpen = true;
-        state.isMinimized = false;
-        state.unreadCount = 0;
-      }
     },
     incrementUnread: (state) => {
       if (!state.isOpen || state.isMinimized) {
@@ -210,8 +198,6 @@ export const {
   openChat,
   closeChat,
   minimizeChat,
-  maximizeChat,
-  toggleChat,
   incrementUnread,
   resetChat,
 } = chatbotSlice.actions;

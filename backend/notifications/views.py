@@ -1,9 +1,4 @@
-"""Notifications API.
-
-Implemented for PR 1 (foundation): the frontend already called these
-endpoints, but the backend had no views, so every call 404'd. Responses
-match the shape src/store/slices/notificationsSlice.ts expects.
-"""
+"""Notifications API, in the shape src/store/slices/notificationsSlice.ts expects."""
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import permissions, status
@@ -15,14 +10,11 @@ from accounts.notification_models import NotificationPreference
 from .models import Notification
 from .serializers import NotificationSerializer
 
-# Frontend settings keys <-> NotificationPreference fields.
+# Frontend settings keys <-> NotificationPreference fields. Only channels that
+# really deliver something are offered.
 SETTINGS_MAP = {
     'emailNotifications': 'email_enabled',
-    'pushNotifications': 'push_enabled',
     'issueUpdates': 'email_issue_updates',
-    'eventReminders': 'email_event_reminders',
-    'forumReplies': 'email_forum_replies',
-    'systemNotifications': 'email_system_updates',
 }
 
 
@@ -41,7 +33,7 @@ class NotificationListView(APIView):
             recipient=request.user, is_read=False
         ).count()
         try:
-            limit = min(int(request.query_params.get('limit', 50)), 200)
+            limit = max(1, min(int(request.query_params.get('limit', 50)), 200))
         except (TypeError, ValueError):
             limit = 50
         serializer = NotificationSerializer(qs[:limit], many=True)

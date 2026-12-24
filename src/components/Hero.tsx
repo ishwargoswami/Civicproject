@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
@@ -64,15 +63,19 @@ const Hero = () => {
                 to="/dashboard/issues"
                 className="border border-white/20 text-white px-8 py-4 rounded-full font-semibold hover:bg-white/10 transition-all duration-200 backdrop-blur-sm inline-block"
               >
-                Track / Nearby
+                See what is reported
               </Link>
             </motion.div>
           </motion.div>
 
           <div className="text-sm text-gray-400">
-            Already registered?{' '}
+            No account needed to report.{' '}
+            <Link to="/dashboard/track" className="text-blue-400 hover:text-blue-300 underline underline-offset-4">
+              Track a report
+            </Link>{' '}
+            or{' '}
             <Link to="/login" className="text-blue-400 hover:text-blue-300 underline underline-offset-4">
-              Sign in
+              sign in
             </Link>
           </div>
 
@@ -84,7 +87,7 @@ const Hero = () => {
           >
             <div className="text-center">
               <h3 className="text-3xl font-bold text-white mb-2">Photo-first</h3>
-              <p className="text-gray-400">Report an issue in about 30 seconds</p>
+              <p className="text-gray-400">A photo and a pin are enough</p>
             </div>
             <div className="text-center">
               <h3 className="text-3xl font-bold text-white mb-2">Together</h3>

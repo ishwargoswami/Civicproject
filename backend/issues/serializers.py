@@ -1,6 +1,5 @@
 """DRF serializers for the issues core loop."""
 import math
-from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .models import (
@@ -9,27 +8,21 @@ from .models import (
     IssueComment,
     IssueImage,
     IssueStatusHistory,
-    IssueSubscription,
+    IssueTimeline,
     IssueVerification,
-    IssueVote,
 )
-from .services import (
-    create_issue_with_history,
-    resolve_category,
-    validate_uploaded_image,
-)
+from .categories import resolve_category
+from .identity import Actor
+from .services import create_issue, verification_state
+from .uploads import validate_uploaded_image
+from core.permissions import is_official_or_admin
 
-User = get_user_model()
+ANONYMOUS_NAME = 'Citizen'
 
 
 def _public_display_name(user):
-    """Return a non-PII display name (never email or phone)."""
-    if not user:
-        return None
-    full_name = user.get_full_name().strip()
-    if full_name:
-        return full_name
-    return getattr(user, 'username', None) or 'Citizen'
+    """A name that is safe to publish (never email, phone or a full surname)."""
+    return user.public_name if user else ANONYMOUS_NAME
 
 
 class CategoryReferenceField(serializers.Field):
@@ -80,6 +73,7 @@ class IssueCommentSerializer(serializers.ModelSerializer):
             'updated_at',
         ]
         read_only_fields = ['user', 'is_approved']
+        extra_kwargs = {'content': {'max_length': 2000}}
 
     def get_user_name(self, obj):
         return _public_display_name(obj.user)
@@ -93,9 +87,10 @@ class IssueCommentSerializer(serializers.ModelSerializer):
         return None
 
     def get_replies(self, obj):
-        if obj.replies.exists():
-            return IssueCommentSerializer(obj.replies.all(), many=True).data
-        return []
+        replies = getattr(obj, 'visible_replies', None)
+        if replies is None:
+            return []
+        return IssueCommentSerializer(replies, many=True, context=self.context).data
 
 
 class IssueStatusHistorySerializer(serializers.ModelSerializer):
@@ -121,7 +116,7 @@ class IssueStatusHistorySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_actor_name(self, obj):
-        return _public_display_name(obj.actor) if obj.actor else 'System'
+        return _public_display_name(obj.actor)
 
 
 class IssueVerificationSerializer(serializers.ModelSerializer):
@@ -230,124 +225,84 @@ class IssueLocationValidationMixin:
 
 
 class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer):
-    """Public/detail issue serializer with annotated supporter_count and no PII."""
+    """Public issue representation. Viewer flags are annotated by the queryset."""
 
     category = CategoryReferenceField()
-    category_id = serializers.IntegerField(source='category.id', read_only=True)
     category_slug = serializers.CharField(source='category.slug', read_only=True)
     category_name = serializers.CharField(source='category.name', read_only=True)
     category_color = serializers.CharField(source='category.color', read_only=True)
     reported_by_name = serializers.SerializerMethodField()
     assigned_to_name = serializers.SerializerMethodField()
     images = IssueImageSerializer(many=True, read_only=True)
-    comments_count = serializers.SerializerMethodField()
-    supporter_count = serializers.SerializerMethodField()
-    is_supported = serializers.SerializerMethodField()
+    comments_count = serializers.IntegerField(source='comment_count', read_only=True)
     coordinates = serializers.ReadOnlyField()
-    is_voted = serializers.SerializerMethodField()
-    is_subscribed = serializers.SerializerMethodField()
+    is_reporter = serializers.SerializerMethodField()
+    is_supported = serializers.BooleanField(
+        source='user_has_supported', read_only=True, default=False
+    )
+    is_subscribed = serializers.BooleanField(
+        source='user_has_subscribed', read_only=True, default=False
+    )
+    has_official_reference = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
         fields = [
-            'id',
-            'title',
-            'description',
-            'category',
-            'category_id',
-            'category_slug',
-            'category_name',
-            'category_color',
-            'priority',
-            'status',
-            'before_photo',
-            'after_photo',
-            'latitude',
-            'longitude',
-            'accuracy_m',
-            'coordinates',
-            'area',
-            'address',
-            'reported_by',
-            'reported_by_name',
-            'assigned_to',
-            'assigned_to_name',
-            'sla_due_at',
-            'official_token',
-            'supporter_count',
-            'is_supported',
-            'votes',
-            'views',
-            'tags',
-            'images',
-            'comments_count',
-            'is_voted',
-            'is_subscribed',
-            'created_at',
-            'updated_at',
-            'resolved_at',
+            'id', 'tracking_code', 'title', 'description',
+            'category', 'category_slug', 'category_name', 'category_color',
+            'priority', 'status', 'before_photo', 'after_photo',
+            'latitude', 'longitude', 'accuracy_m', 'coordinates', 'area', 'address',
+            'reported_by_name', 'assigned_to', 'assigned_to_name',
+            'sla_due_at', 'official_token', 'has_official_reference',
+            'supporter_count', 'comments_count', 'tags', 'images',
+            'is_reporter', 'is_supported', 'is_subscribed', 'is_hidden',
+            'created_at', 'updated_at', 'resolved_at',
         ]
         read_only_fields = [
-            'reported_by',
-            'sla_due_at',
-            'supporter_count',
-            'votes',
-            'views',
-            'resolved_at',
+            'status', 'assigned_to', 'after_photo', 'official_token',
+            'sla_due_at', 'supporter_count', 'is_hidden', 'resolved_at',
         ]
+
+    def _actor(self):
+        if 'actor' not in self.context:
+            request = self.context.get('request')
+            self.context['actor'] = Actor.from_request(request) if request else Actor()
+        return self.context['actor']
 
     def get_reported_by_name(self, obj):
         return _public_display_name(obj.reported_by)
 
     def get_assigned_to_name(self, obj):
-        return _public_display_name(obj.assigned_to)
+        return obj.assigned_to.full_name if obj.assigned_to else None
 
-    def get_comments_count(self, obj):
-        annotated = getattr(obj, 'annotated_comments_count', None)
-        if annotated is not None:
-            return annotated
-        return obj.comments.count()
+    def get_is_reporter(self, obj):
+        return self._actor().is_reporter_of(obj)
 
-    def get_supporter_count(self, obj):
-        annotated = getattr(obj, 'supporter_count', None)
-        if annotated is not None:
-            return annotated
-        return obj.supports.count()
+    def get_has_official_reference(self, obj):
+        return bool(obj.official_token)
 
-    def get_is_supported(self, obj):
-        annotated = getattr(obj, 'user_has_supported', None)
-        if annotated is not None:
-            return bool(annotated)
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return obj.supports.filter(user=request.user).exists()
-        return False
-
-    def get_is_voted(self, obj):
-        annotated = getattr(obj, 'user_has_voted', None)
-        if annotated is not None:
-            return bool(annotated)
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return IssueVote.objects.filter(issue=obj, user=request.user).exists()
-        return False
-
-    def get_is_subscribed(self, obj):
-        annotated = getattr(obj, 'user_has_subscribed', None)
-        if annotated is not None:
-            return bool(annotated)
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return IssueSubscription.objects.filter(
-                issue=obj, user=request.user
-            ).exists()
-        return False
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        # The city's complaint number could be used to act on the complaint, so
+        # only the reporter and officials see it. Everyone sees that one exists.
+        if not (data['is_reporter'] or is_official_or_admin(self._actor().user)):
+            data['official_token'] = ''
+        return data
 
     def validate_before_photo(self, value):
         return validate_uploaded_image(value, field_name='before_photo')
 
-    def validate_after_photo(self, value):
-        return validate_uploaded_image(value, field_name='after_photo')
+
+class IssueDetailSerializer(IssueSerializer):
+    """Adds what the "is it really fixed?" screen needs."""
+
+    verification = serializers.SerializerMethodField()
+
+    class Meta(IssueSerializer.Meta):
+        fields = IssueSerializer.Meta.fields + ['verification']
+
+    def get_verification(self, obj):
+        return verification_state(obj, self._actor())
 
 
 class NearbyIssueSerializer(IssueSerializer):
@@ -360,7 +315,7 @@ class NearbyIssueSerializer(IssueSerializer):
 
 
 class IssueCreateSerializer(IssueLocationValidationMixin, serializers.ModelSerializer):
-    """Serializer for creating issues with validated photos, coordinates, and SLA."""
+    """Validates a new report from an account or a guest."""
 
     category = CategoryReferenceField()
     before_photo = serializers.ImageField(required=False, allow_null=True)
@@ -368,55 +323,41 @@ class IssueCreateSerializer(IssueLocationValidationMixin, serializers.ModelSeria
         child=serializers.ImageField(),
         write_only=True,
         required=False,
-        allow_empty=True,
+        max_length=5,
     )
-    address = serializers.CharField(required=False, allow_blank=True, default='')
-    area = serializers.CharField(required=False, allow_blank=True, default='')
 
     class Meta:
         model = Issue
         fields = [
-            'title',
-            'description',
-            'category',
-            'priority',
-            'latitude',
-            'longitude',
-            'accuracy_m',
-            'area',
-            'address',
-            'before_photo',
-            'tags',
-            'images',
+            'title', 'description', 'category', 'priority',
+            'latitude', 'longitude', 'accuracy_m', 'area', 'address',
+            'before_photo', 'tags', 'images',
         ]
+        extra_kwargs = {'description': {'max_length': 5000}}
 
     def validate_before_photo(self, value):
         return validate_uploaded_image(value, field_name='before_photo')
 
     def validate_images(self, values):
-        return [validate_uploaded_image(image_file, field_name='images') for image_file in values]
+        return [validate_uploaded_image(image, field_name='images') for image in values]
 
-    def create(self, validated_data):
-        images_data = validated_data.pop('images', [])
-        return create_issue_with_history(
-            reported_by=self.context['request'].user,
-            images=images_data,
-            **validated_data,
+    def save_report(self):
+        """Store the report. Returns ``(issue, guest_key)``."""
+        return create_issue(
+            reported_by=self.context['actor'].user, **self.validated_data
         )
 
 
-class IssueVoteSerializer(serializers.ModelSerializer):
-    """Serializer for legacy issue votes."""
+class IssueTimelineSerializer(serializers.ModelSerializer):
+    """Work log entry for the official's recent activity list."""
+
+    issue_title = serializers.CharField(source='issue.title', read_only=True)
+    user_name = serializers.SerializerMethodField()
 
     class Meta:
-        model = IssueVote
-        fields = ['id', 'user', 'created_at']
-        read_only_fields = ['user']
+        model = IssueTimeline
+        fields = ['id', 'issue', 'issue_title', 'event_type', 'description',
+                  'user_name', 'created_at']
 
-
-class IssueSubscriptionSerializer(serializers.ModelSerializer):
-    """Serializer for issue subscriptions."""
-
-    class Meta:
-        model = IssueSubscription
-        fields = ['id', 'notify_comments', 'notify_status_changes', 'created_at']
+    def get_user_name(self, obj):
+        return _public_display_name(obj.user)

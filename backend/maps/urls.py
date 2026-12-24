@@ -1,14 +1,8 @@
-from django.urls import path, include
-from rest_framework.routers import DefaultRouter
-from .views import MapLayerViewSet, PublicFacilityViewSet, DistrictViewSet, MapDataViewSet
+from django.urls import path
 
-# Create router and register viewsets
-router = DefaultRouter()
-router.register(r'layers', MapLayerViewSet, basename='maplayer')
-router.register(r'facilities', PublicFacilityViewSet, basename='publicfacility')
-router.register(r'districts', DistrictViewSet, basename='district')
-router.register(r'', MapDataViewSet, basename='mapdata')
+from .views import MapDataView, MapStatisticsView
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('data/', MapDataView.as_view(), name='map-data'),
+    path('statistics/', MapStatisticsView.as_view(), name='map-statistics'),
 ]

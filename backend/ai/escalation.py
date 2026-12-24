@@ -119,7 +119,7 @@ def generate_escalation_draft(*, issue: Issue, language: str = 'en') -> Dict[str
     )
 
     age_days, age_label = _format_age(issue.created_at, lang)
-    supporter_count = issue.supports.count()
+    supporter_count = issue.supporter_count
     sla_days = SLA_DAYS_BY_CATEGORY.get(cat_slug, DEFAULT_SLA_DAYS)
     sla_status, sla_label = _format_sla(issue, sla_days, lang)
 

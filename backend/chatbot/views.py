@@ -5,20 +5,20 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.throttling import ScopedRateThrottle
 from django.utils import timezone
 from django.db import models
-from django.db.models import Count, Avg, Q
+from django.db.models import Count, Avg
+import logging
 import math
 import uuid
 
+from core.throttles import AIChatThrottle
 from ai.assistant import get_grounded_assistant
 from ai.decision_log import hash_input_payload, record_ai_decision
-from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion, ChatAnalytics
+from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion
 
 
-class AIChatThrottle(ScopedRateThrottle):
-    scope = 'ai_chat'
+logger = logging.getLogger(__name__)
 
 
 def _authorize_chat_session(request, session):
@@ -107,15 +107,11 @@ What can I help you with today?"""
                 'created_at': welcome_msg.created_at.isoformat()
             }
         })
-    except Exception as e:
-        # Log the error for debugging
-        print(f"[ERROR] Error starting chat session: {str(e)}")
-        import traceback
-        traceback.print_exc()
+    except Exception:
+        logger.exception('Could not start chat session')
         
         return Response({
             'error': 'Failed to start chat session',
-            'detail': str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 

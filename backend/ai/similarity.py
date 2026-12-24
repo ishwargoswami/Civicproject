@@ -1,16 +1,13 @@
 """TF-IDF word + character n-gram ensemble duplicate detection within 500m with similarity reasons."""
 from __future__ import annotations
 
-import math
 import re
 from difflib import SequenceMatcher
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from django.db.models import Count
-
-from issues.constants import OPEN_STATUSES
+from issues.constants import MAX_NEARBY_CANDIDATES
+from issues.geo import bounding_box, haversine_meters
 from issues.models import Issue
-from issues.services import haversine_meters
 
 TOKEN_RE = re.compile(r'[^\s,.!?;:"\'()\[\]/]+', re.UNICODE)
 
@@ -241,21 +238,12 @@ def find_similar_open_issues(
 
     lat = float(latitude)
     lng = float(longitude)
-    lat_delta = radius_m / 111_000.0
-    cos_lat = max(abs(math.cos(math.radians(lat))), 0.01)
-    lng_delta = radius_m / (111_000.0 * cos_lat)
 
     candidates_qs = (
-        Issue.objects.select_related('category')
-        .annotate(supporter_count=Count('supports', distinct=True))
-        .filter(
-            status__in=OPEN_STATUSES,
-            latitude__isnull=False,
-            longitude__isnull=False,
-            latitude__range=(lat - lat_delta, lat + lat_delta),
-            longitude__range=(lng - lng_delta, lng + lng_delta),
-        )
-        .exclude(latitude=0, longitude=0)
+        Issue.objects.visible().open().located()
+        .select_related('category')
+        .filter(**bounding_box(lat, lng, radius_m))
+        .order_by('-created_at')[:MAX_NEARBY_CANDIDATES]
     )
 
     within_radius: List[Dict[str, object]] = []
@@ -274,7 +262,7 @@ def find_similar_open_issues(
                     'category_label': issue.category.name if issue.category else 'Issue',
                     'status': issue.status,
                     'distance_m': round(dist, 1),
-                    'supporter_count': int(getattr(issue, 'supporter_count', 0) or 0),
+                    'supporter_count': issue.supporter_count,
                 }
             )
 

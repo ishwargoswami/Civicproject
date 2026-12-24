@@ -10,18 +10,29 @@ A full-stack civic proof-and-escalation platform connecting citizens, government
 
 ## Features
 
-- **Issues**: Report with photos & location, vote, comment, and track status timelines.
-- **Forum**: Discussions, polls, and petitions.
-- **Events**: Browse, create, RSVP, and volunteer.
-- **Maps**: Interactive Leaflet map with layers, clustering, and filters.
-- **Transparency**: Public spending, projects, milestones, and performance charts.
-- **Auth & Assistant**: Role-based JWT auth with email OTP verification, notifications, and live DB-grounded Civic Assistant.
-- **PWA**: Installable web app with service worker and offline banner.
+- **Report without an account**: photo, map pin, and a tracking code to follow the report. Nearby open reports are shown first, to avoid duplicates.
+- **Support**: one person, one voice. Supporters are told about every step.
+- **Timeline**: every status change, who made it, and photos from citizens.
+- **"Is it really fixed?"**: officials mark an issue as fixed; it closes only when the reporter confirms. A "no" reopens it.
+- **Official complaint number**: link a report to the complaint filed with the city.
+- **Notifications**: in the app and by email, for reporters and supporters.
+- **Moderation**: report and block, with a review queue for administrators.
+- **Map, assistant and installable web app (PWA)**.
+
+### Who can do what
+
+| | Guest | Signed-in citizen | Verified official | Administrator |
+|---|---|---|---|---|
+| Report, browse, map, track, flag content | yes | yes | yes | yes |
+| Support, comment | | yes | yes | yes |
+| Confirm a fix | own report, same device | own or supported | own or supported | own or supported |
+| Take on issues, change status | | | yes | yes |
+| Close without confirmation, moderate | | | | yes |
 
 ## Tech Stack
 
-- **Frontend**: React 18, TypeScript, Vite, Redux Toolkit, React Router 7, Tailwind CSS, Leaflet, Recharts
-- **Backend**: Django 5, DRF, SimpleJWT, PostgreSQL (prod) / SQLite (dev), Gunicorn, Brevo/Resend HTTP API for OTP emails
+- **Frontend**: React 18, TypeScript, Vite, Redux Toolkit, React Router 7, Tailwind CSS, Leaflet
+- **Backend**: Django 5.0, DRF, SimpleJWT, PostgreSQL (prod) / SQLite (dev), Gunicorn, Brevo/Resend HTTP API for OTP emails
 
 ## Local Setup
 
@@ -54,6 +65,8 @@ Runs at `http://localhost:8000/api/`.
 - **Frontend (`.env` / Vercel)**: `VITE_API_BASE_URL`
 - **Backend (`backend/.env` / Render)**:
   - `SECRET_KEY`, `DEBUG=False`, `DATABASE_URL`
+  - `FRONTEND_URL` (your Vercel URL: emails link to it)
+  - `REDIS_URL` (needed with more than one server process, so rate limits and caches are shared)
   - `CORS_ALLOWED_ORIGINS` (your exact Vercel URL, no trailing slash)
   - `BREVO_API_KEY` (or `RESEND_API_KEY`) + `DEFAULT_FROM_EMAIL` for OTP emails on Render Free tier (SMTP ports are blocked)
 
@@ -68,6 +81,12 @@ Runs at `http://localhost:8000/api/`.
 npm run build       # Production build
 npm run typecheck   # TypeScript check
 npm run lint        # ESLint
+npm test            # Frontend tests
+
+cd backend
+python manage.py test                       # Backend tests
+python manage.py send_notification_emails   # Send queued emails; run every few minutes
+python manage.py drop_retired_tables        # List tables of removed features (--delete drops them)
 ```
 
 ## Civic AI Assistance

@@ -18,7 +18,12 @@ const Footer = () => {
   const footerSections = [
     {
       title: 'Support',
-      links: [{ label: 'Report Issue', to: '/dashboard/issues/new' }],
+      links: [
+        { label: 'Report Issue', to: '/dashboard/issues/new' },
+        { label: 'Track a Report', to: '/dashboard/track' },
+        { label: 'Terms of Service', to: '/terms' },
+        { label: 'Privacy Policy', to: '/privacy' },
+      ],
     },
   ];
 
@@ -30,10 +35,10 @@ const Footer = () => {
           <div className="md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
               <Heart className="h-6 w-6 text-blue-500" />
-              <span className="text-lg font-bold text-white">Social Good & Civic Tech</span>
+              <span className="text-lg font-bold text-white">Civic Platform</span>
             </div>
             <p className="text-gray-400 mb-6">
-              Empowering communities through technology and innovation for a better tomorrow.
+              Report local problems, follow what happens, and check that they are really fixed.
             </p>
             <div className="flex space-x-4">
               {socialLinks.map((social) => (
@@ -73,7 +78,7 @@ const Footer = () => {
 
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-gray-400 text-sm">
-            © {new Date().getFullYear()} Social Good & Civic Tech. All rights reserved.
+            © {new Date().getFullYear()} Civic Platform. All rights reserved.
           </p>
           <p className="text-gray-400 text-sm mt-4 md:mt-0">
             Built with ❤️ for positive social impact

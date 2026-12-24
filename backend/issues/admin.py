@@ -6,7 +6,6 @@ from .models import (
     IssueSupport,
     IssueStatusHistory,
     IssueVerification,
-    IssueVote,
     IssueComment,
     IssueTimeline,
     IssueSubscription,
@@ -33,8 +32,8 @@ class IssueAdmin(admin.ModelAdmin):
         'sla_due_at',
         'created_at',
     ]
-    list_filter = ['category', 'priority', 'status', 'created_at']
-    search_fields = ['title', 'description', 'area', 'address', 'official_token']
+    list_filter = ['category', 'priority', 'status', 'is_hidden', 'created_at']
+    search_fields = ['title', 'description', 'area', 'address', 'official_token', 'tracking_code']
     date_hierarchy = 'created_at'
     raw_id_fields = ['reported_by', 'assigned_to']
 
@@ -65,13 +64,6 @@ class IssueImageAdmin(admin.ModelAdmin):
     list_display = ['issue', 'uploaded_by', 'created_at']
     list_filter = ['created_at']
     raw_id_fields = ['issue', 'uploaded_by']
-
-
-@admin.register(IssueVote)
-class IssueVoteAdmin(admin.ModelAdmin):
-    list_display = ['issue', 'user', 'created_at']
-    list_filter = ['created_at']
-    raw_id_fields = ['issue', 'user']
 
 
 @admin.register(IssueComment)

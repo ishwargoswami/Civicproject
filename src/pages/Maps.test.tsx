@@ -33,16 +33,12 @@ describe('Maps page controls', () => {
                 coordinates: { latitude: 23.0225, longitude: 72.5714 },
               },
             ],
-            events: [],
-            facilities: [],
-            districts: [],
-            layers: [],
+            truncated: false,
           },
           statistics: null,
           isLoading: false,
           error: null,
-          selectedLayers: ['issues'],
-          filters: { layers: ['issues'], enable_clustering: true, cluster_distance: 50 },
+          filters: {},
         }),
       },
     });
@@ -60,5 +56,6 @@ describe('Maps page controls', () => {
     expect(html).not.toContain('Facilities');
     expect(html).not.toContain('Districts');
     expect(html).not.toContain('Events');
+    expect(html).not.toContain('layers');
   });
 });

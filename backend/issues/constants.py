@@ -86,3 +86,7 @@ OFFICIAL_ROLES = ('official', 'admin')
 MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+
+# Ceilings that keep one request from loading an entire city.
+MAX_NEARBY_RADIUS_M = 5000
+MAX_NEARBY_CANDIDATES = 500

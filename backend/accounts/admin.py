@@ -76,12 +76,11 @@ class UserProfileAdmin(admin.ModelAdmin):
     """Admin interface for UserProfile model"""
     
     list_display = [
-        'user', 'community_score', 'issues_reported', 'issues_resolved',
-        'forum_posts', 'events_attended', 'created_at'
+        'user', 'language', 'theme', 'created_at'
     ]
     list_filter = ['theme', 'language', 'timezone', 'created_at']
     search_fields = ['user__email', 'user__first_name', 'user__last_name']
-    ordering = ['-community_score', '-created_at']
+    ordering = ['-created_at']
     
     fieldsets = (
         ('User', {'fields': ('user',)}),
@@ -91,13 +90,6 @@ class UserProfileAdmin(admin.ModelAdmin):
         }),
         ('Preferences', {
             'fields': ('timezone', 'language', 'theme')
-        }),
-        ('Statistics', {
-            'fields': (
-                'issues_reported', 'issues_resolved', 'forum_posts',
-                'events_attended', 'community_score'
-            ),
-            'classes': ('collapse',)
         }),
         ('Privacy Settings', {
             'fields': ('show_email', 'show_phone', 'show_address'),

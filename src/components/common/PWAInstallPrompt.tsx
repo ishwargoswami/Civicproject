@@ -33,6 +33,11 @@ const PWAInstallPrompt: React.FC = () => {
     const schedulePrompt = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
+        // Never cover the form of someone who is reporting a problem.
+        if (window.location.pathname.endsWith('/issues/new')) {
+          schedulePrompt();
+          return;
+        }
         setCanNativeInstall(pwaInstaller.canInstall());
         setShowPrompt(true);
       }, SHOW_DELAY_MS);
@@ -52,8 +57,10 @@ const PWAInstallPrompt: React.FC = () => {
     window.addEventListener('pwa-install-available', handleInstallAvailable);
     window.addEventListener('pwa-installed', handleInstalled);
 
-    // Show on ALL devices/browsers (native prompt when available, instructions fallback on iOS/mobile/etc.)
-    schedulePrompt();
+    // iPhones never offer a prompt, so show how to do it by hand. Other
+    // browsers fire the event above when installing is possible.
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) schedulePrompt();
+    else if (pwaInstaller.canInstall()) handleInstallAvailable();
 
     return () => {
       if (timer) clearTimeout(timer);
@@ -121,7 +128,7 @@ const PWAInstallPrompt: React.FC = () => {
                 Install Civic Platform
               </h3>
               <p className="text-xs sm:text-sm text-white/90 mb-3">
-                Install our app for quick access, offline support, and a native experience on any device.
+                Open it from your home screen, like any other app.
               </p>
 
               {/* Show platform-specific instructions when native prompt isn't supported */}

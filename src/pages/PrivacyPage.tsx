@@ -23,21 +23,21 @@ const PrivacyPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-white">Information We Collect</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              We store your account name, email address for authentication and OTP verification, optional phone number if you enable WhatsApp alerts, and the location coordinates and photos you explicitly submit with an issue report.
+              With an account we store your name, your email address for sign-in and updates, and the phone number, address and bio you choose to add. With a report we store its text, photos and map pin. If you report without an account, we do not ask who you are. Your browser keeps a private key that proves the report is yours.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-white">How Location &amp; Contact Data Are Protected</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              Public issue feeds show your display name and the confirmed issue pin. Your email address and phone number are never exposed on public issue responses. Location capture only runs when you choose to share GPS coordinates or place a pin on the map.
+              Others see your first name, the first letter of your last name, and the issue pin. Your email address, phone number and official complaint number are never public. Camera and location details hidden inside photos are removed when you upload them. Location capture only runs when you choose to share GPS coordinates or place a pin on the map.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-white">Managing Your Preferences</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              You can update your profile details, remove a verified phone number, or change notification settings at any time in Dashboard Settings.
+              You can change your profile, turn off emails, and block people at any time in Settings.
             </p>
           </section>
         </div>

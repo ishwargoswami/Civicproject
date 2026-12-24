@@ -1,19 +1,17 @@
 """Grounded multi-lingual Civic Assistant backed by live DB context, SLA constants, and routing."""
 from __future__ import annotations
 
-import math
 import time
 from typing import Dict, List, Optional, Tuple
 
 from django.db.models import Count
 
-from issues.constants import CANONICAL_CATEGORY_SPECS, OPEN_STATUSES
+from issues.constants import CANONICAL_CATEGORY_SPECS, MAX_NEARBY_CANDIDATES
 from issues.models import Issue
-from issues.services import haversine_meters
+from issues.geo import bounding_box, haversine_meters
 
 from .classifier import get_classifier
 from .language import detect_language
-from .providers import get_llm_provider
 from .routing import detect_supported_city, suggest_routing
 
 ASSISTANT_MODEL_VERSION = 'grounded-assistant-v1.0'
@@ -45,7 +43,7 @@ INTENT_KEYWORDS: Dict[str, Tuple[str, ...]] = {
         'support', 'सत्यापित', 'स्थिति', 'ચકાસણી', 'સ્થિતિ',
     ),
     'account': (
-        'account', 'profile', 'password', 'settings', 'notification', 'whatsapp',
+        'account', 'profile', 'password', 'settings', 'notification',
         'सेटिंग', 'प्रोफाइल', 'સેટિંગ્સ',
     ),
 }
@@ -122,23 +120,13 @@ def _format_nearby_response(
     longitude: Optional[float],
     area_hint: str = '',
 ) -> Tuple[str, Dict[str, object]]:
-    open_qs = Issue.objects.select_related('category').filter(status__in=OPEN_STATUSES)
+    open_qs = Issue.objects.visible().open().select_related('category')
 
     if latitude is not None and longitude is not None and not (latitude == 0.0 and longitude == 0.0):
         radius_m = 2000.0
-        lat_delta = radius_m / 111_000.0
-        cos_lat = max(abs(math.cos(math.radians(latitude))), 0.01)
-        lng_delta = radius_m / (111_000.0 * cos_lat)
-        candidates = (
-            open_qs.annotate(supporters=Count('supports', distinct=True))
-            .filter(
-                latitude__isnull=False,
-                longitude__isnull=False,
-                latitude__range=(latitude - lat_delta, latitude + lat_delta),
-                longitude__range=(longitude - lng_delta, longitude + lng_delta),
-            )
-            .exclude(latitude=0, longitude=0)
-        )
+        candidates = open_qs.located().filter(
+            **bounding_box(latitude, longitude, radius_m)
+        )[:MAX_NEARBY_CANDIDATES]
         matched = []
         for item in candidates:
             dist = haversine_meters(latitude, longitude, float(item.latitude), float(item.longitude))
@@ -151,7 +139,7 @@ def _format_nearby_response(
                 {'nearby_count': 0, 'mode': 'coords'},
             )
         lines = [
-            f'- Issue #{str(item.id)[:8]} ({round(dist)}m, {item.status}, {item.supporters} support): {item.title[:60]}'
+            f'- Issue #{str(item.id)[:8]} ({round(dist)}m, {item.status}, {item.supporter_count} support): {item.title[:60]}'
             for dist, item in matched[:3]
         ]
         return (
@@ -226,13 +214,6 @@ class GroundedCivicAssistant:
         lang = detect_language(user_message)
         intent = detect_assistant_intent(user_message)
         facts: Dict[str, object] = {'language': lang, 'intent': intent}
-
-        # Optional provider stub (disabled by default; zero paid calls in tests/default)
-        provider = get_llm_provider()
-        _provider_res = provider.complete(
-            system_prompt='Civic assistant grounded helper',
-            user_prompt=user_message[:500],
-        )
 
         if intent == 'my_issues':
             reply, extra = _format_my_issues_response(user, lang)

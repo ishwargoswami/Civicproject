@@ -124,14 +124,6 @@ const chatbotService = {
     });
     return response.data;
   },
-
-  /**
-   * Get my chat sessions
-   */
-  async getMySessions(): Promise<any> {
-    const response = await api.get('/chatbot/sessions/mine/');
-    return response.data;
-  },
 };
 
 export default chatbotService;

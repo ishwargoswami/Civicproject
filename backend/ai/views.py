@@ -1,7 +1,7 @@
 """API endpoints for AI report suggestions, priority hints, escalation drafts, insights, and decision logs."""
 from __future__ import annotations
 
-from django.db.models import Count
+from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import (
@@ -11,10 +11,10 @@ from rest_framework.decorators import (
     throttle_classes,
 )
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 
+from core.throttles import AISuggestThrottle
 from issues.models import Issue
 
 from .classifier import get_classifier
@@ -37,12 +37,8 @@ from .serializers import (
 from .similarity import find_similar_open_issues
 
 
-class AISuggestThrottle(ScopedRateThrottle):
-    scope = 'ai_suggest'
-
-
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 @throttle_classes([AISuggestThrottle])
 @parser_classes([JSONParser, MultiPartParser, FormParser])
 def suggest_report(request):
@@ -207,24 +203,21 @@ def decision_feedback(request, decision_id):
 def issue_priority_hint(request, issue_id):
     """Compute explainable priority prediction for an existing issue (advisory only)."""
     issue = get_object_or_404(
-        Issue.objects.select_related('category').annotate(
-            supporter_count=Count('supports', distinct=True)
-        ),
+        Issue.objects.visible().select_related('category'),
         id=issue_id,
     )
     cat_slug = issue.category.slug if issue.category else 'road_pothole'
-    supporter_count = int(getattr(issue, 'supporter_count', 0) or 0)
     prediction = get_priority_predictor().predict(
         text=f'{issue.title} {issue.description}'.strip(),
         category=cat_slug,
-        supporter_count=supporter_count,
+        supporter_count=issue.supporter_count,
     )
     return Response(
         {
             'issue_id': str(issue.id),
             'current_priority': issue.priority,
             'overridden_from_ai': issue.priority != prediction['level'],
-            'supporter_count': supporter_count,
+            'supporter_count': issue.supporter_count,
             'human_override_allowed': True,
             'prediction': prediction,
         },
@@ -245,7 +238,7 @@ def issue_escalation_draft(request, issue_id):
         )
 
     issue = get_object_or_404(
-        Issue.objects.select_related('category', 'assigned_to'),
+        Issue.objects.visible().select_related('category', 'assigned_to'),
         id=issue_id,
     )
     language = serializer.validated_data['language']
@@ -276,4 +269,6 @@ def ai_insights(request):
         days = int(raw_days)
     except (TypeError, ValueError):
         days = 30
-    return Response(compute_ai_insights(window_days=days), status=status.HTTP_200_OK)
+    return Response(cache.get_or_set(
+        f'ai-insights:{days}', lambda: compute_ai_insights(window_days=days), 60
+    ))
