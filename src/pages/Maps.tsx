@@ -27,6 +27,9 @@ import {
   isValidCoordinatePair,
   pickInitialMapViewport,
 } from '../utils/location';
+import { getAreaChoice } from '../utils/myArea';
+
+const AREA_MAP_ZOOM = 12;
 
 /** A search looks at the whole city, not only at the visible part of the map. */
 function withoutSearch(filters: Filters): Filters {
@@ -111,6 +114,14 @@ const Maps: React.FC = () => {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Open on the person's own area, not on whichever issue is newest in India.
+  useEffect(() => {
+    const { area, scope } = getAreaChoice();
+    if (!area || scope !== 'near') return;
+    hasAutoCenteredRef.current = true;
+    updateViewport([area.latitude, area.longitude], AREA_MAP_ZOOM);
   }, []);
 
   // Once real issues arrive and user hasn't centered via GPS or search, center on first pinned issue.

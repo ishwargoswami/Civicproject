@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileText } from 'lucide-react';
+import { APP_NAME } from '../utils/brand';
 
 const TermsPage: React.FC = () => {
   return (
@@ -21,7 +22,7 @@ const TermsPage: React.FC = () => {
           </div>
 
           <p className="text-sm text-gray-300 leading-relaxed">
-            Civic Platform lets residents document local infrastructure, sanitation, water, and streetlighting issues using photos, location pins, and community verification.
+            {APP_NAME} is a service that lets residents document local infrastructure, sanitation, water, and streetlighting issues using photos, location pins, and community verification.
           </p>
 
           <section className="space-y-2">

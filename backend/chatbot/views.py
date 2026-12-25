@@ -5,14 +5,13 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from django.utils import timezone
 from django.db import models
 from django.db.models import Count, Avg
 import logging
 import math
 import uuid
 
-from core.throttles import AIChatThrottle
+from core.throttles import AIChatThrottle, ChatStartThrottle
 from ai.assistant import get_grounded_assistant
 from ai.decision_log import hash_input_payload, record_ai_decision
 from .models import ChatSession, ChatMessage, ChatFeedback, CommonQuestion
@@ -53,6 +52,7 @@ def contains_legacy_claim(text):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([ChatStartThrottle])
 def start_chat_session(request):
     """
     Start a new chat session
@@ -77,25 +77,14 @@ def start_chat_session(request):
             user_metadata=user_metadata
         )
         
-        # Send welcome message
-        assistant = get_grounded_assistant()
-        welcome_message = f"""Hi{' ' + user.get_full_name() if user else ''}! I'm your Civic Assistant.
-
-I use live platform data and municipal lookup tables to help you with:
-- Checking your reported issues and statuses
-- Finding open issues nearby or checking category target SLAs
-- Looking up Gandhinagar / Ahmedabad department routing
-- Reporting, supporting, and verifying fixes with before/after photos
-
-What can I help you with today?"""
-
+        welcome_message, quick_replies = get_grounded_assistant().welcome(user)
         welcome_msg = ChatMessage.objects.create(
             session=session,
             sender='bot',
             message=welcome_message,
-            quick_replies=assistant.get_quick_replies('general')
+            quick_replies=quick_replies,
         )
-        
+
         return Response({
             'session_id': session_id,
             'message': 'Chat session started',
@@ -180,10 +169,6 @@ def send_message(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    # Update last message time
-    session.last_message_at = timezone.now()
-    session.save()
-
     # Save user message
     user_msg = ChatMessage.objects.create(
         session=session,
@@ -204,7 +189,11 @@ def send_message(request):
         latitude=lat,
         longitude=lng,
         area=area_hint,
+        memory=session.context_data,
     )
+    # Remembered for follow-up questions such as "and how long will it take?"
+    session.context_data = result['memory']
+    session.save(update_fields=['context_data', 'last_message_at'])
 
     bot_msg = ChatMessage.objects.create(
         session=session,
@@ -295,6 +284,7 @@ def get_chat_history(request, session_id):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AIChatThrottle])
 def rate_message(request):
     """
     Rate a chatbot response
@@ -304,27 +294,32 @@ def rate_message(request):
     helpful = request.data.get('helpful', True)
     comment = request.data.get('comment', '')
     
-    if not message_id or not rating:
+    if rating not in dict(ChatFeedback.RATING_CHOICES):
         return Response(
-            {'error': 'message_id and rating are required'},
+            {'error': 'message_id and a rating from 1 to 5 are required'},
             status=status.HTTP_400_BAD_REQUEST
         )
-    
+
     try:
-        message = ChatMessage.objects.get(id=message_id, sender='bot')
-    except ChatMessage.DoesNotExist:
+        message = ChatMessage.objects.select_related('session').get(
+            id=message_id, sender='bot'
+        )
+    except (ChatMessage.DoesNotExist, TypeError, ValueError):
         return Response(
             {'error': 'Message not found'},
             status=status.HTTP_404_NOT_FOUND
         )
     
-    # Create feedback
+    auth_error = _authorize_chat_session(request, message.session)
+    if auth_error is not None:
+        return auth_error
+
     feedback = ChatFeedback.objects.create(
         message=message,
         user=request.user if request.user.is_authenticated else None,
         rating=rating,
-        helpful=helpful,
-        comment=comment
+        helpful=bool(helpful),
+        comment=str(comment or '')[:1000]
     )
     
     return Response({
@@ -396,6 +391,7 @@ def get_common_questions(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AIChatThrottle])
 def ask_common_question(request):
     """
     Get answer to a common question by ID

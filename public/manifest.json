@@ -1,7 +1,7 @@
 {
-  "name": "Civic Platform - Social Good & Community Engagement",
-  "short_name": "Civic Platform",
-  "description": "Connect citizens, officials, and community leaders for social impact",
+  "name": "Theek Hua? - Report local problems",
+  "short_name": "Theek Hua?",
+  "description": "Report it. Track it. Confirm it's fixed.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

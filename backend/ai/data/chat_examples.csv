@@ -1,0 +1,959 @@
+intent,text
+greeting,hi
+greeting,hello
+greeting,hey there
+greeting,good morning
+greeting,good evening
+greeting,namaste
+greeting,kem cho
+greeting,kaise ho
+greeting,hello how are you
+greeting,नमस्ते
+greeting,हेलो
+greeting,आप कैसे हैं
+greeting,નમસ્તે
+greeting,કેમ છો
+greeting,હેલો
+thanks,thanks
+thanks,thank you so much
+thanks,great that helped
+thanks,ok got it
+thanks,bye
+thanks,nice work
+thanks,dhanyavaad
+thanks,shukriya bhai
+thanks,aabhar
+thanks,धन्यवाद
+thanks,बहुत शुक्रिया
+thanks,આભાર
+thanks,ખૂબ ખૂબ આભાર
+about,who are you
+about,what can you do
+about,help
+about,i need help
+about,what is this website
+about,what is this app for
+about,are you a robot or a human
+about,is this a government website
+about,is it free to use
+about,how can you help me
+about,tum kaun ho
+about,aap kya kar sakte ho
+about,ye website kya hai
+about,madad chahiye
+about,tame kon cho
+about,aa website shu che
+about,आप कौन हैं
+about,मदद चाहिए
+about,यह वेबसाइट क्या है
+about,आप क्या कर सकते हैं
+about,તમે કોણ છો
+about,મદદ જોઈએ છે
+about,આ વેબસાઈટ શું છે
+about,તમે શું કરી શકો છો
+report_issue,how do i report an issue
+report_issue,how to file a complaint
+report_issue,i want to report a problem
+report_issue,i want to complain
+report_issue,where do i submit a complaint
+report_issue,register a new complaint
+report_issue,create a new report
+report_issue,how can i add a photo of the problem
+report_issue,steps to report
+report_issue,complaint kaise kare
+report_issue,shikayat kaise darj kare
+report_issue,mujhe complaint karni hai
+report_issue,report kaise karu
+report_issue,fariyad kevi rite karvi
+report_issue,mare fariyad karvi che
+report_issue,शिकायत कैसे दर्ज करें
+report_issue,मुझे शिकायत करनी है
+report_issue,समस्या की रिपोर्ट कैसे करें
+report_issue,नई शिकायत दर्ज करनी है
+report_issue,ફરિયાદ કેવી રીતે નોંધાવવી
+report_issue,મારે ફરિયાદ કરવી છે
+report_issue,નવી ફરિયાદ નોંધાવવી છે
+report_issue,રિપોર્ટ કેવી રીતે કરવો
+my_issues,show my issues
+my_issues,my reports
+my_issues,what is the status of my complaint
+my_issues,show my issues status
+my_issues,how many issues have i reported
+my_issues,what happened to my complaint
+my_issues,any update on my report
+my_issues,is my complaint solved yet
+my_issues,list the problems i reported
+my_issues,meri complaint ka kya hua
+my_issues,meri shikayat ka status batao
+my_issues,mere issues dikhao
+my_issues,mari fariyad nu shu thayu
+my_issues,मेरी शिकायत का क्या हुआ
+my_issues,मेरी शिकायत का स्टेटस बताएं
+my_issues,मेरी रिपोर्ट दिखाओ
+my_issues,મારી ફરિયાદનું શું થયું
+my_issues,મારી ફરિયાદની સ્થિતિ બતાવો
+my_issues,મારી ફરિયાદો બતાવો
+track_code,how do i track with a code
+track_code,where is my tracking code
+track_code,i have a tracking code
+track_code,i lost my tracking code
+track_code,track my report
+track_code,track complaint number
+track_code,what is a tracking code
+track_code,check status by code
+track_code,i reported without login how do i find it again
+track_code,tracking code kaha milega
+track_code,code se status kaise dekhe
+track_code,ट्रैकिंग कोड कहाँ मिलेगा
+track_code,कोड से स्थिति कैसे देखें
+track_code,ટ્રેકિંગ કોડ ક્યાં મળશે
+track_code,કોડથી સ્થિતિ કેવી રીતે જોવી
+nearby_issues,show problems near me
+nearby_issues,nearby issues
+nearby_issues,what are the issues in my area
+nearby_issues,open complaints around here
+nearby_issues,problems in my village
+nearby_issues,issues in navrangpura
+nearby_issues,what problems are reported in gandhinagar
+nearby_issues,any complaints near my house
+nearby_issues,mere aas paas ke issues
+nearby_issues,mere area me kya problem hai
+nearby_issues,aaspas ni samasya batavo
+nearby_issues,मेरे आसपास की समस्याएं
+nearby_issues,मेरे इलाके में क्या समस्याएं हैं
+nearby_issues,पास की शिकायतें दिखाओ
+nearby_issues,મારી આસપાસની સમસ્યાઓ
+nearby_issues,નજીકની ફરિયાદો બતાવો
+nearby_issues,મારા વિસ્તારમાં કઈ સમસ્યા છે
+area_summary,give me a summary of my area
+area_summary,how is my area doing
+area_summary,how many issues are fixed
+area_summary,how many problems were solved
+area_summary,statistics of my city
+area_summary,total complaints and solved complaints
+area_summary,area report card
+area_summary,what is the biggest problem in my area
+area_summary,mere area ka summary do
+area_summary,kitni complaint solve hui
+area_summary,ketli fariyad ukelai
+area_summary,मेरे इलाके का सारांश
+area_summary,कितनी शिकायतें हल हुईं
+area_summary,कुल कितनी समस्याएं ठीक हुईं
+area_summary,મારા વિસ્તારનો સારાંશ
+area_summary,કેટલી ફરિયાદો ઉકેલાઈ
+area_summary,કુલ કેટલી સમસ્યા ઠીક થઈ
+sla_lookup,how long does it take to fix
+sla_lookup,how many days to repair a pothole
+sla_lookup,when will it be fixed
+sla_lookup,what are the sla days
+sla_lookup,target time for garbage
+sla_lookup,what is the deadline
+sla_lookup,repair time for street light
+sla_lookup,kitne din lagenge
+sla_lookup,kab tak theek hoga
+sla_lookup,ketla divas lagshe
+sla_lookup,kyare thik thashe
+sla_lookup,कितने दिन लगेंगे
+sla_lookup,कब तक ठीक होगा
+sla_lookup,ठीक होने में कितना समय लगता है
+sla_lookup,કેટલા દિવસ લાગશે
+sla_lookup,ક્યારે ઠીક થશે
+sla_lookup,રિપેર થતાં કેટલો સમય લાગે
+routing_lookup,which department handles garbage
+routing_lookup,who is responsible for street lights
+routing_lookup,whom should i contact for water supply
+routing_lookup,which office fixes roads
+routing_lookup,who handles drainage in gandhinagar
+routing_lookup,is it amc or gmc work
+routing_lookup,who will fix this
+routing_lookup,kaun sa vibhag theek karega
+routing_lookup,kis department me jaye
+routing_lookup,sadak kaun theek karta hai
+routing_lookup,kayo vibhag jova
+routing_lookup,कौन सा विभाग ठीक करेगा
+routing_lookup,सड़क के लिए किससे संपर्क करें
+routing_lookup,कचरे के लिए कौन जिम्मेदार है
+routing_lookup,કયો વિભાગ જવાબદાર છે
+routing_lookup,રસ્તા માટે કોનો સંપર્ક કરવો
+routing_lookup,ગટર કોણ સાફ કરે છે
+no_response,nobody is responding to my complaint
+no_response,no one is listening
+no_response,no action taken for weeks
+no_response,they are ignoring it
+no_response,the officer is not doing anything
+no_response,what if nobody fixes it
+no_response,it is still not fixed what can i do
+no_response,the deadline is over what now
+no_response,how do i send a reminder
+no_response,koi sunta nahi hai
+no_response,koi jawab nahi de raha
+no_response,abhi tak kuch nahi hua
+no_response,koi sambhaltu nathi
+no_response,haju kai thayu nathi
+no_response,कोई सुनता नहीं है
+no_response,अभी तक कुछ नहीं हुआ
+no_response,कोई कार्रवाई नहीं हुई क्या करूं
+no_response,કોઈ સાંભળતું નથી
+no_response,હજુ કંઈ થયું નથી
+no_response,કોઈ જવાબ આપતું નથી શું કરવું
+verify_fix,how do i confirm it is fixed
+verify_fix,they marked it done but it is not fixed
+verify_fix,the repair was bad
+verify_fix,it broke again after repair
+verify_fix,who closes the issue
+verify_fix,how to reopen an issue
+verify_fix,wrongly marked as resolved
+verify_fix,jhooth bola kaam nahi hua phir bhi done
+verify_fix,kaam pura nahi hua par resolved dikha raha hai
+verify_fix,khotu resolved batave che
+verify_fix,ठीक हुआ यह कैसे बताएं
+verify_fix,काम नहीं हुआ फिर भी पूरा दिखा रहा है
+verify_fix,शिकायत दोबारा कैसे खोलें
+verify_fix,કામ થયું નથી છતાં પૂરું બતાવે છે
+verify_fix,ફરિયાદ ફરી કેવી રીતે ખોલવી
+verify_fix,ઠીક થયું તે કેવી રીતે જણાવવું
+support_issue,how do i support an issue
+support_issue,someone already reported this problem
+support_issue,i have the same problem as my neighbour
+support_issue,what does supporting do
+support_issue,can i vote for an issue
+support_issue,how to follow an issue
+support_issue,same problem pehle se reported hai
+support_issue,support kaise kare
+support_issue,समर्थन कैसे करें
+support_issue,यह समस्या पहले से दर्ज है
+support_issue,સમર્થન કેવી રીતે આપવું
+support_issue,આ સમસ્યા પહેલેથી નોંધાયેલી છે
+how_it_works,how does this work
+how_it_works,what happens after i report
+how_it_works,who sees my report
+how_it_works,what is the process
+how_it_works,who gets the complaint first
+how_it_works,explain the steps from report to repair
+how_it_works,what does the contractor do
+how_it_works,report karne ke baad kya hota hai
+how_it_works,ye kaise kaam karta hai
+how_it_works,fariyad pachi shu thay
+how_it_works,रिपोर्ट करने के बाद क्या होता है
+how_it_works,यह कैसे काम करता है
+how_it_works,ફરિયાદ કર્યા પછી શું થાય છે
+how_it_works,આ કેવી રીતે કામ કરે છે
+records,which officer is slow
+records,who is late
+records,track record of officials
+records,which contractor is the best
+records,score of the ward representative
+records,performance of councillor
+records,compare contractors
+records,kaun sabse late hai
+records,kaun sa officer kaam nahi karta
+records,kayo contractor modo che
+records,कौन देरी कर रहा है
+records,अधिकारी का रिकॉर्ड दिखाओ
+records,ठेकेदार का काम कैसा है
+records,કોણ મોડું કરે છે
+records,અધિકારીનો રેકોર્ડ બતાવો
+records,કોન્ટ્રાક્ટરનું કામ કેવું છે
+privacy,will my name be shown
+privacy,can i report anonymously
+privacy,do i need to login to report
+privacy,is my phone number public
+privacy,is my data safe
+privacy,will the officer know who i am
+privacy,report without an account
+privacy,mera naam dikhega kya
+privacy,bina login ke complaint
+privacy,maru naam dekhashe
+privacy,क्या मेरा नाम दिखेगा
+privacy,बिना लॉगिन के शिकायत कर सकते हैं
+privacy,क्या मेरी जानकारी सुरक्षित है
+privacy,મારું નામ દેખાશે
+privacy,લોગિન વગર ફરિયાદ થઈ શકે
+privacy,મારી માહિતી સુરક્ષિત છે
+account,change my password
+account,i forgot my password
+account,how do i create an account
+account,edit my profile
+account,turn off emails
+account,notification settings
+account,i cannot login
+account,delete my account
+account,password bhul gaya
+account,login nahi ho raha
+account,पासवर्ड बदलना है
+account,पासवर्ड भूल गया
+account,खाता कैसे बनाएं
+account,પાસવર્ડ ભૂલી ગયો
+account,ખાતું કેવી રીતે બનાવવું
+account,સેટિંગ્સ બદલવી છે
+officials,i am a councillor how do i join
+officials,i am a municipal officer
+officials,i am a contractor and want to use this
+officials,how can our panchayat use this app
+officials,how do officials log in
+officials,register as an official
+officials,main officer hu kaise judu
+officials,hu corporator chu
+officials,मैं अधिकारी हूं कैसे जुड़ूं
+officials,हमारी पंचायत कैसे जुड़े
+officials,હું અધિકારી છું કેવી રીતે જોડાવું
+officials,અમારી પંચાયત કેવી રીતે જોડાય
+off_topic,what is the weather today
+off_topic,tell me a joke
+off_topic,who is the prime minister
+off_topic,write a poem
+off_topic,what is 2 plus 2
+off_topic,cricket score
+off_topic,recommend a movie
+off_topic,book a train ticket
+off_topic,write python code
+off_topic,gold price today
+off_topic,who won the match
+off_topic,aaj ka mausam kaisa hai
+off_topic,ek joke sunao
+off_topic,koi gaana sunao
+off_topic,आज मौसम कैसा है
+off_topic,चुटकुला सुनाओ
+off_topic,सोने का भाव क्या है
+off_topic,આજે હવામાન કેવું છે
+off_topic,જોક કહો
+off_topic,ક્રિકેટનો સ્કોર શું છે
+problem,there is garbage outside my house
+problem,there is a big pothole on our road
+problem,street light is not working
+problem,the street light has been off for a week
+problem,water is leaking from the pipe
+problem,no water supply since two days
+problem,drain is blocked and smells bad
+problem,sewage is overflowing on the street
+problem,garbage has not been collected
+problem,road is broken
+problem,open manhole near the school
+problem,an electric wire is hanging
+problem,ghar ke bahar kachra pada hai
+problem,sadak par bada gadda hai
+problem,batti band hai
+problem,paani nahi aa raha
+problem,nali jam ho gayi hai
+problem,rasta par khado che
+problem,gatar ubhray che
+problem,kachro padyo che
+problem,घर के बाहर कचरा पड़ा है
+problem,सड़क पर गड्ढा है
+problem,स्ट्रीट लाइट बंद है
+problem,नाली जाम है
+problem,पानी नहीं आ रहा है
+problem,ઘરની બહાર કચરો પડ્યો છે
+problem,રસ્તા પર ખાડો છે
+problem,સ્ટ્રીટ લાઈટ બંધ છે
+problem,ગટર ઉભરાય છે
+problem,પાણી આવતું નથી
+greeting,hi there how r u
+greeting,तुम कैसे हो
+greeting,તમે કેમ છો
+greeting,મજામાં છો
+about,what help do you give
+area_summary,which problem is most common in our city
+area_summary,sabse zyada kaun si problem hai
+area_summary,सबसे बड़ी समस्या कौन सी है
+routing_lookup,batti kaun theek karta hai
+routing_lookup,kachro kon upade che
+routing_lookup,पानी का विभाग कौन सा है
+routing_lookup,પાણી માટે કયો વિભાગ
+routing_lookup,contact number of the department
+no_response,the officer does not answer my complaint
+no_response,my complaint is being ignored
+no_response,mera complaint koi nahi dekh raha
+no_response,मेरी शिकायत पर कोई ध्यान नहीं देता
+no_response,મારી ફરિયાદ પર કોઈ ધ્યાન આપતું નથી
+verify_fix,reopen my report
+verify_fix,open the complaint again
+verify_fix,problem came back
+verify_fix,wapas kholna hai
+support_issue,vote for a problem
+support_issue,upvote
+support_issue,add my support to a complaint
+how_it_works,शिकायत के बाद आगे क्या
+how_it_works,ફરિયાદ પછી આગળ શું
+how_it_works,what happens to my report afterwards
+records,how is our corporator performing
+records,is our ward member doing good work
+records,कौन सबसे धीमा है
+records,કોણ સૌથી ધીમું છે
+privacy,i do not want to give my name
+privacy,keep me anonymous
+privacy,hide my identity
+privacy,मेरा नाम गुप्त रखें
+account,sign up
+account,register for an account
+account,unsubscribe from emails
+account,too many emails
+account,email band karo
+officials,i am from the municipality
+officials,we are a contractor how to get access
+officials,give me official access
+officials,हम ठेकेदार हैं कैसे जुड़ें
+officials,હું નગરસેવક છું
+officials,અમે કોન્ટ્રાક્ટર છીએ
+off_topic,rain forecast
+off_topic,who is shah rukh khan
+off_topic,i love you
+off_topic,you are stupid
+off_topic,tell me a story
+off_topic,solve my maths homework
+off_topic,what time is it
+off_topic,police phone number
+problem,garbage lying on the road since 3 days
+problem,trash is not picked up for a week
+problem,lights are not working in our lane
+problem,manhole cover is missing
+problem,dirty water on the road
+problem,dead animal on the road
+problem,the tap has no water
+problem,sadak tut gayi hai
+problem,khamba gir gaya hai
+problem,light nathi chalti
+problem,पाइप से पानी बह रहा है
+problem,बिजली का तार लटक रहा है
+problem,બિજલીનો તાર લટકે છે
+problem,પાઈપમાંથી પાણી વહે છે
+greeting,hello sir
+greeting,ram ram
+greeting,सुप्रभात
+thanks,that was helpful thank you
+thanks,ખૂબ આભાર તમારો
+about,what is the use of this site
+about,who made you
+about,ye app kis kaam ka hai
+about,શું મદદ કરી શકો
+report_issue,i want to lodge a complaint
+report_issue,where is the report button
+report_issue,shikayat kahan likhu
+report_issue,समस्या कहाँ बताऊं
+report_issue,ફરિયાદ લખવી છે
+my_issues,did anyone look at my complaint
+my_issues,where has my report reached
+my_issues,mari complaint kya pahochi
+my_issues,मेरी समस्या का स्टेटस क्या है
+track_code,i have a code how to check
+track_code,where can i see the report code
+track_code,code kho gaya
+nearby_issues,anything broken around me
+nearby_issues,list complaints from bopal
+nearby_issues,mere mohalle ki shikayatein
+nearby_issues,મારા ગામની સમસ્યાઓ બતાવો
+area_summary,how many potholes were fixed this year
+area_summary,give report of my town
+area_summary,मेरे गांव का हाल बताओ
+sla_lookup,how soon will they repair it
+sla_lookup,how long should i wait
+sla_lookup,nali saaf hone me kitna time
+sla_lookup,કેટલા દિવસમાં કામ થશે
+routing_lookup,who cleans the drains
+routing_lookup,whose job is it to collect garbage
+routing_lookup,light ke liye kisko bole
+routing_lookup,ખાડા કોણ પૂરે
+no_response,i complained twice and got no answer
+no_response,authorities do not care
+no_response,mahine se koi nahi aaya
+no_response,महीने भर से कोई नहीं आया
+no_response,એક મહિનાથી કોઈ આવ્યું નથી
+verify_fix,contractor lied that work is done
+verify_fix,not repaired but closed
+verify_fix,मरम्मत ठीक से नहीं हुई
+verify_fix,રિપેર કર્યું પણ ફરી તૂટી ગયું
+support_issue,others also face this problem how can they join
+support_issue,meri bhi same problem hai
+support_issue,मैं भी समर्थन देना चाहता हूं
+how_it_works,then what happens
+how_it_works,what is the full procedure
+how_it_works,શું પ્રક્રિયા છે
+records,which officials take too long
+records,rating of contractors
+records,किस अधिकारी ने सबसे अच्छा काम किया
+privacy,will anybody know it was me
+privacy,naam chupana hai
+privacy,મારી ઓળખ છુપી રહેશે
+account,i dont remember my password
+account,login problem
+account,मुझे ईमेल नहीं चाहिए
+officials,i am ward member how to use this
+officials,सरपंच हूं कैसे जुड़ूं
+off_topic,play some music
+off_topic,what is the capital of france
+off_topic,मुझे कहानी सुनाओ
+problem,there is a dead street lamp in my lane
+problem,huge pile of trash next to school
+problem,water has entered our houses
+problem,sewer smell everywhere
+problem,road pe bahut gaddhe hai
+problem,do din se paani nahi aaya
+problem,हमारी गली में अंधेरा है
+problem,नल से गंदा पानी आ रहा है
+problem,શેરીમાં અંધારું છે
+problem,રસ્તા પર પાણી ભરાયું છે
+greeting,ram ram ji
+greeting,jai shri krishna
+greeting,शुभ प्रभात
+greeting,शुभ संध्या
+greeting,જય શ્રી કૃષ્ણ
+greeting,સુપ્રભાત
+greeting,good night
+greeting,yo
+about,what is the purpose of this app
+about,ye kis kaam aata hai
+about,who built this website
+about,यह किस काम का है
+about,આ શેના માટે છે
+report_issue,where can i write my complaint
+report_issue,where is the form
+report_issue,complaint kahan kare
+report_issue,shikayat likhni hai
+report_issue,मैं समस्या कहां लिखूं
+report_issue,ફરિયાદ ક્યાં લખવી
+report_issue,which button do i press to report
+my_issues,has anyone seen my complaint
+my_issues,how far has my complaint reached
+my_issues,meri complaint kahan tak pahunchi
+my_issues,mari fariyad kya pahochi
+my_issues,did my report get approved
+my_issues,मेरी समस्या का क्या हुआ
+track_code,find the code of my report
+track_code,where is the code shown
+track_code,code bhul gaya
+track_code,मेरा कोड खो गया
+track_code,કોડ ભૂલી ગયો
+nearby_issues,list the complaints of ahmedabad
+nearby_issues,show complaints from my colony
+nearby_issues,what is broken around here
+nearby_issues,mere gaon ki samasya
+nearby_issues,hamari society ki shikayatein dikhao
+nearby_issues,मेरे मोहल्ले की शिकायतें
+nearby_issues,મારા મહોલ્લાની ફરિયાદો
+nearby_issues,is there any pothole reported near me
+area_summary,report of our town in numbers
+area_summary,how many were repaired this month
+area_summary,mere gaon ka haal
+area_summary,मेरे शहर का हाल
+area_summary,મારા ગામનો હાલ શું છે
+area_summary,progress in my city
+sla_lookup,how soon will it be repaired
+sla_lookup,how long do i have to wait
+sla_lookup,saaf hone me kitne din
+sla_lookup,theek karne me kitna time lagta hai
+sla_lookup,light kab tak theek hogi
+sla_lookup,कितने दिन में काम होगा
+sla_lookup,કામ ક્યારે થશે
+sla_lookup,expected date of repair
+routing_lookup,who collects garbage
+routing_lookup,who cleans the roads
+routing_lookup,whose job is it
+routing_lookup,whose responsibility is the drain
+routing_lookup,kisko bolna hai light ke liye
+routing_lookup,kiska kaam hai
+routing_lookup,यह किसका काम है
+routing_lookup,બત્તી કોણ રિપેર કરે
+routing_lookup,આ કોનું કામ છે
+routing_lookup,who do i call about water
+no_response,i complained many times but no answer
+no_response,the government does not care
+no_response,nobody came to repair
+no_response,no one has come for a month
+no_response,koi dekhne nahi aaya
+no_response,do mahine ho gaye koi nahi aaya
+no_response,कोई देखने नहीं आया
+no_response,કોઈ જોવા આવ્યું નથી
+verify_fix,the contractor did not do the work but says done
+verify_fix,fake repair photo
+verify_fix,they lied about the repair
+verify_fix,repair theek se nahi hua
+verify_fix,phir se toot gaya
+verify_fix,मरम्मत खराब हुई है
+verify_fix,ठीक करने के बाद फिर टूट गया
+verify_fix,રિપેર બરાબર થયું નથી
+verify_fix,બંધ કરી દીધી પણ કામ નથી થયું
+support_issue,my friends have the same problem can they add their name
+support_issue,mujhe bhi yahi problem hai
+support_issue,मुझे भी यही समस्या है
+support_issue,મને પણ આ જ સમસ્યા છે
+support_issue,join an existing complaint
+how_it_works,what is the next step
+how_it_works,and then what
+how_it_works,poori process kya hai
+how_it_works,प्रक्रिया क्या है
+how_it_works,પ્રક્રિયા સમજાવો
+records,who takes the most time
+records,officials ranking
+records,which department is the slowest
+records,sabse accha contractor kaun
+records,सबसे अच्छा अधिकारी कौन है
+records,સૌથી સારો અધિકારી કોણ
+privacy,will they find out it was me
+privacy,nobody should know i reported
+privacy,naam nahi batana
+privacy,pehchan chupi rahegi
+privacy,मेरी पहचान छुपी रहेगी
+privacy,મારી ઓળખ ગુપ્ત રાખો
+privacy,do i have to log in
+privacy,login zaroori hai kya
+account,cannot sign in
+account,otp not received
+account,i do not want emails
+account,ईमेल बंद करो
+account,ઈમેલ બંધ કરો
+account,લોગિન થતું નથી
+officials,i am sarpanch of my village
+officials,ward member login
+officials,मैं सरपंच हूं
+officials,હું સરપંચ છું
+officials,how can a government department join
+off_topic,play a song
+off_topic,capital of india
+off_topic,translate this
+off_topic,meaning of life
+off_topic,गाना सुनाओ
+off_topic,ગીત વગાડો
+problem,a lamp in our lane is dead
+problem,pile of waste beside the market
+problem,water entered our home after rain
+problem,bad smell everywhere
+problem,road pe gadde hi gadde hai
+problem,kal se light nahi hai
+problem,गली में अंधेरा रहता है
+problem,गंदा पानी आ रहा है
+problem,શેરીમાં પાણી ભરાયું છે
+problem,ગંદું પાણી આવે છે
+problem,કૂતરું મરેલું પડ્યું છે
+greeting,hii bot
+greeting,hello bhai
+greeting,શુભ સવાર
+thanks,perfect thanks
+thanks,बढ़िया धन्यवाद
+about,tell me about this website
+about,are you human
+about,tamaru kaam shu che
+report_issue,how to post a new problem
+report_issue,can you register my complaint
+report_issue,nayi complaint dalni hai
+report_issue,शिकायत दर्ज करवानी है
+report_issue,મારે સમસ્યા જણાવવી છે
+my_issues,tell me the progress of my complaint
+my_issues,is my pothole report done
+my_issues,meri shikayat par kya hua
+my_issues,મારી ફરિયાદ ઉકેલાઈ કે નહીં
+track_code,what do i do with this code
+track_code,i cannot find my code
+track_code,कोड कैसे मिलेगा
+nearby_issues,which roads are bad near sargasan
+nearby_issues,show me what people reported here
+nearby_issues,yahan ki problems batao
+nearby_issues,हमारे गांव की शिकायतें दिखाओ
+nearby_issues,અહીં કઈ ફરિયાદો છે
+area_summary,how is my village doing
+area_summary,number of solved cases in the city
+area_summary,shehar me kitna kaam hua
+area_summary,ગામમાં કેટલું કામ થયું
+sla_lookup,what is the time limit
+sla_lookup,how many more days
+sla_lookup,garbage kab uthega
+sla_lookup,लाइट कब ठीक होगी
+sla_lookup,ખાડો ક્યારે પુરાશે
+routing_lookup,who should repair this road
+routing_lookup,which authority do i approach
+routing_lookup,paani ki problem kisko bataye
+routing_lookup,नाली कौन साफ करेगा
+routing_lookup,કચરો કોણ લઈ જાય
+no_response,why is nobody fixing this
+no_response,they never reply
+no_response,itne din ho gaye kuch nahi hua
+no_response,अधिकारी सुन नहीं रहे
+no_response,કોઈ ધ્યાન આપતું નથી
+verify_fix,they closed it without doing the work
+verify_fix,same pothole opened up again after two days
+verify_fix,galat close kar diya
+verify_fix,काम अधूरा छोड़ दिया
+verify_fix,કામ અધૂરું છે છતાં બંધ કર્યું
+support_issue,this was already posted by someone should i post again
+support_issue,how do i back a complaint
+support_issue,समर्थन का क्या फायदा
+how_it_works,who will read my report
+how_it_works,what are the stages
+how_it_works,aage kya hoga
+how_it_works,પછી શું થશે
+records,who is the worst performer
+records,how fast is this contractor
+records,officer ka record dikhao
+records,કયો અધિકારી ધીમો છે
+privacy,is it secret
+privacy,can i do it without giving my name
+privacy,number kisi ko dikhega
+privacy,क्या मेरा नंबर सबको दिखेगा
+account,how do i log in
+account,change my email settings
+account,password reset nahi ho raha
+account,ખાતું ખૂલતું નથી
+officials,i am an engineer in the corporation
+officials,contractor registration
+officials,मैं ठेकेदार हूं
+off_topic,who won the election
+off_topic,give me a recipe
+off_topic,તું મારો મિત્ર છે
+problem,no electricity in our street since yesterday
+problem,plastic waste burning behind the school
+problem,road caved in near the temple
+problem,ghar me ganda paani aa raha hai
+problem,nala khula pada hai
+problem,बहुत बदबू आ रही है
+problem,कूड़ेदान भर गया है
+problem,ગટરનું ઢાંકણું ખુલ્લું છે
+greeting,good morning ji
+greeting,શુભ સાંજ
+greeting,hello bot
+report_issue,please register a complaint for me
+report_issue,take my complaint
+report_issue,add a problem
+report_issue,मेरी शिकायत दर्ज करो
+report_issue,મારી ફરિયાદ નોંધો
+report_issue,complaint likhwani hai
+my_issues,is my garbage complaint done
+my_issues,has the pothole i reported been fixed
+my_issues,my complaint solved or not
+my_issues,kya meri complaint solve hui
+my_issues,क्या मेरी शिकायत हल हुई
+my_issues,મારી ફરિયાદ હલ થઈ
+nearby_issues,which street lights are off near navrangpura
+nearby_issues,where are the bad roads
+nearby_issues,garbage complaints near me
+nearby_issues,yahan kya kya problem hai
+nearby_issues,यहां कौन सी समस्याएं हैं
+nearby_issues,અહીં શું સમસ્યા છે
+area_summary,gaon me kitna kaam hua
+area_summary,how much work was done in my town
+area_summary,शहर में कितना काम हुआ
+area_summary,શહેરમાં કેટલું કામ થયું
+area_summary,how many cases are pending
+sla_lookup,time limit for repair
+sla_lookup,how many days are left
+sla_lookup,maximum days allowed
+sla_lookup,when will garbage be picked up
+sla_lookup,kachra kab uthayenge
+sla_lookup,sadak kab banegi
+sla_lookup,सड़क कब बनेगी
+sla_lookup,कचरा कब उठेगा
+sla_lookup,કચરો ક્યારે ઉપાડશે
+sla_lookup,પાણી ક્યારે આવશે
+routing_lookup,which authority is responsible
+routing_lookup,where should i go for this problem
+routing_lookup,kahan shikayat bheju kis office me
+routing_lookup,किस दफ्तर में जाऊं
+routing_lookup,કઈ કચેરીમાં જવું
+routing_lookup,सड़क किसकी जिम्मेदारी है
+no_response,why has nothing been done
+no_response,no reply from anyone
+no_response,nobody comes even after complaining
+no_response,kitni baar complaint kari koi nahi aata
+no_response,इतने दिन हो गए कुछ नहीं हुआ
+no_response,આટલા દિવસ થયા કંઈ થયું નહીં
+verify_fix,the same road broke again
+verify_fix,garbage is back after cleaning
+verify_fix,work is incomplete but closed
+verify_fix,aadha kaam karke chhod diya
+verify_fix,आधा काम करके छोड़ दिया
+verify_fix,અડધું કામ કરીને છોડી દીધું
+support_issue,back an existing report
+support_issue,should i report again if it is already there
+support_issue,what is the benefit of support
+support_issue,સમર્થન આપવાથી શું ફાયદો
+how_it_works,who reads the complaint
+how_it_works,what comes after this
+how_it_works,iske baad kya
+how_it_works,इसके बाद क्या होगा
+how_it_works,આના પછી શું
+how_it_works,stages of a complaint
+records,worst officer
+records,contractor performance history
+records,is the contractor fast or slow
+records,अधिकारी कितना समय लेते हैं
+records,અધિકારી કેટલો સમય લે છે
+privacy,is it confidential
+privacy,will it stay secret
+privacy,report secretly
+privacy,mobile number dikhta hai kya
+privacy,गुप्त शिकायत
+privacy,ગુપ્ત રીતે ફરિયાદ
+account,how to log in
+account,log in to my account
+account,where do i sign in
+account,where are the settings
+account,लॉगिन कैसे करें
+account,લોગિન કેવી રીતે કરવું
+officials,contractor sign up
+officials,register my contractor company
+officials,i am an engineer at the municipality
+officials,ठेकेदार पंजीकरण
+officials,કોન્ટ્રાક્ટર નોંધણી
+off_topic,you are my friend
+off_topic,how to cook rice
+off_topic,election results
+off_topic,तुम मेरे दोस्त हो
+off_topic,તું ગાંડો છે
+problem,ghar ke bahar problem hai
+problem,there is a problem outside my home
+problem,mere ghar ke paas samasya hai
+problem,कूड़ादान भरा हुआ है
+problem,कचरे का ढेर लगा है
+problem,બહુ દુર્ગંધ આવે છે
+problem,ગટર ખુલ્લી છે
+problem,power is out in our street
+problem,somebody is burning waste
+problem,बदबू से परेशान हैं
+problem,stray dogs and cattle on the road
+problem,tree has fallen on the road
+greeting,heyy
+greeting,good afternoon
+greeting,namaste ji
+greeting,नमस्कार
+greeting,કેમ છો તમે
+thanks,thanku
+thanks,ok thanks a lot
+thanks,bahut dhanyavaad
+thanks,धन्यवाद जी
+thanks,તમારો આભાર
+about,can you help me please
+about,what do you do
+about,is this run by the government
+about,aap kaun ho
+about,मुझे मदद चाहिए
+about,તમે કોણ છો ભાઈ
+report_issue,how can i make a complaint
+report_issue,where can i register my complaint
+report_issue,hw to reprt a problem
+report_issue,complain kaise karte hai
+report_issue,शिकायत कहाँ करें
+report_issue,ફરિયાદ ક્યાં કરવી
+my_issues,has my complaint been solved
+my_issues,update on my complaint please
+my_issues,where are my reports
+my_issues,meri report ka kya hua
+my_issues,मेरी शिकायत कहाँ तक पहुंची
+my_issues,મારી ફરિયાદ ક્યાં પહોંચી
+track_code,where do i enter my tracking code
+track_code,forgot tracking code
+track_code,how to track complaint
+track_code,tracking code kya hota hai
+track_code,ट्रैकिंग कोड क्या है
+track_code,ટ્રેકિંગ કોડ ખોવાઈ ગયો
+nearby_issues,what issues are there near me
+nearby_issues,problems around my home
+nearby_issues,complaints in kudasan
+nearby_issues,mere gaon ki problems dikhao
+nearby_issues,आसपास क्या समस्याएं हैं
+nearby_issues,નજીકમાં કઈ સમસ્યાઓ છે
+area_summary,summary of my city
+area_summary,how many complaints got solved
+area_summary,what is the most common problem here
+area_summary,mere sheher ka summary
+area_summary,कितनी समस्याएं हल हुई हैं
+area_summary,મારા ગામનો સારાંશ આપો
+sla_lookup,how much time will it take
+sla_lookup,how many days for garbage pickup
+sla_lookup,when will the light be repaired
+sla_lookup,kitna time lagega
+sla_lookup,कितना समय लगेगा
+sla_lookup,કેટલો સમય લાગશે
+routing_lookup,which department is responsible for potholes
+routing_lookup,who should i contact about sewage
+routing_lookup,who repairs street lights
+routing_lookup,kachra kaun uthata hai
+routing_lookup,पानी के लिए कौन सा विभाग है
+routing_lookup,લાઈટ માટે કયો વિભાગ છે
+no_response,no one is doing anything
+no_response,nothing happened after one month
+no_response,officer ignores my complaint
+no_response,koi kuch nahi kar raha
+no_response,कोई जवाब नहीं दे रहा
+no_response,કોઈ કંઈ કરતું નથી
+verify_fix,it says resolved but nothing was repaired
+verify_fix,can i reopen my complaint
+verify_fix,the pothole came back after the repair
+verify_fix,kaam nahi hua aur close kar diya
+verify_fix,बिना काम किए पूरा दिखा दिया
+verify_fix,કામ કર્યા વગર પૂરું બતાવ્યું
+support_issue,my neighbour already reported it can i join
+support_issue,how to upvote a problem
+support_issue,why should i support an issue
+support_issue,समस्या का समर्थन कैसे करूं
+support_issue,હું સમર્થન કેવી રીતે કરું
+how_it_works,what happens next after reporting
+how_it_works,explain how it works
+how_it_works,where does my report go
+how_it_works,complaint ke baad kya hoga
+how_it_works,शिकायत के बाद क्या होगा
+how_it_works,ફરિયાદ પછી શું થશે
+records,show late officers
+records,which contractor is slowest
+records,how good is our ward member
+records,sabse slow contractor kaun hai
+records,सबसे देर कौन करता है
+records,સૌથી મોડું કોણ કરે છે
+privacy,can people see my name
+privacy,is login required
+privacy,i want to stay anonymous
+privacy,kya mera number dikhega
+privacy,क्या लॉगिन जरूरी है
+privacy,શું મારો નંબર દેખાશે
+account,reset password
+account,how to sign up
+account,stop sending me emails
+account,account kaise banaye
+account,पासवर्ड कैसे बदलें
+account,પાસવર્ડ કેવી રીતે બદલવો
+officials,i work for the municipality can i get access
+officials,we are a contractor company how to join
+officials,our gram panchayat wants to join
+officials,मैं पार्षद हूं
+officials,હું કોર્પોરેટર છું
+off_topic,will it rain tomorrow
+off_topic,sing a song
+off_topic,who is virat kohli
+off_topic,mujhe ek kahani sunao
+off_topic,आज का क्रिकेट स्कोर
+off_topic,એક વાર્તા કહો
+problem,garbge lying near my home for 5 days
+problem,huge hole in the road near temple
+problem,our lane is dark at night the lamp is dead
+problem,dirty water coming in the tap
+problem,gutter is overflowing in front of shop
+problem,footpath is broken
+problem,mere ghar ke samne gadda hai
+problem,gali me kachra pada hua hai
+problem,सड़क टूटी हुई है
+problem,गली की लाइट खराब है
+problem,રસ્તો તૂટી ગયો છે
+problem,કચરો ઉપાડતા નથી
+problem,બત્તી ચાલુ થતી નથી
+problem,રાત્રે અંધારું રહે છે
+problem,બે દિવસથી કચરો લેવા આવ્યા નથી
+problem,રસ્તો ખરાબ છે
+problem,लाइट दो दिन से बंद है
+problem,कचरा गाड़ी नहीं आ रही
+problem,सड़क बहुत खराब है
+problem,यहां कचरा फैला है
+problem,kachra gaadi nahi aati
+problem,rasto kharab che
+problem,batti chalti nathi
+problem,street is dark every night
+my_issues,theek hua?
+my_issues,theek hua kya
+my_issues,kya theek ho gaya
+my_issues,meri problem theek hui kya
+my_issues,ठीक हुआ क्या
+my_issues,ठीक हुआ?
+my_issues,ઠીક થયું?
+my_issues,is it fixed
+about,what is theek hua
+about,theek hua app kya hai
+about,theek hua kya hai
+about,ठीक हुआ ऐप क्या है
+verify_fix,nahi abhi nahi hua theek
+verify_fix,haan ho gaya theek kaise batau

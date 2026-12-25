@@ -1,7 +1,17 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.html import format_html
-from .models import User, UserProfile, UserActivity
+from .login_limits import LimitedAdminLoginForm
+from .models import Organization, User, UserActivity, UserProfile
+
+admin.site.login_form = LimitedAdminLoginForm
+
+
+@admin.register(Organization)
+class OrganizationAdmin(admin.ModelAdmin):
+    list_display = ['name', 'kind', 'area_name', 'area_radius_km', 'is_active']
+    list_filter = ['kind', 'is_active']
+    search_fields = ['name', 'area_name']
 
 
 @admin.register(User)
@@ -22,7 +32,12 @@ class UserAdmin(BaseUserAdmin):
             'fields': ('first_name', 'last_name', 'avatar', 'phone_number', 'address', 'bio')
         }),
         ('Role & Verification', {
-            'fields': ('role', 'is_verified', 'verification_document', 'department_name', 'position')
+            'fields': ('role', 'is_verified', 'verification_document', 'office',
+                       'department_name', 'position', 'organization')
+        }),
+        ('Service area', {
+            'fields': ('area_name', 'area_latitude', 'area_longitude', 'area_radius_km'),
+            'description': 'The work queue only shows this area. Empty means everywhere.',
         }),
         ('Permissions', {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),

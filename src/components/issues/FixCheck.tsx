@@ -7,6 +7,11 @@ import { ErrorNotice } from '../ui/Feedback';
 import PhotoInput from '../ui/PhotoInput';
 import { inputClass, primaryButton, secondaryButton } from '../ui/styles';
 
+const PHOTO_WARNINGS = {
+  same_as_report: 'The repair photo looks like the same picture as in the report.',
+  used_before: 'The repair photo looks like a picture already used for another repair.',
+};
+
 /** "Is it really fixed?" The reporter's yes closes the issue; any no reopens it. */
 const FixCheck: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue, onDone }) => {
   const [answer, setAnswer] = useState<boolean | null>(null);
@@ -14,7 +19,7 @@ const FixCheck: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue,
   const [note, setNote] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
-  const { can_verify, has_verified, fixed, not_fixed } = issue.verification;
+  const { can_verify, has_verified, fixed, not_fixed, photo_warning } = issue.verification;
 
   if (issue.status !== 'resolved') return null;
 
@@ -43,13 +48,21 @@ const FixCheck: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue,
     >
       <div>
         <h2 id="fix-check-title" className="text-xl font-semibold text-white">
-          Is it really fixed?
+          <span lang="hi-Latn">Theek hua?</span>
+          <span className="block text-base font-normal text-gray-300">Is it really fixed?</span>
         </h2>
         <p className="mt-1 text-sm text-gray-300">
-          The official says this is done. It only closes once the reporter confirms it.
+          This was marked as done. It only closes once the reporter confirms it.
           {fixed + not_fixed > 0 && ` So far ${fixed} said fixed and ${not_fixed} said not fixed.`}
         </p>
       </div>
+
+      {photo_warning && (
+        <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+          {PHOTO_WARNINGS[photo_warning]} It may be a simple mistake, so please look at the place
+          itself before you answer. (Automatic check)
+        </p>
+      )}
 
       {has_verified && (
         <p className="text-sm text-emerald-300">
@@ -71,7 +84,11 @@ const FixCheck: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue,
               onClick={() => setAnswer(true)}
               className={answer === true ? `${primaryButton} !bg-emerald-600` : secondaryButton}
             >
-              <CheckCircle className="h-4 w-4" /> Yes, it is fixed
+              <CheckCircle className="h-5 w-5 shrink-0" />
+              <span className="text-left">
+                <span lang="hi-Latn" className="block">Haan, ho gaya</span>{' '}
+                <span className="block text-xs font-normal">Yes, it&apos;s fixed</span>
+              </span>
             </button>
             <button
               type="button"
@@ -79,7 +96,11 @@ const FixCheck: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue,
               onClick={() => setAnswer(false)}
               className={answer === false ? `${primaryButton} !bg-orange-600` : secondaryButton}
             >
-              <XCircle className="h-4 w-4" /> No, still a problem
+              <XCircle className="h-5 w-5 shrink-0" />
+              <span className="text-left">
+                <span lang="hi-Latn" className="block">Nahi, abhi nahi</span>{' '}
+                <span className="block text-xs font-normal">No, not yet</span>
+              </span>
             </button>
           </div>
           {answer !== null && (

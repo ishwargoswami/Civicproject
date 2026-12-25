@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Github, Linkedin, Heart } from 'lucide-react';
+import { APP_NAME, TAGLINE } from '../utils/brand';
 
 const Footer = () => {
   const socialLinks = [
@@ -35,10 +36,10 @@ const Footer = () => {
           <div className="md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
               <Heart className="h-6 w-6 text-blue-500" />
-              <span className="text-lg font-bold text-white">Civic Platform</span>
+              <span className="text-lg font-bold text-white">{APP_NAME}</span>
             </div>
             <p className="text-gray-400 mb-6">
-              Report local problems, follow what happens, and check that they are really fixed.
+              {TAGLINE}
             </p>
             <div className="flex space-x-4">
               {socialLinks.map((social) => (
@@ -78,7 +79,7 @@ const Footer = () => {
 
         <div className="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-gray-400 text-sm">
-            © {new Date().getFullYear()} Civic Platform. All rights reserved.
+            © {new Date().getFullYear()} {APP_NAME} All rights reserved.
           </p>
           <p className="text-gray-400 text-sm mt-4 md:mt-0">
             Built with ❤️ for positive social impact

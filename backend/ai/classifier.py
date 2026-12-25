@@ -23,25 +23,25 @@ RULE_KEYWORDS: Dict[str, Tuple[str, ...]] = {
         'pavement', 'speed breaker', 'breaker', 'manhole', 'divider', 'bridge',
         'crater', 'tar', 'bitumen', 'paver', 'saddle', 'gadda', 'gaddhe',
         'gaddha', 'sadak', 'khadda', 'khaada', 'rasto', 'rasta', 'sariya',
-        'गड्ढा', 'गड्ढे', 'खड्डा', 'सड़क', 'फुटपाथ', 'डामर', 'खाडो', 'खाडा', 'રસ્તો', 'ડામર',
+        'गड्ढा', 'गड्ढे', 'खड्डा', 'सड़क', 'फुटपाथ', 'डामर', 'रोड', 'ખાડો', 'ખાડા', 'રસ્તો', 'રોડ', 'ડામર', 'ફૂટપાથ',
     ),
     'garbage': (
         'garbage', 'trash', 'waste', 'rubbish', 'dustbin', 'bin', 'litter',
         'dump', 'dumping', 'compactor', 'sweeping', 'wrappers', 'rotten',
         'plastic', 'kachra', 'kachro', 'kooda', 'badbu', 'gandagi', 'safai',
-        'कचरा', 'कूड़ा', 'कूड़ादान', 'बदबू', 'डस्टबिन', 'मलबा', 'કચરો', 'કચરાપેટી', 'દુર્ગંધ',
+        'कचरा', 'कूड़ा', 'कूड़ादान', 'बदबू', 'डस्टबिन', 'मलबा', 'कूड़े', 'गंदगी', 'કચરો', 'કચરા', 'કચરાપેટી', 'ગંદકી', 'દુર્ગંધ', 'kude', 'kuda',
     ),
     'water_drainage': (
         'water', 'drain', 'drainage', 'sewer', 'sewage', 'gutter', 'pipe',
         'pipeline', 'leak', 'leakage', 'waterlogging', 'flood', 'flooding',
         'culvert', 'standpost', 'tap', 'paani', 'pani', 'nala', 'nali', 'naala',
-        'gatar', 'jalbharao', 'पानी', 'नाला', 'नाली', 'सीवर', 'पाइपलाइन', 'जलभराव', 'પાણી', 'ગટર', 'પાઈપલાઈન',
+        'gatar', 'jalbharao', 'पानी', 'नाला', 'नाली', 'सीवर', 'पाइपलाइन', 'जलभराव', 'नाले', 'नल', 'पाइप', 'પાણી', 'ગટર', 'પાઈપલાઈન', 'પાઈપ', 'પાઇપ', 'નળ',
     ),
     'streetlight': (
         'streetlight', 'streetlights', 'lamp', 'light', 'lights', 'luminaire',
         'bulb', 'pole', 'dark', 'darkness', 'flickering', 'flicker', 'floodlight',
         'photocell', 'timer', 'sparking', 'wire', 'wires', 'batti', 'bijli',
-        'andhera', 'khamba', 'स्ट्रीटलाइट', 'अंधेरा', 'खंभा', 'बत्ती', 'बिजली', 'બલ્બ', 'સ્ટ્રીટલાઈટ', 'અંધારું', 'થાંભલો',
+        'andhera', 'khamba', 'स्ट्रीटलाइट', 'अंधेरा', 'खंभा', 'बत्ती', 'बिजली', 'लाइट', 'खंभे', 'બલ્બ', 'સ્ટ્રીટલાઈટ', 'લાઈટ', 'લાઇટ', 'બત્તી', 'અંધારું', 'થાંભલો', 'થાંભલા',
     ),
 }
 

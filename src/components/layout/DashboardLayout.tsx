@@ -15,15 +15,25 @@ import {
   Heart,
   Check,
   CheckCheck,
+  ClipboardList,
+  Briefcase,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { logoutUser } from '../../store/slices/authSlice';
+import { logoutUser, type User } from '../../store/slices/authSlice';
 import {
   fetchNotifications,
   markAllAsRead,
   markAsRead,
 } from '../../store/slices/notificationsSlice';
 import { getInitials } from '../../utils/formatters';
+import { APP_NAME, TAGLINE } from '../../utils/brand';
+
+/** Where people who handle issues do their work. */
+const WORK_PAGES: Partial<Record<User['role'], { name: string; href: string }>> = {
+  official: { name: 'Your Work', href: '/dashboard/official' },
+  contractor: { name: 'Your Jobs', href: '/dashboard/contractor' },
+  admin: { name: 'Administration', href: '/dashboard/admin' },
+};
 
 const DashboardLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -71,12 +81,16 @@ const DashboardLayout: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, [notificationsOpen]);
 
+  const workPage = user && WORK_PAGES[user.role];
+
   const navigationItems = [
+    ...(workPage ? [{ ...workPage, icon: Briefcase }] : []),
     ...(user ? [{ name: 'Dashboard', href: '/dashboard', icon: Home }] : []),
     { name: 'Report Issue', href: '/dashboard/issues/new', icon: AlertTriangle },
     { name: 'Issues', href: '/dashboard/issues', icon: List },
     { name: 'Maps', href: '/dashboard/maps', icon: Map },
     { name: 'Track a Report', href: '/dashboard/track', icon: Search },
+    { name: 'Track Record', href: '/dashboard/records', icon: ClipboardList },
     ...(user
       ? [
           { name: 'Notifications', href: '/dashboard/notifications', icon: Bell },
@@ -111,7 +125,7 @@ const DashboardLayout: React.FC = () => {
             className="flex items-center space-x-2 hover:opacity-80 transition-opacity cursor-pointer min-h-[44px]"
           >
             <Heart className="h-7 w-7 text-blue-500 shrink-0" />
-            <span className="text-lg font-bold text-white">Civic Platform</span>
+            <span className="text-lg font-bold text-white">{APP_NAME}</span>
           </button>
           <button
             type="button"
@@ -245,12 +259,12 @@ const DashboardLayout: React.FC = () => {
                 to="/dashboard"
                 className="lg:hidden text-sm font-semibold text-white truncate"
               >
-                Civic Platform
+                {APP_NAME}
               </Link>
 
               <div className="hidden lg:block min-w-0">
                 <h2 className="text-lg font-semibold text-white truncate">
-                  {user ? `Welcome back, ${user.first_name}` : 'Report it. Track it. Check the fix.'}
+                  {user ? `Welcome back, ${user.first_name}` : TAGLINE}
                 </h2>
                 <p className="text-sm text-gray-400">
                   {new Date().toLocaleDateString(undefined, {

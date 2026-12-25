@@ -309,6 +309,8 @@ class AIEndToEndIntegrationTests(TestCase):
         self.assertIn('reported: 1', reply_text.lower())
         self.assertIsNone(my_res.data['bot_response']['confidence'])
 
+        # A new chat, so the question is about repairs in general.
+        session = ChatSession.objects.create(user=self.user, session_id='grounded-chat-2')
         sla_res = self.client.post(
             '/api/chatbot/message/send/',
             {'session_id': session.session_id, 'message': 'What are the SLA days?'},

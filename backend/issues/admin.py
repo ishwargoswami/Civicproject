@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import (
+    Handover,
     IssueCategory,
     Issue,
     IssueImage,
@@ -36,6 +37,21 @@ class IssueAdmin(admin.ModelAdmin):
     search_fields = ['title', 'description', 'area', 'address', 'official_token', 'tracking_code']
     date_hierarchy = 'created_at'
     raw_id_fields = ['reported_by', 'assigned_to']
+
+
+@admin.register(Handover)
+class HandoverAdmin(admin.ModelAdmin):
+    """Read only: the public record must match what really happened."""
+
+    list_display = ['issue', 'step', 'holder_name', 'source', 'started_at', 'ended_at', 'outcome']
+    list_filter = ['step', 'source', 'outcome']
+    list_select_related = ['issue', 'user', 'organization']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(IssueSupport)

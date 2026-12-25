@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu, X, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppSelector } from '../store';
+import { APP_NAME } from '../utils/brand';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -30,7 +31,7 @@ const Header = () => {
             >
               <Heart className="h-7 w-7 sm:h-8 sm:w-8 text-blue-500 shrink-0" />
               <span className="text-base sm:text-xl font-bold text-white truncate">
-                Civic Platform
+                {APP_NAME}
               </span>
             </Link>
           </motion.div>

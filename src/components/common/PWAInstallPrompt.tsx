@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Download, X, Smartphone, Share } from 'lucide-react';
 import { pwaInstaller } from '../../utils/pwaInstall';
+import { APP_NAME } from '../../utils/brand';
 
 const DISMISS_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
-const SHOW_DELAY_MS = 5000; // 5 seconds
+const SHOW_DELAY_MS = 30000; // The assistant greets first, in the same corner
 
 function isDismissedRecently(): boolean {
   const dismissedAt = localStorage.getItem('pwa-prompt-dismissed');
@@ -33,8 +34,11 @@ const PWAInstallPrompt: React.FC = () => {
     const schedulePrompt = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        // Never cover the form of someone who is reporting a problem.
-        if (window.location.pathname.endsWith('/issues/new')) {
+        // Never cover the chat, or the form of someone who is reporting a problem.
+        if (
+          window.location.pathname.endsWith('/issues/new') ||
+          document.querySelector('[data-chat]')
+        ) {
           schedulePrompt();
           return;
         }
@@ -125,7 +129,7 @@ const PWAInstallPrompt: React.FC = () => {
 
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-base mb-1">
-                Install Civic Platform
+                Install {APP_NAME}
               </h3>
               <p className="text-xs sm:text-sm text-white/90 mb-3">
                 Open it from your home screen, like any other app.

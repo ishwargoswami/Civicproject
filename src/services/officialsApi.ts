@@ -9,6 +9,7 @@ export interface OfficialStats {
   closed: number;
   overdue: number;
   unassigned: number;
+  area_name: string;
   average_days_to_fix: number | null;
   department_name: string;
   position: string;
@@ -23,6 +24,17 @@ export interface OfficialActivity {
   created_at: string;
 }
 
+interface HolderOption {
+  id: number;
+  name: string;
+  detail: string;
+}
+
+export interface HandoverOptions {
+  officials: HolderOption[];
+  organizations: HolderOption[];
+}
+
 export type OfficialQueue = 'assigned' | 'unassigned';
 
 export const officialsAPI = {
@@ -32,5 +44,9 @@ export const officialsAPI = {
       params: { page, page_size: 10 },
     }),
   getActivity: () => apiClient.get<Page<OfficialActivity>>('/auth/officials/recent-activities/'),
+  getJobs: (page: number) =>
+    apiClient.get<Page<Issue>>('/auth/officials/jobs/', { params: { page, page_size: 10 } }),
+  getHandoverOptions: (issueId: string) =>
+    apiClient.get<HandoverOptions>(`/auth/officials/issues/${issueId}/handover-options/`),
   assignToMe: (issueId: string) => apiClient.post(`/auth/officials/issues/${issueId}/assign/`),
 };

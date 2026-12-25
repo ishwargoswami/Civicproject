@@ -1,18 +1,55 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 import secrets
 import string
 from datetime import timedelta
 from django.utils import timezone
 
 
-class User(AbstractUser):
+class ServiceArea(models.Model):
+    """The part of the map somebody is responsible for. Empty means everywhere."""
+
+    area_name = models.CharField(max_length=120, blank=True)
+    area_latitude = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(-90), MaxValueValidator(90)]
+    )
+    area_longitude = models.FloatField(
+        null=True, blank=True, validators=[MinValueValidator(-180), MaxValueValidator(180)]
+    )
+    area_radius_km = models.PositiveSmallIntegerField(
+        default=10, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Organization(ServiceArea):
+    """A contractor, or a city team that does repairs itself."""
+
+    KIND_CHOICES = [('contractor', 'Contractor'), ('city_team', 'City team')]
+
+    name = models.CharField(max_length=150, unique=True)
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='contractor')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'organizations'
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class User(ServiceArea, AbstractUser):
     """Custom user model with additional fields for civic platform"""
     
     ROLE_CHOICES = [
         ('citizen', 'Citizen'),
         ('official', 'Government Official'),
+        ('contractor', 'Contractor or city team'),
         ('admin', 'Administrator'),
     ]
     
@@ -46,6 +83,18 @@ class User(AbstractUser):
     verification_document = models.FileField(upload_to='verification/', null=True, blank=True)
     department_name = models.CharField(max_length=100, blank=True, help_text="For government officials")
     position = models.CharField(max_length=100, blank=True, help_text="For government officials")
+    OFFICE_CHOICES = [
+        ('representative', 'Elected representative'),
+        ('officer', 'Municipal or panchayat officer'),
+    ]
+    office = models.CharField(
+        max_length=20, choices=OFFICE_CHOICES, default='officer',
+        help_text='For officials: which step of the chain they are',
+    )
+    organization = models.ForeignKey(
+        Organization, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='members', help_text='For contractors and city teams',
+    )
     
     # Settings
     email_notifications = models.BooleanField(default=True)
@@ -91,13 +140,6 @@ class User(AbstractUser):
     def is_platform_admin(self):
         return self.role == 'admin'
     
-    def save(self, *args, **kwargs):
-        # Auto-verify citizens, require manual verification for officials
-        if self.role == 'citizen' and not self.is_verified:
-            self.is_verified = True
-
-        super().save(*args, **kwargs)
-
 
 class UserProfile(models.Model):
     """Extended profile information for users"""

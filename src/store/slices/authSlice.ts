@@ -8,9 +8,10 @@ export interface User {
   email: string;
   first_name: string;
   last_name: string;
-  role: 'citizen' | 'official' | 'admin';
+  role: 'citizen' | 'official' | 'contractor' | 'admin';
   avatar?: string | null;
   is_verified: boolean;
+  organization_name?: string;
 }
 
 interface AuthState {

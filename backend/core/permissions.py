@@ -17,6 +17,14 @@ def is_official_or_admin(user):
     )
 
 
+def is_contractor(user):
+    """Verified members of an active contractor or city team."""
+    return bool(
+        user and user.is_authenticated and user.role == 'contractor' and user.is_verified
+        and user.organization_id and user.organization.is_active
+    )
+
+
 class IsPlatformAdmin(BasePermission):
     def has_permission(self, request, view):
         return is_platform_admin(request.user)
@@ -25,6 +33,11 @@ class IsPlatformAdmin(BasePermission):
 class IsOfficialOrAdmin(BasePermission):
     def has_permission(self, request, view):
         return is_official_or_admin(request.user)
+
+
+class IsContractor(BasePermission):
+    def has_permission(self, request, view):
+        return is_contractor(request.user)
 
 
 class IsOfficialOrAdminOrReadOnly(BasePermission):

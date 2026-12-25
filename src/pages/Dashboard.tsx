@@ -37,7 +37,7 @@ const Dashboard: React.FC = () => {
 
       {toConfirm.data && toConfirm.data.count > 0 && (
         <section className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 sm:p-6">
-          <h2 className="text-lg font-semibold text-white">Is it really fixed?</h2>
+          <h2 className="text-lg font-semibold text-white">Theek hua? Is it really fixed?</h2>
           <p className="mb-3 text-sm text-gray-300">These wait for your answer.</p>
           <ul className="space-y-2">
             {toConfirm.data.results.map((issue) => (
@@ -81,7 +81,7 @@ const Dashboard: React.FC = () => {
       </section>
 
       <section>
-        <h2 className="text-xl font-semibold text-white mb-4">The whole city</h2>
+        <h2 className="text-xl font-semibold text-white mb-4">Your area</h2>
         <CityStats />
       </section>
       <AIInsightsPanel />

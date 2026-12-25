@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { useAsync } from '../../hooks/useAsync';
+import { useLocalArea } from '../../hooks/useLocalArea';
 import { issuesAPI } from '../../services/realApi';
+import type { AreaParams } from '../../types/issue';
 import { ErrorNotice, Spinner, StatTile } from '../ui/Feedback';
 
-/** Live totals. Nothing here is estimated: "confirmed" means a citizen checked. */
-const CityStats: React.FC = () => {
-  const { data, error, isLoading, reload } = useAsync(
-    issuesAPI.getStats,
-    'Could not load the numbers.',
+const Numbers: React.FC<{ paramsKey: string }> = ({ paramsKey }) => {
+  const load = useCallback(
+    () => issuesAPI.getStats(JSON.parse(paramsKey) as AreaParams),
+    [paramsKey],
   );
+  const { data, error, isLoading, reload } = useAsync(load, 'Could not load the numbers.');
   if (error) return <ErrorNotice message={error} onRetry={reload} />;
   if (isLoading || !data) return <Spinner label="Loading numbers" />;
   const days = data.average_days_to_fix;
@@ -19,7 +21,7 @@ const CityStats: React.FC = () => {
       <StatTile
         label="Fixes confirmed by citizens"
         value={data.confirmed_fixes}
-        hint={`${data.resolved_issues} marked fixed by officials`}
+        hint={`${data.resolved_issues} marked fixed`}
       />
       <StatTile
         label="Average time to fix"
@@ -29,5 +31,22 @@ const CityStats: React.FC = () => {
     </div>
   );
 };
+
+const LocalNumbers: React.FC = () => {
+  const { area, isNear, isReady, radius, paramsKey } = useLocalArea();
+  if (!isReady) return <Spinner label="Loading numbers" />;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-gray-400">
+        {isNear ? `Near ${area?.name}, within ${radius} km` : 'All of India'}
+      </p>
+      <Numbers paramsKey={paramsKey} />
+    </div>
+  );
+};
+
+/** Live totals for the person's area. Nothing here is estimated. */
+const CityStats: React.FC<{ everywhere?: boolean }> = ({ everywhere = false }) =>
+  everywhere ? <Numbers paramsKey="{}" /> : <LocalNumbers />;
 
 export default CityStats;

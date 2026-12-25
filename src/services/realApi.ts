@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import type {
+  AreaParams,
   CreatedIssue,
   Issue,
   IssueComment,
@@ -8,6 +9,7 @@ import type {
   IssueStats,
   Page,
   StatusHistoryEntry,
+  TrackRecord,
   Verification,
 } from '../types/issue';
 
@@ -85,7 +87,22 @@ export const issuesAPI = {
   trackIssue: (code: string) =>
     apiClient.get<IssueDetail>(`/issues/track/${encodeURIComponent(code)}/`),
 
-  getStats: () => apiClient.get<IssueStats>('/issues/stats/'),
+  getStats: (area: AreaParams = {}) =>
+    apiClient.get<IssueStats>('/issues/stats/', { params: area }),
+
+  getAround: (point: { lat: number; lng: number }) =>
+    apiClient.get<{ radius: number; count: number }>('/issues/around/', { params: point }),
+
+  getRecords: (area: AreaParams = {}) =>
+    apiClient.get<TrackRecord>('/issues/records/', { params: area }),
+
+  /** Every step along the chain answers with the issue as it is afterwards. */
+  moveChain: (
+    id: string,
+    action:
+      | 'forward' | 'start' | 'finish' | 'send-back' | 'delay' | 'remind' | 'record-step' | 'fixed',
+    fields: Record<string, unknown>,
+  ) => apiClient.post<IssueDetail>(`/issues/${id}/${action}/`, toFormData(fields)),
 
   createIssue: ({ location, images, ...fields }: NewIssue) => {
     const { latitude, longitude, accuracy_m, area, address } = location;

@@ -1,14 +1,19 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
+import AreaBar from '../components/area/AreaBar';
 import { useAsync } from '../hooks/useAsync';
+import { useLocalArea } from '../hooks/useLocalArea';
 import { issuesAPI } from '../services/realApi';
 import IssueCard from '../components/issues/IssueCard';
 import { ErrorNotice, Pagination, Spinner } from '../components/ui/Feedback';
-import { inputClass, primaryButton, selectClass } from '../components/ui/styles';
+import { inputClass, primaryButton, secondaryButton, selectClass } from '../components/ui/styles';
+import type { AreaParams, Issue, Page } from '../types/issue';
 import { CANONICAL_CATEGORIES, STATUS_LABELS } from '../utils/issueStatus';
+import { setAreaScope } from '../utils/myArea';
 
 const PAGE_SIZE = 20;
+const NOT_READY = { data: null as Page<Issue> | null };
 
 const FILTERS = [
   {
@@ -55,22 +60,58 @@ const Issues: React.FC = () => {
     return () => clearTimeout(timer);
   }, [text, search, change]);
 
+  // A contractor's queue is one list, wherever the reader lives.
+  const isQueue = params.has('organization');
+  const { isNear, isReady: isAreaReady, paramsKey, radius } = useLocalArea();
+  const areaKey = isQueue ? '{}' : paramsKey;
+  const isReady = isQueue || isAreaReady;
   const load = useCallback(
-    () => issuesAPI.getIssues({ ...Object.fromEntries(new URLSearchParams(query)), page_size: PAGE_SIZE }),
-    [query],
+    async (): Promise<{ data: Page<Issue> | null }> =>
+      isReady
+        ? await issuesAPI.getIssues({
+            ...Object.fromEntries(new URLSearchParams(query)),
+            ...(JSON.parse(areaKey) as AreaParams),
+            page_size: PAGE_SIZE,
+          })
+        : NOT_READY,
+    [query, areaKey, isReady],
   );
   const { data, error, isLoading, reload } = useAsync(load, 'Could not load issues.');
+
+  // Page 3 of one place means nothing in another.
+  const shownArea = useRef(areaKey);
+  useEffect(() => {
+    if (!isReady || shownArea.current === areaKey) return;
+    shownArea.current = areaKey;
+    if (page > 1) change('page', '');
+  }, [areaKey, isReady, page, change]);
 
   return (
     <div className="p-4 sm:p-6 pb-24 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white">Issues</h1>
-          <p className="text-sm text-gray-400">What neighbours reported, and what happened next</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white">
+            {isQueue ? 'Work queue' : 'Issues'}
+          </h1>
+          <p className="text-sm text-gray-400">
+            {isQueue
+              ? 'In the order the work should be done: danger, longest wait, most supporters'
+              : 'What neighbours reported, and what happened next'}
+          </p>
         </div>
         <Link to="/dashboard/issues/new" className={primaryButton}>
           <Plus className="h-4 w-4" /> Report an issue
         </Link>
+      </div>
+
+      <div className="mb-6">
+        {isQueue ? (
+          <Link to="/dashboard/issues" className={secondaryButton}>
+            Show all issues
+          </Link>
+        ) : (
+          <AreaBar radius={radius} />
+        )}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
@@ -104,7 +145,7 @@ const Issues: React.FC = () => {
       </div>
 
       <ErrorNotice message={error} onRetry={reload} />
-      {isLoading ? (
+      {isLoading || !isReady ? (
         <Spinner label="Loading issues" />
       ) : (
         data &&
@@ -114,9 +155,24 @@ const Issues: React.FC = () => {
               {data.count === 1 ? '1 issue' : `${data.count} issues`}
             </p>
             {data.count === 0 && (
-              <p className="py-12 text-center text-gray-300">
-                {query ? 'Nothing matches. Try fewer filters.' : 'No issues yet. Report the first one.'}
-              </p>
+              <div className="py-12 text-center text-gray-300 space-y-4">
+                <p>
+                  {query
+                    ? 'Nothing matches here.'
+                    : isNear
+                      ? 'Nothing is reported near you yet. Report the first one.'
+                      : 'No issues yet. Report the first one.'}
+                </p>
+                {isNear && !isQueue && (
+                  <button
+                    type="button"
+                    onClick={() => setAreaScope('all')}
+                    className={secondaryButton}
+                  >
+                    Look in all of India
+                  </button>
+                )}
+              </div>
             )}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {data.results.map((issue) => (

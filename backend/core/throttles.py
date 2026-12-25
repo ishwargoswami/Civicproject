@@ -6,6 +6,8 @@ scope and work on both kinds of view. Rates live in settings.
 """
 from rest_framework.throttling import SimpleRateThrottle
 
+from .net import client_network
+
 
 class IdentityThrottle(SimpleRateThrottle):
     """Limit by account when signed in, otherwise by address."""
@@ -14,7 +16,7 @@ class IdentityThrottle(SimpleRateThrottle):
 
     def get_cache_key(self, request, view):
         user = request.user
-        ident = f'u{user.pk}' if user and user.is_authenticated else self.get_ident(request)
+        ident = f'u{user.pk}' if user and user.is_authenticated else client_network(request)
         return self.cache_format % {'scope': self.scope, 'ident': ident}
 
 
@@ -24,6 +26,12 @@ class AISuggestThrottle(IdentityThrottle):
 
 class AIChatThrottle(IdentityThrottle):
     scope = 'ai_chat'
+
+
+class ChatStartThrottle(IdentityThrottle):
+    """Every new chat is stored, so opening them must cost something."""
+
+    scope = 'chat_start'
 
 
 class IssueReportThrottle(IdentityThrottle):

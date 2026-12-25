@@ -4,6 +4,7 @@ import { ArrowLeft, MapPin, Share2 } from 'lucide-react';
 import { useAppSelector } from '../store';
 import { useAsync } from '../hooks/useAsync';
 import { issuesAPI } from '../services/realApi';
+import HandoverChain from '../components/chain/HandoverChain';
 import FixCheck from '../components/issues/FixCheck';
 import { PriorityBadge, StatusBadge } from '../components/issues/IssueBadges';
 import IssueAIPanel from '../components/issues/IssueAIPanel';
@@ -19,7 +20,6 @@ import { panelClass, secondaryButton } from '../components/ui/styles';
 import { getApiErrorMessage } from '../utils/apiError';
 import { formatDate } from '../utils/formatters';
 import { listGuestReports, removeGuestReport } from '../utils/guestReports';
-import { isOpen } from '../utils/issueStatus';
 import { extractIssueCoordinates, formatAccuracyLabel } from '../utils/location';
 
 const Photo: React.FC<{ src: string; label: string }> = ({ src, label }) => (
@@ -73,8 +73,9 @@ const IssueDetail: React.FC = () => {
   const extraPhotos = issue.images.filter((item) => item.image !== before);
   const pin = extractIssueCoordinates(issue);
   const accuracy = formatAccuracyLabel(issue.accuracy_m);
-  const isOverdue =
-    isOpen(issue.status) && issue.sla_due_at !== null && new Date(issue.sla_due_at) < new Date();
+  // While somebody else has it, their turn is changed through the chain.
+  const canUpdateStatus =
+    isAdmin || (isOfficial && (issue.assigned_to === null || issue.assigned_to === user?.id));
 
   const share = async () => {
     const url = window.location.href;
@@ -153,7 +154,7 @@ const IssueDetail: React.FC = () => {
         {(before || issue.after_photo) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {before && <Photo src={before} label="Before" />}
-            {issue.after_photo && <Photo src={issue.after_photo} label="After, from the official" />}
+            {issue.after_photo && <Photo src={issue.after_photo} label="After the repair" />}
           </div>
         )}
         {extraPhotos.length > 0 && (
@@ -166,22 +167,14 @@ const IssueDetail: React.FC = () => {
         <SupportButton issue={issue} onChange={reload} />
       </section>
 
+      <HandoverChain issue={issue} onDone={reload} />
+
       <section className={panelClass}>
-        <h2 className="text-lg font-semibold text-white mb-1">What happened so far</h2>
-        <p className="text-sm text-gray-400 mb-5">
-          {issue.assigned_to_name
-            ? `Responsible: ${issue.assigned_to_name}.`
-            : 'No official has taken this on yet.'}{' '}
-          {isOpen(issue.status) && issue.sla_due_at && (
-            <span className={isOverdue ? 'text-red-300' : undefined}>
-              {isOverdue ? 'Target date passed' : 'Target date'}: {formatDate(issue.sla_due_at)}.
-            </span>
-          )}
-        </p>
+        <h2 className="text-lg font-semibold text-white mb-5">What happened so far</h2>
         <IssueTimeline history={history} verifications={verifications} />
       </section>
 
-      {isOfficial && (
+      {canUpdateStatus && (
         <OfficialActions
           key={`actions-${issue.status}`}
           issue={issue}

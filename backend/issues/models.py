@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
-from accounts.models import User
+from django.utils import timezone
+from accounts.models import Organization, User
 import uuid
 
 from .constants import OPEN_STATUSES, STATUS_CHOICES
@@ -67,6 +68,9 @@ class Issue(models.Model):
     priority = models.CharField(
         max_length=20, choices=PRIORITY_CHOICES, default='medium'
     )
+    # A reporter only suggests a priority. It moves nobody up a work queue
+    # until an official agrees.
+    priority_confirmed = models.BooleanField(default=False, editable=False)
     status = models.CharField(
         max_length=20, choices=STATUS_CHOICES, default='reported'
     )
@@ -77,6 +81,17 @@ class Issue(models.Model):
     )
     after_photo = models.ImageField(
         upload_to='issues/after/%Y/%m/%d/', null=True, blank=True
+    )
+    # Set by repair_photos.py; a hint for whoever checks the repair.
+    after_photo_print = models.CharField(
+        max_length=64, blank=True, default='', editable=False
+    )
+    after_photo_warning = models.CharField(
+        max_length=20, blank=True, default='', editable=False,
+        choices=[
+            ('same_as_report', 'Same picture as in the report'),
+            ('used_before', 'Already used for another repair'),
+        ],
     )
 
     # Location Information (Postgres + SQLite compatible; no PostGIS dependency)
@@ -340,6 +355,8 @@ class IssueTimeline(models.Model):
         ('resolved', 'Issue Resolved'),
         ('reopened', 'Issue Reopened'),
         ('closed', 'Issue Closed'),
+        ('delayed', 'Delay Explained'),
+        ('reminded', 'Reminder Sent'),
     ]
 
     issue = models.ForeignKey(
@@ -380,3 +397,70 @@ class IssueSubscription(models.Model):
 
     def __str__(self):
         return f"{self.user.get_full_name()} subscribed to {self.issue.title}"
+
+
+class Handover(models.Model):
+    """One turn in the chain: who has the issue, since when, and how it ended."""
+
+    STEP_CHOICES = [
+        ('representative', 'Ward representative'),
+        ('officer', 'Municipal or panchayat officer'),
+        ('contractor', 'Contractor or city team'),
+    ]
+    SOURCE_CHOICES = [('app', 'Done in the app'), ('reporter', 'Written down by the reporter')]
+    OUTCOME_CHOICES = [
+        ('forwarded', 'Forwarded'),
+        ('finished', 'Finished'),
+        ('sent_back', 'Sent back'),
+    ]
+
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE, related_name='handovers')
+    step = models.CharField(max_length=20, choices=STEP_CHOICES)
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default='app')
+    user = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='handovers'
+    )
+    organization = models.ForeignKey(
+        Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name='handovers'
+    )
+    recorded_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    note = models.CharField(max_length=500, blank=True, default='')
+
+    started_at = models.DateTimeField(default=timezone.now)
+    target_at = models.DateTimeField(null=True, blank=True)
+    delay_reason = models.CharField(max_length=500, blank=True, default='')
+    expected_on = models.DateField(null=True, blank=True)
+    reminder_count = models.PositiveSmallIntegerField(default=0)
+    last_reminder_at = models.DateTimeField(null=True, blank=True)
+
+    ended_at = models.DateTimeField(null=True, blank=True)
+    outcome = models.CharField(max_length=10, choices=OUTCOME_CHOICES, blank=True, default='')
+    # A citizen checked this repair and it was not fixed.
+    repair_failed = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = 'issue_handovers'
+        ordering = ['pk']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['issue'], condition=models.Q(ended_at__isnull=True),
+                name='one_open_handover_per_issue',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['organization', 'ended_at'], name='handover_org_idx'),
+            models.Index(fields=['user', 'ended_at'], name='handover_user_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.issue_id}: {self.holder_name}'
+
+    @property
+    def holder_name(self):
+        if self.organization:
+            return self.organization.name
+        if self.user:
+            return self.user.full_name
+        return self.get_step_display()

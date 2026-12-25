@@ -4,6 +4,10 @@ from notifications.services import send_notifications
 from .models import IssueSubscription
 
 
+def _members(organization):
+    return set(organization.members.filter(is_active=True).values_list('pk', flat=True))
+
+
 def _followers(issue, *, exclude):
     ids = set(
         IssueSubscription.objects.filter(
@@ -31,7 +35,7 @@ STATUS_MESSAGES = {
     'reported': 'The report is waiting to be picked up.',
     'assigned': 'It has been assigned to an official.',
     'in_progress': 'Work has started.',
-    'resolved': 'It has been marked as fixed. Please check and confirm if it really is.',
+    'resolved': 'Theek hua? It has been marked as fixed. Please check and confirm if it really is.',
     'reopened': 'It was reopened because the problem is still there.',
     'closed': 'The fix has been confirmed.',
 }
@@ -42,8 +46,13 @@ def status_changed(issue, *, actor, note='', skip=None):
     message = STATUS_MESSAGES[issue.status]
     if note:
         message = f'{message} Note: {note}'
+    recipients = _followers(issue, exclude=actor) - {skip}
+    # A failed repair goes back to the contractor, who does not follow the issue.
+    holder = issue.handovers.filter(ended_at=None).select_related('organization').first()
+    if holder and holder.organization:
+        recipients |= _members(holder.organization) - {actor.pk if actor else None}
     _send(
-        issue, _followers(issue, exclude=actor) - {skip}, kind='issue_update',
+        issue, recipients, kind='issue_update',
         title=f'{issue.get_status_display()}: {issue.title}', message=message,
     )
 
@@ -62,6 +71,23 @@ def assigned(issue, *, assignee, actor):
         issue, {assignee.pk}, kind='issue_assigned',
         title=f'Assigned to you: {issue.title}',
         message='You are now responsible for this issue.',
+    )
+
+
+def work_given(issue, *, organization, actor):
+    _send(
+        issue, _members(organization) - {actor.pk}, kind='issue_assigned',
+        title=f'New job: {issue.title}',
+        message=f'{organization.name} is now responsible for this repair.',
+    )
+
+
+def reminder(issue, *, step, actor):
+    recipients = _members(step.organization) if step.organization else {step.user_id}
+    _send(
+        issue, recipients - {None, actor.pk}, kind='issue_assigned',
+        title=f'Reminder: {issue.title}',
+        message=f'The target date has passed and {issue.supporter_count} people support this.',
     )
 
 

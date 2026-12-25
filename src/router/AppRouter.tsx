@@ -17,6 +17,7 @@ import { getCurrentUser } from '../store/slices/authSlice';
 // dashboards and the map just to report a pothole.
 const AdminDashboard = lazy(() => import('../pages/AdminDashboard'));
 const ChatWidget = lazy(() => import('../components/chatbot/ChatWidget'));
+const ContractorDashboard = lazy(() => import('../pages/ContractorDashboard'));
 const CreateIssue = lazy(() => import('../pages/CreateIssue'));
 const Dashboard = lazy(() => import('../pages/Dashboard'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
@@ -30,6 +31,7 @@ const PrivacyPage = lazy(() => import('../pages/PrivacyPage'));
 const RegisterForm = lazy(() => import('../components/auth/RegisterForm'));
 const Settings = lazy(() => import('../pages/Settings'));
 const TermsPage = lazy(() => import('../pages/TermsPage'));
+const TrackRecords = lazy(() => import('../pages/TrackRecords'));
 const TrackReport = lazy(() => import('../pages/TrackReport'));
 
 const LandingPage: React.FC = () => (
@@ -111,6 +113,7 @@ const AppRouter: React.FC = () => {
               <Route path="issues/:id" element={<IssueDetail />} />
               <Route path="maps" element={<Maps />} />
               <Route path="track" element={<TrackReport />} />
+              <Route path="records" element={<TrackRecords />} />
 
               <Route element={<RequireAccount />}>
                 <Route path="citizen" element={<Dashboard />} />
@@ -122,6 +125,14 @@ const AppRouter: React.FC = () => {
                 element={
                   <ProtectedRoute requiredRole="official">
                     <OfficialDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="contractor"
+                element={
+                  <ProtectedRoute requiredRole="contractor">
+                    <ContractorDashboard />
                   </ProtectedRoute>
                 }
               />

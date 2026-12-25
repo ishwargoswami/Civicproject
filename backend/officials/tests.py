@@ -45,11 +45,22 @@ class OfficialQueueTests(TestCase):
 
     def test_queue_is_paginated_most_urgent_first(self):
         for priority in ('low', 'critical', 'medium'):
-            self.issue(assigned_to=self.officer, priority=priority)
+            self.issue(assigned_to=self.officer, priority=priority, priority_confirmed=True)
         data = self.client.get(
             '/api/auth/officials/assigned-issues/', {'page_size': 2}).data
         self.assertEqual(data['count'], 3)
         self.assertEqual([i['priority'] for i in data['results']], ['critical', 'medium'])
+
+    def test_equal_issues_come_in_the_order_they_were_reported(self):
+        # A priority nobody confirmed does not move an issue up.
+        start = timezone.now()
+        reported = []
+        for minute, priority in enumerate(('low', 'critical', 'medium', 'high', 'low', 'critical')):
+            issue = self.issue(assigned_to=self.officer, priority=priority)
+            Issue.objects.filter(pk=issue.pk).update(created_at=start + timedelta(minutes=minute))
+            reported.append(str(issue.pk))
+        data = self.client.get('/api/auth/officials/assigned-issues/').data
+        self.assertEqual([str(i['id']) for i in data['results']], reported)
 
     def test_priority_needs_the_assignee_and_is_logged(self):
         issue = self.issue(assigned_to=self.officer)

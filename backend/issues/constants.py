@@ -80,6 +80,10 @@ STATUS_CHOICES = [
     ('closed', 'Closed'),
 ]
 
+# Days each office gets before its turn counts as late. A contractor's target
+# is the repair time of the category (sla_days above).
+STEP_TARGET_DAYS = {'representative': 2, 'officer': 3}
+
 OPEN_STATUSES = ('reported', 'assigned', 'in_progress', 'reopened')
 OFFICIAL_ROLES = ('official', 'admin')
 

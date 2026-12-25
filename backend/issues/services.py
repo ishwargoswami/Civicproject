@@ -8,9 +8,9 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from core.net import keyed_hash
-from core.permissions import is_platform_admin
+from core.permissions import is_official_or_admin, is_platform_admin
 
-from . import notify
+from . import handovers, notify
 from .categories import compute_sla_due_at, resolve_category
 from .constants import MAX_NEARBY_CANDIDATES
 from .geo import bounding_box, haversine_meters
@@ -24,10 +24,11 @@ from .models import (
     IssueTimeline,
     IssueVerification,
 )
+from .repair_photos import look_at_repair_photo
 from .uploads import validate_uploaded_image
 
 
-def _lock(issue):
+def lock(issue):
     """Serialise writers on one issue and pick up the latest committed row."""
     Issue.objects.select_for_update().filter(pk=issue.pk).first()
     issue.refresh_from_db()
@@ -64,7 +65,7 @@ def create_issue(*, reported_by, category, images=(), **fields):
 @transaction.atomic
 def claim_guest_issue(issue, *, actor):
     """Move a guest report into the signed-in account that holds its key."""
-    _lock(issue)
+    lock(issue)
     if issue.reported_by_id is not None:
         raise ValidationError('This report already belongs to an account.')
     if actor.user is None or not actor.is_reporter_of(issue):
@@ -78,15 +79,16 @@ def claim_guest_issue(issue, *, actor):
 @transaction.atomic
 def transition_issue_status(
     issue, *, to_status, actor=None, note='', assigned_to=None,
-    official_token=None, after_photo=None,
+    official_token=None, after_photo=None, tell=True,
 ):
-    """Change status, always writing history and telling followers."""
+    """Change status, always writing history. ``tell=False`` leaves the followers to
+    the caller, for a step that is part of a larger change."""
     if to_status not in dict(Issue.STATUS_CHOICES):
         raise ValidationError(
             f'Invalid status "{to_status}". '
             f'Choose one of: {", ".join(dict(Issue.STATUS_CHOICES))}.'
         )
-    _lock(issue)
+    lock(issue)
     old_status = issue.status
     if old_status == to_status:
         raise ValidationError(f'This issue is already {issue.get_status_display().lower()}.')
@@ -103,6 +105,7 @@ def transition_issue_status(
     if official_token is not None:
         issue.official_token = official_token
     if after_photo is not None:
+        look_at_repair_photo(issue, after_photo)
         issue.after_photo = after_photo
     issue.save()
 
@@ -113,10 +116,14 @@ def transition_issue_status(
         actor=actor,
         note=(note or '').strip(),
     )
-    notify.status_changed(
-        issue, actor=actor, note=history.note,
-        skip=assigned_to.pk if newly_assigned else None,
-    )
+    handovers.follow_status(issue, to_status, actor=actor)
+    if assigned_to is not None and issue.is_open:
+        handovers.give_to_official(issue, assigned_to, recorded_by=actor)
+    if tell:
+        notify.status_changed(
+            issue, actor=actor, note=history.note,
+            skip=assigned_to.pk if newly_assigned else None,
+        )
     if newly_assigned:
         notify.assigned(issue, assignee=assigned_to, actor=actor)
     return history
@@ -132,8 +139,8 @@ def change_status_as_official(issue, *, user, to_status, **changes):
 
 
 @transaction.atomic
-def assign_issue(issue, *, assignee, actor):
-    note = f'Assigned to {assignee.full_name}'
+def assign_issue(issue, *, assignee, actor, note=''):
+    note = f'Now with {assignee.full_name}.' + (f' {note}' if note else '')
     if issue.status in ('reported', 'reopened'):
         transition_issue_status(
             issue, to_status='assigned', actor=actor, assigned_to=assignee, note=note
@@ -141,22 +148,32 @@ def assign_issue(issue, *, assignee, actor):
     else:
         issue.assigned_to = assignee
         issue.save(update_fields=['assigned_to', 'updated_at'])
-        _log(issue, 'assigned', note, actor)
+        if issue.is_open:
+            handovers.give_to_official(issue, assignee, recorded_by=actor)
+        record(issue, 'assigned', note, actor)
         notify.issue_changed(issue, actor=actor, message=note, skip=assignee.pk)
         notify.assigned(issue, assignee=assignee, actor=actor)
 
 
 def change_priority(issue, *, priority, actor):
+    """Officials confirm a priority. Reporters may only change their own guess."""
     if priority not in dict(Issue.PRIORITY_CHOICES):
         raise ValidationError('Invalid priority.')
     old = issue.priority
+    confirms = is_official_or_admin(actor)
+    if issue.priority_confirmed and not confirms:
+        raise PermissionDenied('An official has already set the priority.')
     if old == priority:
+        if confirms and not issue.priority_confirmed:
+            issue.priority_confirmed = True
+            issue.save(update_fields=['priority_confirmed', 'updated_at'])
         return
     with transaction.atomic():
         issue.priority = priority
-        issue.save(update_fields=['priority', 'updated_at'])
+        issue.priority_confirmed = confirms
+        issue.save(update_fields=['priority', 'priority_confirmed', 'updated_at'])
         note = f'Priority changed from {old} to {priority}'
-        _log(issue, 'priority_changed', note, actor)
+        record(issue, 'priority_changed', note, actor)
         notify.issue_changed(issue, actor=actor, message=note)
 
 
@@ -177,7 +194,7 @@ def set_official_reference(issue, *, reference, actor_user):
             )
 
 
-def _log(issue, event_type, description, user):
+def record(issue, event_type, description, user):
     IssueTimeline.objects.create(
         issue=issue, event_type=event_type, description=description, user=user
     )
@@ -215,7 +232,10 @@ def resolution_cycle(issue):
 def verification_state(issue, actor):
     """What the current viewer may do about a claimed fix, and the tally so far."""
     if issue.status not in ('resolved', 'closed'):
-        return {'can_verify': False, 'has_verified': False, 'fixed': 0, 'not_fixed': 0}
+        return {
+            'can_verify': False, 'has_verified': False, 'fixed': 0, 'not_fixed': 0,
+            'photo_warning': '',
+        }
     votes = list(
         issue.verifications.filter(cycle=resolution_cycle(issue)).values_list(
             'user_id', 'actually_fixed'
@@ -235,6 +255,7 @@ def verification_state(issue, actor):
         'has_verified': has_verified,
         'fixed': fixed,
         'not_fixed': len(votes) - fixed,
+        'photo_warning': issue.after_photo_warning,
     }
 
 
@@ -247,7 +268,7 @@ def verify_issue_resolution(issue, *, actor, actually_fixed, photo=None, note=''
     - "No" reopens the issue. "Yes" from the reporter closes it; "Yes" from a
       supporter is recorded and waits for the reporter.
     """
-    _lock(issue)
+    lock(issue)
     if issue.status != 'resolved':
         raise ValidationError('Only resolved issues can be verified.')
 

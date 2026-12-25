@@ -112,17 +112,21 @@ class UserProfileSerializer(serializers.ModelSerializer):
     is_citizen = serializers.ReadOnlyField()
     is_official = serializers.ReadOnlyField()
     is_platform_admin = serializers.ReadOnlyField()
+    organization_name = serializers.CharField(
+        source='organization.name', read_only=True, default=''
+    )
     
     class Meta:
         model = User
         fields = [
+            'office', 'organization_name', 'area_name',
             'id', 'email', 'username', 'first_name', 'last_name', 'full_name',
             'role', 'avatar', 'phone_number', 'address', 'bio', 'department_name',
             'position', 'is_verified', 'email_notifications', 'sms_notifications',
             'is_citizen', 'is_official', 'is_platform_admin', 'date_joined',
             'last_active', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'email', 'role', 'is_verified', 'date_joined', 'created_at', 'updated_at']
+        read_only_fields = ['office', 'area_name', 'id', 'email', 'role', 'is_verified', 'date_joined', 'created_at', 'updated_at']
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
