@@ -5,7 +5,6 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from django.utils import timezone
 from django.db import models
 from django.db.models import Count, Avg
 import logging
@@ -78,25 +77,14 @@ def start_chat_session(request):
             user_metadata=user_metadata
         )
         
-        # Send welcome message
-        assistant = get_grounded_assistant()
-        welcome_message = f"""Hi{' ' + user.get_full_name() if user else ''}! I'm your Civic Assistant.
-
-I use live platform data and municipal lookup tables to help you with:
-- Checking your reported issues and statuses
-- Finding open issues nearby or checking category target SLAs
-- Looking up Gandhinagar / Ahmedabad department routing
-- Reporting, supporting, and verifying fixes with before/after photos
-
-What can I help you with today?"""
-
+        welcome_message, quick_replies = get_grounded_assistant().welcome(user)
         welcome_msg = ChatMessage.objects.create(
             session=session,
             sender='bot',
             message=welcome_message,
-            quick_replies=assistant.get_quick_replies('general')
+            quick_replies=quick_replies,
         )
-        
+
         return Response({
             'session_id': session_id,
             'message': 'Chat session started',
@@ -181,10 +169,6 @@ def send_message(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-    # Update last message time
-    session.last_message_at = timezone.now()
-    session.save()
-
     # Save user message
     user_msg = ChatMessage.objects.create(
         session=session,
@@ -205,7 +189,11 @@ def send_message(request):
         latitude=lat,
         longitude=lng,
         area=area_hint,
+        memory=session.context_data,
     )
+    # Remembered for follow-up questions such as "and how long will it take?"
+    session.context_data = result['memory']
+    session.save(update_fields=['context_data', 'last_message_at'])
 
     bot_msg = ChatMessage.objects.create(
         session=session,

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { MapPin, Navigation } from 'lucide-react';
+import { MapPin, Navigation, Sparkles } from 'lucide-react';
+import { useAppDispatch } from '../../store';
+import { askAssistant, openChat } from '../../store/slices/chatbotSlice';
 import { ErrorNotice } from '../ui/Feedback';
 import { inputClass, panelClass, primaryButton, secondaryButton } from '../ui/styles';
 import {
@@ -102,6 +104,7 @@ const AreaPicker: React.FC<{ onDone: () => void }> = ({ onDone }) => {
 /** Shows which place the page is about, and lets the person change it. */
 const AreaBar: React.FC<{ radius: number }> = ({ radius }) => {
   const { area, scope } = useAreaChoice();
+  const dispatch = useAppDispatch();
   const [isPicking, setIsPicking] = useState(false);
   const mustAsk = !area && scope === 'near';
 
@@ -134,6 +137,18 @@ const AreaBar: React.FC<{ radius: number }> = ({ radius }) => {
           </span>
         </p>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
+          {area && scope === 'near' && (
+            <button
+              type="button"
+              onClick={() => {
+                dispatch(openChat());
+                dispatch(askAssistant('Summary of my area'));
+              }}
+              className={secondaryButton}
+            >
+              <Sparkles className="h-4 w-4" /> Summary
+            </button>
+          )}
           {area && (
             <button
               type="button"

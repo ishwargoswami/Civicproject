@@ -25,6 +25,9 @@ const PrivacyPage: React.FC = () => {
             <p className="text-sm text-gray-300 leading-relaxed">
               With an account we store your name, your email address for sign-in and updates, and the phone number, address and bio you choose to add. With a report we store its text, photos and map pin. If you report without an account, we do not ask who you are. Your browser keeps a private key that proves the report is yours.
             </p>
+            <p className="text-sm text-gray-300 leading-relaxed">
+              Questions you send to the assistant are stored with its answers, so a chat can continue and mistakes can be corrected. If you chose an area, its name and rough position go along with the question. Voice typing is done by your browser. Some browsers, such as Chrome, send the sound to their own maker to turn it into text. Our server never receives the sound.
+            </p>
           </section>
 
           <section className="space-y-2">

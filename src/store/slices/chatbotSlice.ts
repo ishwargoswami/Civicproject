@@ -1,104 +1,110 @@
-/**
- * Redux slice for chatbot state
- */
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
+import type { RootState } from '..';
 import chatbotService, {
-  ChatSession,
   ChatMessageResponse,
+  QuickReply,
   SendMessageResponse,
 } from '../../services/chatbot';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { filterLegacyChatMessages } from '../../utils/chatbotFilter';
+import { getAreaChoice } from '../../utils/myArea';
+import { loginUser, logoutUser, registerUser, sessionEnded } from './authSlice';
+
+const SESSION_KEY = 'chat_session_id';
 
 export interface ChatState {
   isOpen: boolean;
-  isMinimized: boolean;
   sessionId: string | null;
   messages: ChatMessageResponse[];
-  isLoading: boolean;
   isTyping: boolean;
   error: string | null;
-  unreadCount: number;
+  /** The question that failed, so it can be sent again. */
+  failedMessage: string;
 }
+
+const readSession = () => {
+  try {
+    return localStorage.getItem(SESSION_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const rememberSession = (id: string | null) => {
+  try {
+    if (id) localStorage.setItem(SESSION_KEY, id);
+    else localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Private mode: the chat lasts until the page is closed.
+  }
+};
 
 const initialState: ChatState = {
   isOpen: false,
-  isMinimized: false,
-  sessionId:
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('chat_session_id') || null
-      : null,
+  sessionId: readSession(),
   messages: [],
-  isLoading: false,
   isTyping: false,
   error: null,
-  unreadCount: 0,
+  failedMessage: '',
 };
 
-/**
- * Start new chat session
- */
-export const startChatSession = createAsyncThunk(
-  'chatbot/startSession',
-  async (_, { rejectWithValue }) => {
-    try {
-      const data = await chatbotService.startSession();
-      // Store session ID in localStorage
-      localStorage.setItem('chat_session_id', data.session_id);
-      return data;
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to start chat session'));
-    }
-  }
-);
+const statusOf = (error: unknown) =>
+  (error as { response?: { status?: number } })?.response?.status;
 
 /**
- * Send message
+ * Ask the assistant. The stored chat starts with the first question, not when
+ * the window opens, so visitors who write nothing leave nothing behind.
  */
-export const sendChatMessage = createAsyncThunk(
-  'chatbot/sendMessage',
-  async (
-    { sessionId, message }: { sessionId: string; message: string },
-    { rejectWithValue }
-  ) => {
+export const askAssistant = createAsyncThunk<
+  SendMessageResponse & { sessionId: string },
+  string,
+  { state: RootState; rejectValue: string }
+>(
+  'chatbot/ask',
+  async (message, { getState, rejectWithValue }) => {
+    const { area } = getAreaChoice();
+    const send = async (id: string) => ({
+      ...(await chatbotService.sendMessage(id, message, area)),
+      sessionId: id,
+    });
+    const start = async () => {
+      const { session_id: id } = await chatbotService.startSession();
+      rememberSession(id);
+      return id;
+    };
     try {
-      const data = await chatbotService.sendMessage(sessionId, message);
-      return data;
+      const known = getState().chatbot.sessionId ?? readSession();
+      if (!known) return await send(await start());
+      try {
+        return await send(known);
+      } catch (error) {
+        // The chat was deleted, or belongs to an account that signed out.
+        if (![403, 404].includes(statusOf(error) ?? 0)) throw error;
+        return await send(await start());
+      }
     } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to send message'));
+      return rejectWithValue(getApiErrorMessage(error, 'The answer did not arrive. Try again.'));
     }
-  }
+  },
+  { condition: (_, { getState }) => !getState().chatbot.isTyping },
 );
 
-/**
- * Load chat history
- */
-export const loadChatHistory = createAsyncThunk(
-  'chatbot/loadHistory',
-  async (sessionId: string, { rejectWithValue }) => {
-    try {
-      const data = await chatbotService.getChatHistory(sessionId);
-      return data;
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to load chat history'));
-    }
-  }
+/** Bring back the earlier talk after a page reload. */
+export const loadChatHistory = createAsyncThunk('chatbot/loadHistory', (sessionId: string) =>
+  chatbotService.getChatHistory(sessionId),
 );
 
-/**
- * End chat session
- */
-export const endChatSession = createAsyncThunk(
-  'chatbot/endSession',
-  async (sessionId: string, { rejectWithValue }) => {
-    try {
-      await chatbotService.endSession(sessionId);
-      localStorage.removeItem('chat_session_id');
-    } catch (error) {
-      return rejectWithValue(getApiErrorMessage(error, 'Failed to end session'));
-    }
-  }
-);
+const ownMessage = (message: string): ChatMessageResponse => ({
+  id: -Date.now(),
+  message,
+  sender: 'user',
+  created_at: new Date().toISOString(),
+});
+
+const forget = (state: ChatState) => {
+  rememberSession(null);
+  Object.assign(state, { ...initialState, sessionId: null, isOpen: state.isOpen });
+};
 
 const chatbotSlice = createSlice({
   name: 'chatbot',
@@ -106,101 +112,51 @@ const chatbotSlice = createSlice({
   reducers: {
     openChat: (state) => {
       state.isOpen = true;
-      state.isMinimized = false;
-      state.unreadCount = 0;
     },
     closeChat: (state) => {
       state.isOpen = false;
     },
-    minimizeChat: (state) => {
-      state.isMinimized = true;
-    },
-    incrementUnread: (state) => {
-      if (!state.isOpen || state.isMinimized) {
-        state.unreadCount += 1;
-      }
-    },
-    resetChat: (state) => {
-      state.sessionId = null;
-      state.messages = [];
-      state.error = null;
-      localStorage.removeItem('chat_session_id');
-    },
+    resetChat: forget,
   },
   extraReducers: (builder) => {
-    // Start session
     builder
-      .addCase(startChatSession.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(startChatSession.fulfilled, (state, action: PayloadAction<ChatSession>) => {
-        state.isLoading = false;
-        state.sessionId = action.payload.session_id;
-        state.messages = [action.payload.welcome_message];
-        state.isOpen = true;
-      })
-      .addCase(startChatSession.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-      });
-
-    // Send message
-    builder
-      .addCase(sendChatMessage.pending, (state) => {
+      .addCase(askAssistant.pending, (state, { meta }) => {
         state.isTyping = true;
         state.error = null;
+        state.failedMessage = '';
+        state.messages.push(ownMessage(meta.arg));
+      })
+      .addCase(askAssistant.fulfilled, (state, { payload }) => {
+        state.isTyping = false;
+        state.sessionId = payload.sessionId;
+        state.messages.push(payload.bot_response);
+      })
+      .addCase(askAssistant.rejected, (state, { payload, meta }) => {
+        state.isTyping = false;
+        state.error = payload ?? 'The answer did not arrive. Try again.';
+        state.failedMessage = meta.arg;
+        state.messages.pop();
       })
       .addCase(
-        sendChatMessage.fulfilled,
-        (state, action: PayloadAction<SendMessageResponse>) => {
-          state.isTyping = false;
-          state.messages.push(action.payload.user_message);
-          state.messages.push(action.payload.bot_response);
-          
-          // Increment unread if chat is closed or minimized
-          if (!state.isOpen || state.isMinimized) {
-            state.unreadCount += 1;
-          }
-        }
+        loadChatHistory.fulfilled,
+        (state, { payload }: PayloadAction<{ messages: ChatMessageResponse[] }>) => {
+          // The stored welcome is left out: the window shows its own greeting.
+          const stored = filterLegacyChatMessages(payload.messages || []).slice(1);
+          if (state.messages.length === 0) state.messages = stored;
+        },
       )
-      .addCase(sendChatMessage.rejected, (state, action) => {
-        state.isTyping = false;
-        state.error = action.payload as string;
-      });
-
-    // Load history
-    builder
-      .addCase(loadChatHistory.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
+      .addCase(loadChatHistory.rejected, (state) => {
+        if (state.messages.length === 0) forget(state);
       })
-      .addCase(loadChatHistory.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.messages = filterLegacyChatMessages(action.payload.messages || []);
-      })
-      .addCase(loadChatHistory.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-      });
-
-    // End session
-    builder
-      .addCase(endChatSession.fulfilled, (state) => {
-        state.sessionId = null;
-        state.messages = [];
-        state.isOpen = false;
-      });
+      // A chat may show someone's own reports: never carry it to the next person.
+      .addCase(logoutUser.pending, forget)
+      .addCase(sessionEnded, forget)
+      .addCase(loginUser.fulfilled, forget)
+      .addCase(registerUser.fulfilled, forget);
   },
 });
 
-export const {
-  openChat,
-  closeChat,
-  minimizeChat,
-  incrementUnread,
-  resetChat,
-} = chatbotSlice.actions;
+export const { openChat, closeChat, resetChat } = chatbotSlice.actions;
+export type { QuickReply };
 
 export default chatbotSlice.reducer;
-

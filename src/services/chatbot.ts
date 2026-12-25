@@ -1,6 +1,7 @@
 /**
  * Chatbot API Service
  */
+import type { MyArea } from '../utils/myArea';
 import api from './realApi';
 
 export interface ChatSession {
@@ -22,8 +23,11 @@ export interface ChatMessageResponse {
 
 export interface QuickReply {
   text: string;
-  action: string;
+  /** Go to a page, ask the text as a question, or share the answer. */
+  action: 'navigate' | 'ask' | 'share';
   url?: string;
+  /** The person's own words, copied into the report form. */
+  description?: string;
 }
 
 export interface SendMessageResponse {
@@ -63,10 +67,15 @@ const chatbotService = {
   /**
    * Send a message
    */
-  async sendMessage(sessionId: string, message: string): Promise<SendMessageResponse> {
+  async sendMessage(
+    sessionId: string,
+    message: string,
+    area: MyArea | null = null,
+  ): Promise<SendMessageResponse> {
     const response = await api.post('/chatbot/message/send/', {
       session_id: sessionId,
       message,
+      ...(area && { area: area.name, latitude: area.latitude, longitude: area.longitude }),
     });
     return response.data;
   },

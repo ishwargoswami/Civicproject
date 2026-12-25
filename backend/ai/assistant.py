@@ -1,336 +1,639 @@
-"""Grounded multi-lingual Civic Assistant backed by live DB context, SLA constants, and routing."""
-from __future__ import annotations
+"""The civic assistant: understands a question, then answers from live data.
 
+intents.py decides what the person wants. The answers are fixed sentences
+(assistant_texts.py) filled with facts from the database, so the assistant can
+be unhelpful but cannot make things up. No outside service is called.
+"""
+import re
 import time
-from typing import Dict, List, Optional, Tuple
+from datetime import timedelta
 
-from django.db.models import Count
+from django.conf import settings
+from django.db.models import Count, Q
+from django.utils import timezone
 
-from issues.constants import CANONICAL_CATEGORY_SPECS, MAX_NEARBY_CANDIDATES
-from issues.models import Issue
-from issues.geo import bounding_box, haversine_meters
+from issues import handovers
+from issues.area import area_filters, suggest_radius
+from issues.constants import CANONICAL_CATEGORY_SPECS, SLA_DAYS_BY_CATEGORY
+from issues.identity import CODE_ALPHABET
+from issues.models import Handover, Issue
+from issues.records import ENOUGH_TURNS
 
-from .classifier import get_classifier
+from .assistant_texts import (
+    BUTTONS, CATEGORIES, LANGUAGES, QUESTIONS, STATUSES, days, say,
+)
+from .classifier import RULE_KEYWORDS, get_classifier
+from .intents import SURE_ENOUGH, rank_intents
 from .language import detect_language
-from .routing import detect_supported_city, suggest_routing
+from .routing import ROUTING_TABLE, suggest_routing
 
-ASSISTANT_MODEL_VERSION = 'grounded-assistant-v1.0'
+ASSISTANT_MODEL_VERSION = 'civic-assistant-v2.0'
+SHOWN = 3
 
-INTENT_KEYWORDS: Dict[str, Tuple[str, ...]] = {
-    'my_issues': (
-        'my issue', 'my issues', 'my report', 'my reports', 'reported by me',
-        'mera issue', 'mere issues', 'meri complaint', 'meri shikayat', 'kitne issue',
-        'मेरी शिकायत', 'मेरा मुद्दा', 'मेरे मुद्दे', 'મારી ફરિયાદ', 'મારા પ્રશ્નો', 'મારી સમસ્યા',
-    ),
-    'nearby_issues': (
-        'nearby', 'near me', 'around me', 'aaspas', 'aas paas', 'paas mein',
-        'पास में', 'आसपास', 'નજીક', 'આસપાસ',
-    ),
-    'sla_lookup': (
-        'sla', 'how long', 'deadline', 'days', 'timeline target', 'kitne din',
-        'kitna time', 'samay', 'कब तक', 'कितने दिन', 'સમય', 'કેટલા દિવસ',
-    ),
-    'routing_lookup': (
-        'department', 'authority', 'gmc', 'amc', 'who handles', 'routing',
-        'municipal', 'corporation', 'vibhag', 'kaun', 'किस विभाग', 'कहाँ जाएगा', 'કયો વિભાગ',
-    ),
-    'report_issue': (
-        'report', 'submit', 'new issue', 'complain', 'complaint', 'kaise kare',
-        'रिपोर्ट', 'शिकायत दर्ज', 'ફરિયાદ નોંધાવવી',
-    ),
-    'track_verify': (
-        'track', 'status', 'verify', 'verification', 'before', 'after', 'reopen',
-        'support', 'सत्यापित', 'स्थिति', 'ચકાસણી', 'સ્થિતિ',
-    ),
-    'account': (
-        'account', 'profile', 'password', 'settings', 'notification',
-        'सेटिंग', 'प्रोफाइल', 'સેટિંગ્સ',
-    ),
+CODE = re.compile(r'\bCP[\s-]?([A-Z0-9]{8})\b', re.IGNORECASE)
+YES = {'yes', 'y', 'ya', 'yeah', 'yep', 'ok', 'okay', 'sure', 'haan', 'han', 'ha', 'ji',
+       'please', 'हां', 'हाँ', 'जी', 'ठीक', 'है', 'હા', 'હાં', 'જી', 'ઓકે'}
+NO = {'no', 'n', 'nope', 'nahi', 'nahin', 'na', 'not', 'now', 'नहीं', 'ना', 'ના', 'નહીં', 'thanks'}
+DANGER = re.compile(
+    r'electrocut|electric shock|spark|short.?circuit|gas leak|on fire|caught fire|collaps|'
+    r'(live|hanging|loose|exposed|fallen|broken|open|electric)\s+(electric\s+)?wire|'
+    r'wire (is |has )?(hanging|fallen|lying|open|broken)|'
+    r'(open|uncovered|missing)\s+manhole|manhole (cover )?(is )?(open|missing)|'
+    r'current (lag|aa raha|mar)|taar (latak|gir|toot|tut)|aag lag|'
+    r'करंट|चिंगारी|तार (लटक|गिर|टूट)|आग लग|खुला मैनहोल|'
+    r'કરંટ|તણખા|તાર (લટક|પડ|તૂટ)|આગ લાગ|ખુલ્લું મેનહોલ', re.IGNORECASE)
+# Someone who already complained, and not someone describing a new problem.
+COMPLAINED = re.compile(
+    r'complain|report|officer|shikayat|fariyad|शिकायत|रिपोर्ट|अधिकारी|ફરિયાદ|રિપોર્ટ|અધિકારી', re.IGNORECASE)
+EMERGENCY = re.compile(
+    r'\bpolice\b|ambulance|fire brigade|emergency|पुलिस|एम्बुलेंस|પોલીસ|એમ્બ્યુલન્સ', re.IGNORECASE)
+PLACE = (
+    re.compile(r'\b(?:in|near|at|around|of)\s+([a-z][a-z .-]{2,40})', re.IGNORECASE),
+    re.compile(r'\b([a-z]{3,30})\s+(?:mein|me|ma|ke paas|ni aaspas)\b', re.IGNORECASE),  # Hinglish
+    re.compile(r'([\u0900-\u097f]{3,30})\s+(?:में|के पास)'),
+    re.compile(r'([\u0a80-\u0aff]{3,30}?)(?:માં|\s+પાસે|ની આસપાસ)'),
+)
+# "And in Gandhinagar?" asks the last question again.
+AGAIN = re.compile(
+    r'^\s*(and\b|what about|how about|aur\b|ane\b|और\s|અને\s)', re.IGNORECASE)
+# Words that follow "in" or "near" without naming a place.
+NOT_PLACES = {
+    'me', 'my', 'mine', 'our', 'us', 'here', 'the', 'this', 'that', 'a', 'an', 'area', 'city',
+    'town', 'village', 'home', 'house', 'street', 'road', 'ward', 'mere', 'mera', 'hamare',
+    'near', 'around', 'about', 'app', 'website', 'report', 'issue', 'issues', 'complaint', 'progress', 'time', 'general',
+    'days', 'week', 'month', 'today', 'baare', 'gaon', 'sheher', 'ilake', 'india',
+    'मेरे', 'इलाके', 'शहर', 'गांव', 'आस', 'बारे', 'होने', 'વિસ્તાર', 'મારા', 'ગામ', 'શહેર',
 }
 
 
-def detect_assistant_intent(message: str) -> str:
-    lowered = (message or '').lower()
-    for intent, markers in INTENT_KEYWORDS.items():
-        if any(marker in lowered for marker in markers):
-            return intent
-    return 'general'
+def _words(message):
+    return [word for word in re.split(r'[\s,.!?;:"\'()।]+', message.lower()) if word]
 
 
-def _format_sla_summary(lang: str) -> str:
-    lines = [
-        f"- {spec['name']}: {spec['sla_days']} days"
-        for spec in CANONICAL_CATEGORY_SPECS.values()
-    ]
-    joined = '\n'.join(lines)
-    if lang == 'hi':
-        return (
-            'वर्तमान श्रेणीवार लक्ष्य समय-सीमा (अनुमानित दिशानिर्देश, गारंटी नहीं):\n'
-            f'{joined}'
+def _button(key, lang, url):
+    return {'text': BUTTONS[key][LANGUAGES.index(lang)], 'action': 'navigate', 'url': url}
+
+
+def _ask(intent, lang):
+    return {'text': QUESTIONS[intent][LANGUAGES.index(lang)], 'action': 'ask'}
+
+
+def _category_name(slug, lang):
+    return CATEGORIES[slug][LANGUAGES.index(lang)]
+
+
+def _status_name(status, lang):
+    return STATUSES[status][LANGUAGES.index(lang)]
+
+
+def _since(moment):
+    return max(0, (timezone.now() - moment).days)
+
+
+def _issue_button(issue):
+    title = issue.title if len(issue.title) <= 34 else f'{issue.title[:33]}…'
+    return {'text': title, 'action': 'navigate', 'url': f'/dashboard/issues/{issue.pk}'}
+
+
+def category_in(message):
+    """The kind of problem named in the message, or None."""
+    words = set(_words(message))
+    lowered = message.lower()
+    hits = {
+        slug: sum(
+            keyword in words or f'{keyword}s' in words if keyword.isascii() and ' ' not in keyword
+            else keyword in lowered
+            for keyword in keywords
         )
-    if lang == 'gu':
-        return (
-            'દરેક કેટેગરી માટે લક્ષ્યાંક સમયમર્યાદા (અંદાજિત માર્ગદર્શિકા, ગેરંટી નથી):\n'
-            f'{joined}'
-        )
-    return (
-        'Configured category target SLAs (from live platform constants — advisory targets, not fixed guarantees):\n'
-        f'{joined}'
-    )
+        for slug, keywords in RULE_KEYWORDS.items()
+    }
+    # Water "on the road" is about the water, and a smelling drain about the drain.
+    if hits['water_drainage']:
+        hits['water_drainage'] += 0.5
+    best = max(hits, key=hits.get)
+    tied = list(hits.values()).count(hits[best]) > 1
+    return best if hits[best] and not tied else None
 
 
-def _format_my_issues_response(user, lang: str) -> Tuple[str, Dict[str, object]]:
-    if not user or not getattr(user, 'is_authenticated', False):
-        if lang == 'hi':
-            return 'अपनी रिपोर्ट की गई समस्याएं देखने के लिए कृपया पहले साइन इन करें।', {'authenticated': False}
-        if lang == 'gu':
-            return 'તમારી નોંધાયેલી ફરિયાદો જોવા માટે કૃપા કરીને પહેલા સાઇન ઇન કરો.', {'authenticated': False}
-        return (
-            'Please sign in to see your reported issue counts and current statuses.',
-            {'authenticated': False},
-        )
-
-    qs = Issue.objects.filter(reported_by=user).order_by('-created_at')
-    total = qs.count()
-    if total == 0:
-        return (
-            f'You ({user.get_full_name() or user.email}) have reported 0 issues so far. '
-            'Use Report Issue (/dashboard/issues/new) when you want to submit one.',
-            {'authenticated': True, 'total': 0},
-        )
-
-    status_rows = list(qs.values('status').annotate(cnt=Count('id')).order_by('status'))
-    status_counts = {row['status']: row['cnt'] for row in status_rows}
-    breakdown = ', '.join(f'{k}: {v}' for k, v in status_counts.items())
-    latest = [
-        f"- Issue #{str(item.id)[:8]} ({item.status}): {item.title[:60]}"
-        for item in qs[:3]
-    ]
-    summary = (
-        f'You have reported {total} {"issue" if total == 1 else "issues"} ({breakdown}).\n'
-        'Latest:\n' + '\n'.join(latest)
-    )
-    return summary, {'authenticated': True, 'total': total, 'by_status': status_counts}
+def _described_category(message):
+    """Like category_in, but also guesses from a longer description."""
+    found = category_in(message)
+    if found:
+        return found
+    guess = get_classifier().predict(message)
+    return None if guess['low_confidence'] or not guess['reasons'] else guess['category']
 
 
-def _format_nearby_response(
-    *,
-    message: str,
-    latitude: Optional[float],
-    longitude: Optional[float],
-    area_hint: str = '',
-) -> Tuple[str, Dict[str, object]]:
-    open_qs = Issue.objects.visible().open().select_related('category')
+class Conversation:
+    """One message, with what is known about the person and the talk so far.
 
-    if latitude is not None and longitude is not None and not (latitude == 0.0 and longitude == 0.0):
-        radius_m = 2000.0
-        candidates = open_qs.located().filter(
-            **bounding_box(latitude, longitude, radius_m)
-        )[:MAX_NEARBY_CANDIDATES]
-        matched = []
-        for item in candidates:
-            dist = haversine_meters(latitude, longitude, float(item.latitude), float(item.longitude))
-            if dist <= radius_m:
-                matched.append((dist, item))
-        matched.sort(key=lambda pair: pair[0])
-        if not matched:
-            return (
-                'No open issues are pinned within 2 km of your shared location right now.',
-                {'nearby_count': 0, 'mode': 'coords'},
-            )
-        lines = [
-            f'- Issue #{str(item.id)[:8]} ({round(dist)}m, {item.status}, {item.supporter_count} support): {item.title[:60]}'
-            for dist, item in matched[:3]
+    ``memory`` is kept with the chat session: the language, the last issue,
+    the last kind of problem, and what a plain "yes" would mean.
+    """
+
+    def __init__(self, message, *, user, point, area_name, memory):
+        self.message = message
+        self.user = user if user and user.is_authenticated else None
+        self.point = point
+        self.area_name = area_name.strip()
+        self.memory = memory
+        self.offer = memory.pop('offer', None)
+        self.facts = {}
+        self.buttons = []
+        self.lang = self._language()
+        memory['language'] = self.lang
+
+    def _language(self):
+        found = detect_language(self.message)
+        # "ok" or a bare code says nothing about the language: keep the last one.
+        has_text = len(_words(CODE.sub('', self.message))) > 1 or found != 'en'
+        return found if has_text else self.memory.get('language', found)
+
+    def say(self, key, **values):
+        return say(key, self.lang, **values)
+
+    def button(self, key, url):
+        self.buttons.append(_button(key, self.lang, url))
+
+    def ask(self, *intents):
+        self.buttons += [_ask(intent, self.lang) for intent in intents]
+
+    def days(self, count):
+        return days(count, self.lang)
+
+    def count(self, number, word):
+        if self.lang != 'en':
+            return str(number)
+        return f'{number} {word}' if number == 1 else f'{number} {word}s'
+
+    # --- Which place, which kind of problem ---------------------------------
+
+    def category(self):
+        """Named now, or talked about just before."""
+        found = category_in(self.message)
+        if found:
+            self.memory['category'] = found
+        return found or self.memory.get('category')
+
+    def named_place(self):
+        lowered = self.message.lower()
+        known = [
+            name for city in ROUTING_TABLE.values() for name in city['area_keywords']
+            if re.search(rf'\b{re.escape(name)}\b', lowered)
         ]
-        return (
-            f'Found {len(matched)} open {"issue" if len(matched) == 1 else "issues"} within 2 km:\n' + '\n'.join(lines),
-            {'nearby_count': len(matched), 'mode': 'coords'},
+        if known:
+            return max(known, key=len).title()
+        for pattern in PLACE:
+            for match in pattern.finditer(self.message):
+                words = [word for word in match.group(1).split()
+                         if word.lower().strip('.-') not in NOT_PLACES]
+                if words and len(words) == len(match.group(1).split()):
+                    return ' '.join(words)[:40]
+        return ''
+
+    def around(self):
+        """``(issues, name)`` for the place asked about, or ``(None, '')``."""
+        visible = Issue.objects.visible()
+        name = self.named_place()
+        if name:
+            return visible.filter(Q(area__icontains=name) | Q(address__icontains=name)), name
+        if self.point:
+            radius = suggest_radius(visible, *self.point)['radius']
+            name = self.area_name or say('my_area', self.lang)
+            return visible.filter(**area_filters((*self.point, radius))), name
+        return None, ''
+
+
+# --- Answers. Each returns text and may add buttons, facts and memory. -------
+
+def greeting(chat):
+    name = f' {chat.user.first_name}' if chat.user and chat.user.first_name else ''
+    chat.button('report', '/dashboard/issues/new')
+    chat.ask('nearby_issues', 'my_issues', 'how_it_works')
+    return chat.say('greeting', name=name)
+
+
+def thanks(chat):
+    return chat.say('thanks')
+
+
+def about(chat):
+    chat.button('report', '/dashboard/issues/new')
+    chat.ask('nearby_issues', 'my_issues', 'no_response')
+    return chat.say('about', app=settings.APP_NAME)
+
+
+def report_issue(chat):
+    chat.button('report', '/dashboard/issues/new')
+    chat.ask('privacy', 'how_it_works')
+    return chat.say('report_issue')
+
+
+def _report_button(chat, category, description):
+    button = _button('report_this', chat.lang, f'/dashboard/issues/new?category={category}')
+    chat.buttons.append({**button, 'description': description})
+
+
+def _choose_category(chat):
+    chat.buttons += [
+        {'text': _category_name(slug, chat.lang), 'action': 'ask'} for slug in CATEGORIES
+    ]
+
+
+def problem(chat):
+    category = _described_category(chat.message)
+    chat.facts['category'] = category
+    chat.memory['problem'] = chat.message[:500]
+    warning = f"{chat.say('danger')}\n" if DANGER.search(chat.message) else ''
+    chat.facts['danger'] = bool(warning)
+    if category is None:
+        chat.memory['offer'] = 'category'
+        _choose_category(chat)
+        return warning + chat.say('problem_unclear')
+    return warning + _offer_report(chat, category)
+
+
+def _offer_report(chat, category):
+    chat.memory.update(category=category, offer='report')
+    lines = [chat.say(
+        'problem', category=_category_name(category, chat.lang),
+        days=chat.days(SLA_DAYS_BY_CATEGORY[category]),
+    )]
+    _report_button(chat, category, chat.memory.get('problem', ''))
+    issues, place = chat.around()
+    if issues is not None:
+        same = issues.open().filter(category__slug=category)
+        count = same.count()
+        chat.facts['same_nearby'] = count
+        if count:
+            lines.append(chat.say('problem_nearby', place=place, count=count))
+            chat.buttons += [
+                _issue_button(issue) for issue in same.order_by('-supporter_count', 'created_at')[:SHOWN]
+            ]
+    lines.append(chat.say('problem_next'))
+    return '\n'.join(lines)
+
+
+def issue_status(chat, issue, *, short=False):
+    """Where one report stands, in the words of the chain itself."""
+    chat.memory['issue'] = str(issue.pk)
+    chat.memory['category'] = issue.category.slug
+    lines = [chat.say(
+        'issue_status', title=issue.title[:80], code=issue.tracking_code,
+        status=_status_name(issue.status, chat.lang), days=chat.days(_since(issue.created_at)),
+    )]
+    chat.buttons.append(_issue_button(issue))
+    if not issue.is_open:
+        if issue.status == 'resolved':
+            lines.append(chat.say('check_repair'))
+        return '\n'.join(lines)
+
+    step = handovers.current_step(issue)
+    if step is None:
+        lines.append(chat.say('holder_none'))
+        return '\n'.join(lines)
+    key = 'holder' if step.source == 'app' else 'holder_told'
+    lines.append(chat.say(key, holder=step.holder_name, days=chat.days(_since(step.started_at))))
+    if step.target_at:
+        left = step.target_at - timezone.now()
+        late = left < timedelta(0)
+        lines.append(chat.say(
+            'target_late' if late else 'target_left', days=chat.days(abs(left).days)
+        ))
+    if short:
+        return '\n'.join(lines)
+    if step.expected_on:
+        lines.append(chat.say(
+            'delay', date=f'{step.expected_on:%d-%m-%Y}', reason=step.delay_reason
+        ))
+    place = step.organization_id and handovers.queue_position(issue, step.organization_id)
+    if place:
+        lines.append(chat.say('queue', **place))
+    return '\n'.join(lines)
+
+
+def by_code(chat, code):
+    code = f'CP-{code.upper()}'
+    issue = Issue.objects.visible().select_related('category').filter(tracking_code=code).first()
+    chat.facts['found'] = issue is not None
+    if issue is None:
+        chat.button('track', '/dashboard/track')
+        return chat.say('code_unknown', code=code)
+    text = issue_status(chat, issue)
+    chat.ask('no_response', 'verify_fix')
+    return text
+
+
+def my_issues(chat):
+    if chat.user is None:
+        chat.facts['authenticated'] = False
+        chat.button('track', '/dashboard/track')
+        chat.button('sign_in', '/login')
+        return chat.say('my_issues_guest')
+    mine = Issue.objects.filter(reported_by=chat.user).select_related('category')
+    category = category_in(chat.message)
+    if category and mine.filter(category__slug=category).exists():
+        mine = mine.filter(category__slug=category)
+    counts = dict(mine.values_list('status').annotate(Count('pk')).order_by('status'))
+    total = sum(counts.values())
+    chat.facts.update(authenticated=True, total=total, by_status=counts)
+    if not total:
+        chat.button('report', '/dashboard/issues/new')
+        return chat.say('my_issues_none')
+    breakdown = ', '.join(
+        f'{_status_name(status, chat.lang)}: {number}' for status, number in counts.items()
+    )
+    latest = [issue_status(chat, issue, short=True) for issue in mine.order_by('-created_at')[:SHOWN]]
+    if len(latest) > 1:
+        chat.memory.pop('issue', None)
+    chat.button('my_page', '/dashboard/citizen')
+    return '\n'.join([
+        chat.say('my_issues', total=chat.count(total, 'issue'), breakdown=breakdown), *latest,
+    ])
+
+
+def track_code(chat):
+    chat.button('track', '/dashboard/track')
+    chat.ask('my_issues')
+    return chat.say('track_code')
+
+
+def nearby_issues(chat):
+    issues, place = chat.around()
+    if issues is None:
+        chat.memory['offer'] = 'nearby_issues'
+        chat.button('choose_area', '/dashboard/issues')
+        return chat.say('which_place')
+    found = issues.open().select_related('category')
+    category = category_in(chat.message)
+    if category:
+        found = found.filter(category__slug=category)
+    count = found.count()
+    chat.facts['nearby_count'] = count
+    if not count:
+        chat.button('report', '/dashboard/issues/new')
+        chat.button('map', '/dashboard/maps')
+        return chat.say('nearby_none', place=place)
+    lines = [chat.say('nearby', place=place, count=chat.count(count, 'problem'))]
+    for issue in found.order_by('-supporter_count', 'created_at')[:SHOWN]:
+        waiting = chat.days(_since(issue.created_at))
+        lines.append(f'- {issue.title[:60]} ({_category_name(issue.category.slug, chat.lang)}, {waiting})')
+        chat.buttons.append(_issue_button(issue))
+    chat.button('browse', '/dashboard/issues')
+    chat.ask('area_summary')
+    return '\n'.join(lines)
+
+
+def area_summary(chat):
+    issues, place = chat.around()
+    if issues is None:
+        issues, place = Issue.objects.visible(), chat.say('india')
+        chat.button('choose_area', '/dashboard/issues')
+    waiting = issues.open()
+    numbers = issues.aggregate(
+        fresh=Count('pk', filter=Q(created_at__gte=timezone.now() - timedelta(days=30))),
+    )
+    numbers.update(
+        open=waiting.count(),
+        confirmed=issues.filter(
+            status='closed', verifications__actually_fixed=True
+        ).distinct().count(),
+    )
+    chat.facts.update(numbers)
+    lines = [chat.say('summary', place=place, **numbers)]
+    top = waiting.values('category__slug').annotate(count=Count('pk')).order_by('-count').first()
+    oldest = waiting.order_by('created_at').first()
+    if top and top['category__slug'] in CATEGORIES:
+        lines.append(chat.say(
+            'summary_top', category=_category_name(top['category__slug'], chat.lang),
+            count=top['count'],
+        ))
+    if oldest:
+        lines.append(chat.say(
+            'summary_oldest', title=oldest.title[:60], code=oldest.tracking_code,
+            days=chat.days(_since(oldest.created_at)),
+        ))
+        chat.buttons.append(_issue_button(oldest))
+    chat.buttons.append({**_button('share', chat.lang, ''), 'action': 'share'})
+    return '\n'.join(lines)
+
+
+def sla_lookup(chat):
+    named = category_in(chat.message)
+    issue = None if named else _remembered_issue(chat)
+    status = f'{issue_status(chat, issue)}\n' if issue else ''
+    category = chat.category()
+    if category:
+        return status + chat.say(
+            'time_one', category=_category_name(category, chat.lang),
+            days=chat.days(SLA_DAYS_BY_CATEGORY[category]),
         )
+    lines = '\n'.join(
+        f"- {_category_name(slug, chat.lang)}: {chat.days(spec['sla_days'])}"
+        for slug, spec in CANONICAL_CATEGORY_SPECS.items()
+    )
+    return chat.say('time_all', lines=lines)
 
-    area = (area_hint or '').strip()
-    if not area:
-        detected_city = detect_supported_city(address=message)
-        if detected_city:
-            area = detected_city
 
-    if area:
-        area_qs = open_qs.filter(area__icontains=area)[:5]
-        count = open_qs.filter(area__icontains=area).count()
-        if count == 0:
-            return (
-                f'There are currently 0 open issues matching "{area}" in the database.',
-                {'nearby_count': 0, 'mode': 'area', 'area': area},
-            )
-        lines = [
-            f'- Issue #{str(item.id)[:8]} ({item.status}): {item.title[:60]}'
-            for item in area_qs[:3]
-        ]
-        return (
-            f'Found {count} open {"issue" if count == 1 else "issues"} near "{area}":\n' + '\n'.join(lines),
-            {'nearby_count': count, 'mode': 'area', 'area': area},
-        )
+def _remembered_issue(chat):
+    if not chat.memory.get('issue'):
+        return None
+    return Issue.objects.visible().select_related('category').filter(
+        pk=chat.memory['issue']
+    ).first()
 
-    total_open = open_qs.count()
-    return (
-        f'There are {total_open} open issues platform-wide right now. '
-        'Open Issue Map (/dashboard/maps) or mention an area name (e.g. Gandhinagar or Navrangpura) to narrow it down.',
-        {'total_open': total_open, 'mode': 'global'},
+
+def routing_lookup(chat):
+    category = chat.category()
+    if category is None:
+        chat.memory['offer'] = 'routing_lookup'
+        _choose_category(chat)
+        return chat.say('routing_which')
+    route = suggest_routing(category=category, area=chat.named_place() or chat.area_name)
+    chat.facts.update(category=category, matched=route['matched'])
+    chat.button('report', f'/dashboard/issues/new?category={category}')
+    if not route['matched']:
+        return chat.say('routing_unknown')
+    return chat.say(
+        'routing', category=_category_name(category, chat.lang), city=route['city'],
+        department=route['department'], authority=route['authority'],
+        source=route['source'], checked=route['checked_date'],
     )
 
 
-def _format_routing_response(message: str, area_hint: str = '') -> Tuple[str, Dict[str, object]]:
-    pred = get_classifier().predict(message)
-    cat_slug = str(pred['category'])
-    routing = suggest_routing(category=cat_slug, area=area_hint, address=message)
-    if routing.get('matched'):
-        return (
-            f"Suggested routing for {pred['category_label']} in {routing['city']}:\n"
-            f"- Authority: {routing['authority']}\n"
-            f"- Department: {routing['department']}\n"
-            f"- Source checked ({routing['checked_date']}): {routing['source']}\n"
-            "Note: Citizens confirm details and official assignment remains manual.",
-            {'matched': True, 'category': cat_slug, 'city': routing['city']},
-        )
-    return (
-        'No verified municipal routing table entry matched that area (currently seeded for Gandhinagar & Ahmedabad only). '
-        'Issues are assigned manually by municipal officials.',
-        {'matched': False, 'category': cat_slug},
+def no_response(chat):
+    issue = _remembered_issue(chat)
+    status = f'{issue_status(chat, issue, short=True)}\n' if issue else ''
+    if not issue:
+        chat.ask('my_issues')
+    chat.ask('records')
+    return status + chat.say('no_response')
+
+
+def verify_fix(chat):
+    issue = _remembered_issue(chat)
+    if issue:
+        chat.buttons.append(_issue_button(issue))
+    chat.ask('my_issues')
+    return chat.say('verify_fix')
+
+
+def support_issue(chat):
+    chat.button('browse', '/dashboard/issues')
+    chat.ask('nearby_issues')
+    return chat.say('support_issue')
+
+
+def how_it_works(chat):
+    chat.button('report', '/dashboard/issues/new')
+    chat.ask('sla_lookup', 'no_response')
+    return chat.say('how_it_works')
+
+
+def records(chat):
+    issues, place = chat.around()
+    turns = Handover.objects.filter(source='app', ended_at=None, issue__is_hidden=False)
+    if issues is not None:
+        turns = turns.filter(issue__in=issues)
+    numbers = turns.aggregate(
+        waiting=Count('pk'), late=Count('pk', filter=handovers.overdue())
     )
+    chat.facts.update(numbers)
+    chat.button('records', '/dashboard/records')
+    return chat.say('records', place=place or chat.say('india'), enough=ENOUGH_TURNS, **numbers)
+
+
+def privacy(chat):
+    chat.button('privacy', '/privacy')
+    chat.button('report', '/dashboard/issues/new')
+    return chat.say('privacy')
+
+
+def account(chat):
+    if chat.user:
+        chat.button('settings', '/dashboard/settings')
+    else:
+        chat.button('sign_in', '/login')
+        chat.button('sign_up', '/register')
+        chat.button('reset', '/forgot-password')
+    return chat.say('account')
+
+
+def officials(chat):
+    if chat.user is None:
+        chat.button('sign_up', '/register')
+    chat.ask('how_it_works')
+    return chat.say('officials')
+
+
+def off_topic(chat):
+    chat.button('report', '/dashboard/issues/new')
+    chat.ask('nearby_issues', 'how_it_works')
+    return chat.say('off_topic')
+
+
+# Answers that change with the place or the kind of problem.
+REPEATABLE = ('nearby_issues', 'area_summary', 'routing_lookup', 'records', 'sla_lookup')
+
+ANSWERS = {
+    answer.__name__: answer for answer in (
+        greeting, thanks, about, report_issue, problem, my_issues, track_code, nearby_issues,
+        area_summary, sla_lookup, routing_lookup, no_response, verify_fix, support_issue,
+        how_it_works, records, privacy, account, officials, off_topic,
+    )
+}
+
+
+def _follow_up(chat):
+    """Replies that only make sense after the last answer: yes, no, a kind, a place."""
+    words = set(_words(chat.message))
+    category = category_in(chat.message)
+    if chat.offer == 'report' and words and words <= YES:
+        _report_button(chat, chat.memory['category'], chat.memory.get('problem', ''))
+        return 'report_issue', chat.say('form_ready')
+    if chat.offer and words and words <= NO:
+        chat.ask('nearby_issues', 'my_issues')
+        return 'thanks', chat.say('no_thanks')
+    last = chat.memory.get('last')
+    if last in REPEATABLE and AGAIN.search(chat.message) and (category or chat.named_place()):
+        return last, ANSWERS[last](chat)
+    if category and len(words) <= 4:
+        if chat.offer == 'category':
+            return 'problem', _offer_report(chat, category)
+        if chat.offer == 'routing_lookup':
+            return 'routing_lookup', routing_lookup(chat)
+    if chat.offer == 'nearby_issues' and len(words) <= 4 and not words & NOT_PLACES:
+        chat.message = f'near {chat.message}' if chat.message.isascii() else chat.message
+        return 'nearby_issues', nearby_issues(chat)
+    return None
+
+
+def _understand(chat):
+    code = CODE.search(chat.message)
+    if code and set(code.group(1).upper()) <= set(CODE_ALPHABET):
+        return 'track_code', by_code(chat, code.group(1))
+    if code:
+        return 'track_code', chat.say('code_unknown', code=code.group(0).upper())
+    follow_up = _follow_up(chat)
+    if follow_up:
+        return follow_up
+    if DANGER.search(chat.message):
+        return 'problem', problem(chat)
+    if EMERGENCY.search(chat.message) and category_in(chat.message) is None:
+        return 'emergency', chat.say('emergency')
+
+    ranked = rank_intents(chat.message)
+    intent, chance = ranked[0]
+    # "No water comes" and "kachra": a named subject is a problem being described.
+    is_open_question = chance < SURE_ENOUGH or (
+        intent == 'no_response' and not COMPLAINED.search(chat.message)
+    )
+    if is_open_question and category_in(chat.message):
+        return 'problem', problem(chat)
+    if chance < SURE_ENOUGH:
+        likely = [name for name, share in ranked if name in QUESTIONS and share > SURE_ENOUGH / 2]
+        chat.ask(*(likely[:SHOWN] or ('report_issue', 'nearby_issues', 'my_issues')))
+        return 'unsure', chat.say('unsure')
+    reply = ANSWERS[intent](chat)
+    second = ranked[1][0]
+    if chance < 0.5 and second in QUESTIONS:
+        chat.ask(second)
+    return intent, reply
 
 
 class GroundedCivicAssistant:
-    """Grounded, bilingual/multilingual assistant using live DB data + seeded routing."""
-
-    def generate_reply(
-        self,
-        *,
-        user_message: str,
-        user=None,
-        latitude: Optional[float] = None,
-        longitude: Optional[float] = None,
-        area: str = '',
-    ) -> Dict[str, object]:
-        start = time.monotonic()
-        lang = detect_language(user_message)
-        intent = detect_assistant_intent(user_message)
-        facts: Dict[str, object] = {'language': lang, 'intent': intent}
-
-        if intent == 'my_issues':
-            reply, extra = _format_my_issues_response(user, lang)
-            facts.update(extra)
-        elif intent == 'nearby_issues':
-            reply, extra = _format_nearby_response(
-                message=user_message,
-                latitude=latitude,
-                longitude=longitude,
-                area_hint=area,
-            )
-            facts.update(extra)
-        elif intent == 'sla_lookup':
-            reply = _format_sla_summary(lang)
-            facts['sla_source'] = 'issues.constants.CANONICAL_CATEGORY_SPECS'
-        elif intent == 'routing_lookup':
-            reply, extra = _format_routing_response(user_message, area_hint=area)
-            facts.update(extra)
-        elif intent == 'report_issue':
-            if lang == 'hi':
-                reply = (
-                    'समस्या रिपोर्ट करने के लिए Dashboard > Report Issue (/dashboard/issues/new) पर जाएं:\n'
-                    '1. फोटो जोड़ें (EXIF स्वतः हटाया जाएगा)\n'
-                    '2. श्रेणी चुनें (सड़क/गड्ढा, कचरा, पानी/नाला, स्ट्रीटलाइट)\n'
-                    '3. मैप पर पिन सेट करें और सबमिट करें।'
-                )
-            elif lang == 'gu':
-                reply = (
-                    'ફરિયાદ નોંધાવવા Dashboard > Report Issue (/dashboard/issues/new) ખોલો:\n'
-                    '1. ફોટો અપલોડ કરો (EXIF ડેટા સુરક્ષા માટે દૂર થાય છે)\n'
-                    '2. કેટેગરી પસંદ કરો (રસ્તો/ખાડો, કચરો, પાણી/ગટર, સ્ટ્રીટલાઈટ)\n'
-                    '3. નકશા પર પિન મૂકીને સબમિટ કરો.'
-                )
-            else:
-                reply = (
-                    'To report an issue, open Dashboard > Report Issue (/dashboard/issues/new):\n'
-                    '1. Describe the problem and upload a photo (EXIF location metadata is stripped on upload)\n'
-                    '2. Review AI category/duplicate/routing hints (you confirm everything)\n'
-                    '3. Confirm the map pin and submit to start the public status timeline.'
-                )
-        elif intent == 'track_verify':
-            if lang == 'hi':
-                reply = (
-                    'समस्या की स्थिति और सत्यापन के लिए Dashboard > Issues (/dashboard/issues) या Maps पर जाएं। '
-                    'वहां आप पड़ोसी समस्या का समर्थन कर सकते हैं, स्थिति इतिहास देख सकते हैं, और समाधान के बाद पहले/बाद की फोटो से सत्यापन कर सकते हैं।'
-                )
-            elif lang == 'gu':
-                reply = (
-                    'ફરિયાદની સ્થિતિ જોવા અને ચકાસવા માટે Dashboard > Issues (/dashboard/issues) અથવા Maps ખોલો. '
-                    'તમે પડોશીઓની ફરિયાદને સમર્થન આપી શકો છો અને ઉકેલ પછી પહેલાં/પછીના ફોટા ચકાસી શકો છો.'
-                )
-            else:
-                reply = (
-                    'Open Dashboard > Issues (/dashboard/issues) or Issue Map (/dashboard/maps) to follow status transitions '
-                    '(reported -> assigned -> in_progress -> resolved -> closed/reopened), support nearby issues, and verify before/after proof photos.'
-                )
-        elif intent == 'account':
-            reply = (
-                'Open Dashboard > Settings (/dashboard/settings) to update your profile or notification preferences.'
-            )
-        else:
-            reply = (
-                "I can help using live platform data with:\n"
-                "- Your reported issues count and statuses (ask: 'my issues')\n"
-                "- Open issues nearby or SLA targets by category (ask: 'SLA targets' or 'nearby issues')\n"
-                "- Gandhinagar / Ahmedabad department lookup (ask: 'which department handles garbage in Gandhinagar?')\n"
-                "- Steps to report, support, or verify fixes with before/after photos."
-            )
-
-        elapsed_ms = int((time.monotonic() - start) * 1000)
+    def generate_reply(self, *, user_message, user=None, latitude=None, longitude=None,
+                       area='', memory=None):
+        started = time.monotonic()
+        located = latitude is not None and longitude is not None and (latitude or longitude)
+        chat = Conversation(
+            user_message, user=user, area_name=area, memory=dict(memory or {}),
+            point=(latitude, longitude) if located else None,
+        )
+        intent, reply = _understand(chat)
+        chat.memory['last'] = intent
         return {
             'reply': reply,
             'intent': intent,
-            'language': lang,
-            'response_time_ms': elapsed_ms,
+            'language': chat.lang,
+            'response_time_ms': int((time.monotonic() - started) * 1000),
             'model_version': ASSISTANT_MODEL_VERSION,
-            'facts': facts,
-            'quick_replies': self.get_quick_replies(intent),
+            'facts': {'language': chat.lang, 'intent': intent, **chat.facts},
+            'quick_replies': _without_repeats(chat.buttons),
+            'memory': chat.memory,
         }
 
-    def get_quick_replies(self, intent: str) -> List[Dict[str, str]]:
-        quick_map = {
-            'my_issues': [
-                {'text': 'View My Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
-                {'text': 'Report Issue', 'action': 'navigate', 'url': '/dashboard/issues/new'},
-            ],
-            'nearby_issues': [
-                {'text': 'Open Issue Map', 'action': 'navigate', 'url': '/dashboard/maps'},
-                {'text': 'Browse Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
-            ],
-            'sla_lookup': [
-                {'text': 'Report Issue', 'action': 'navigate', 'url': '/dashboard/issues/new'},
-                {'text': 'Browse Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
-            ],
-            'routing_lookup': [
-                {'text': 'Report Issue', 'action': 'navigate', 'url': '/dashboard/issues/new'},
-            ],
-            'account': [
-                {'text': 'Open Settings', 'action': 'navigate', 'url': '/dashboard/settings'},
-            ],
-        }
-        return quick_map.get(
-            intent,
-            [
-                {'text': 'Report Issue', 'action': 'navigate', 'url': '/dashboard/issues/new'},
-                {'text': 'Browse Issues', 'action': 'navigate', 'url': '/dashboard/issues'},
-                {'text': 'Issue Map', 'action': 'navigate', 'url': '/dashboard/maps'},
-                {'text': 'Settings', 'action': 'navigate', 'url': '/dashboard/settings'},
-            ],
-        )
+    def welcome(self, user=None):
+        chat = Conversation('', user=user, point=None, area_name='', memory={})
+        return greeting(chat), chat.buttons
 
 
-_assistant_singleton: Optional[GroundedCivicAssistant] = None
+def _without_repeats(buttons):
+    return list({(button['text'], button.get('url')): button for button in buttons}.values())
 
 
-def get_grounded_assistant() -> GroundedCivicAssistant:
-    global _assistant_singleton
-    if _assistant_singleton is None:
-        _assistant_singleton = GroundedCivicAssistant()
-    return _assistant_singleton
+_assistant = GroundedCivicAssistant()
+
+
+def get_grounded_assistant():
+    return _assistant

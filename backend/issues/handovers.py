@@ -83,10 +83,10 @@ def follow_status(issue, to_status, *, actor):
 # --- A contractor's queue -------------------------------------------------
 
 def in_queue_order(queryset):
-    """Danger first, then the longest wait, then the most supporters."""
+    """Danger first, then the longest wait in days, the most supporters, the first report."""
     return queryset.annotate(
         urgency=PRIORITY_ORDER, reported_on=TruncDate('created_at')
-    ).order_by('urgency', 'reported_on', '-supporter_count', 'pk')
+    ).order_by('urgency', 'reported_on', '-supporter_count', 'created_at', 'pk')
 
 
 def held_by_organization(queryset, organization_id):
@@ -106,11 +106,13 @@ def queue_position(issue, organization_id):
     if me is None:
         return None
     same_day = Q(urgency=me['urgency'], reported_on=me['reported_on'])
+    same_support = same_day & Q(supporter_count=issue.supporter_count)
     ahead = (
         Q(urgency__lt=me['urgency'])
         | Q(urgency=me['urgency'], reported_on__lt=me['reported_on'])
         | (same_day & Q(supporter_count__gt=issue.supporter_count))
-        | (same_day & Q(supporter_count=issue.supporter_count, pk__lt=issue.pk))
+        | (same_support & Q(created_at__lt=issue.created_at))
+        | (same_support & Q(created_at=issue.created_at, pk__lt=issue.pk))
     )
     numbers = waiting.aggregate(ahead=Count('pk', filter=ahead), total=Count('pk'))
     return {'position': numbers['ahead'] + 1, 'total': numbers['total']}

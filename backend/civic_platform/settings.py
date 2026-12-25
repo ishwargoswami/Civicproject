@@ -301,6 +301,8 @@ DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default=EMAIL_HOST_USER or 'no
 BREVO_API_KEY = config('BREVO_API_KEY', default='')
 RESEND_API_KEY = config('RESEND_API_KEY', default='')
 
+# Shown in emails. The website keeps its own copy in src/utils/brand.ts.
+APP_NAME = 'Theek Hua?'
 # Where emails link back to.
 FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5173').rstrip('/')
 

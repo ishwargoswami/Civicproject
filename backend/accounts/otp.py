@@ -1,6 +1,8 @@
 """One-time codes sent by email."""
 import threading
 
+from django.conf import settings
+
 from notifications.email import send_email
 
 from .models import OTPVerification
@@ -10,7 +12,7 @@ SUBJECTS = {
     'password_reset': 'Reset your password',
 }
 
-TEXT = """Your Civic Platform code is {code}
+TEXT = """Your {app} code is {code}
 
 It works for 10 minutes. Never share it with anyone; our team will not ask for it.
 If you did not request this, you can ignore this email.
@@ -40,7 +42,7 @@ def deliver_otp(otp):
     subject = SUBJECTS[otp.purpose]
     return send_email(
         otp.email,
-        f'{subject} - Civic Platform',
-        TEXT.format(code=otp.otp_code),
+        f'{subject} - {settings.APP_NAME}',
+        TEXT.format(app=settings.APP_NAME, code=otp.otp_code),
         HTML.format(subject=subject, code=otp.otp_code),
     )

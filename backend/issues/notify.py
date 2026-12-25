@@ -35,7 +35,7 @@ STATUS_MESSAGES = {
     'reported': 'The report is waiting to be picked up.',
     'assigned': 'It has been assigned to an official.',
     'in_progress': 'Work has started.',
-    'resolved': 'It has been marked as fixed. Please check and confirm if it really is.',
+    'resolved': 'Theek hua? It has been marked as fixed. Please check and confirm if it really is.',
     'reopened': 'It was reopened because the problem is still there.',
     'closed': 'The fix has been confirmed.',
 }

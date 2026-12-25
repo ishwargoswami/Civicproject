@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -26,6 +26,8 @@ import { applySuggestionToForm } from '../utils/aiSuggestion';
 import { CANONICAL_CATEGORIES } from '../utils/issueStatus';
 import { compressImages } from '../utils/imageCompression';
 import PinPickerMap from '../components/maps/PinPickerMap';
+import VoiceInput from '../components/ui/VoiceInput';
+import { appendSpeech } from '../utils/speech';
 import {
   HIGH_ACCURACY_GEO_OPTIONS,
   formatAccuracyLabel,
@@ -42,13 +44,15 @@ const resolveInitialCategory = (param: string | null): string =>
 const CreateIssue: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // Words the person already told the assistant.
+  const told = (useLocation().state as { description?: string } | null)?.description ?? '';
   const user = useAppSelector((state) => state.auth?.user);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState<{ issue: CreatedIssue; isSaved: boolean } | null>(null);
 
   const [formData, setFormData] = useState({
     title: '',
-    description: '',
+    description: told,
     category: resolveInitialCategory(searchParams.get('category')),
     priority: 'medium',
     location: {
@@ -543,6 +547,16 @@ const CreateIssue: React.FC = () => {
             className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
             placeholder="Provide detailed information about the issue"
           />
+          <div className="mt-2">
+            <VoiceInput
+              onText={(spoken) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  description: appendSpeech(prev.description, spoken, 5000),
+                }))
+              }
+            />
+          </div>
         </div>
 
         <AISuggestionCard

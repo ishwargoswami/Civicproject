@@ -83,6 +83,7 @@ export interface IssueDetail extends Issue {
     has_verified: boolean;
     fixed: number;
     not_fixed: number;
+    photo_warning: '' | 'same_as_report' | 'used_before';
   };
   handovers: Handover[];
   queue: { position: number; total: number } | null;

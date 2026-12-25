@@ -24,6 +24,7 @@ from .models import (
     IssueTimeline,
     IssueVerification,
 )
+from .repair_photos import look_at_repair_photo
 from .uploads import validate_uploaded_image
 
 
@@ -104,6 +105,7 @@ def transition_issue_status(
     if official_token is not None:
         issue.official_token = official_token
     if after_photo is not None:
+        look_at_repair_photo(issue, after_photo)
         issue.after_photo = after_photo
     issue.save()
 
@@ -230,7 +232,10 @@ def resolution_cycle(issue):
 def verification_state(issue, actor):
     """What the current viewer may do about a claimed fix, and the tally so far."""
     if issue.status not in ('resolved', 'closed'):
-        return {'can_verify': False, 'has_verified': False, 'fixed': 0, 'not_fixed': 0}
+        return {
+            'can_verify': False, 'has_verified': False, 'fixed': 0, 'not_fixed': 0,
+            'photo_warning': '',
+        }
     votes = list(
         issue.verifications.filter(cycle=resolution_cycle(issue)).values_list(
             'user_id', 'actually_fixed'
@@ -250,6 +255,7 @@ def verification_state(issue, actor):
         'has_verified': has_verified,
         'fixed': fixed,
         'not_fixed': len(votes) - fixed,
+        'photo_warning': issue.after_photo_warning,
     }
 
 

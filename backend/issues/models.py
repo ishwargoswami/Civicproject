@@ -82,6 +82,17 @@ class Issue(models.Model):
     after_photo = models.ImageField(
         upload_to='issues/after/%Y/%m/%d/', null=True, blank=True
     )
+    # Set by repair_photos.py; a hint for whoever checks the repair.
+    after_photo_print = models.CharField(
+        max_length=64, blank=True, default='', editable=False
+    )
+    after_photo_warning = models.CharField(
+        max_length=20, blank=True, default='', editable=False,
+        choices=[
+            ('same_as_report', 'Same picture as in the report'),
+            ('used_before', 'Already used for another repair'),
+        ],
+    )
 
     # Location Information (Postgres + SQLite compatible; no PostGIS dependency)
     latitude = models.DecimalField(

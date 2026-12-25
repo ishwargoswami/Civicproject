@@ -1,0 +1,86 @@
+intent,text
+greeting,hey assistant
+greeting,नमस्ते भाई
+greeting,રામ રામ
+thanks,okay thank u bye
+thanks,shukriya
+about,what all can this bot do
+about,yeh sarkari app hai kya
+about,આ એપ કોણે બનાવી
+report_issue,i need to file something
+report_issue,how to send a photo of the broken road
+report_issue,shikayat karne ka tarika
+report_issue,शिकायत का फॉर्म कहां है
+report_issue,ફરિયાદ કરવાની રીત
+my_issues,status of the complaint i made last week
+my_issues,can you check my report
+my_issues,meri problem ka update do
+my_issues,मेरी शिकायत पर क्या कार्रवाई हुई
+my_issues,મારા રિપોર્ટનું અપડેટ
+track_code,my code is not working
+track_code,what is the use of the code
+track_code,code kaise milega
+nearby_issues,are there other complaints on my street
+nearby_issues,show water problems in paldi
+nearby_issues,mere ghar ke paas kya issues hai
+nearby_issues,मेरे वार्ड की समस्याएं
+nearby_issues,બોપલની સમસ્યાઓ બતાવો
+area_summary,give me the numbers for ahmedabad
+area_summary,how much has been fixed so far
+area_summary,mere ward ka report card
+area_summary,इलाके में कुल कितनी शिकायतें हैं
+sla_lookup,how long before they collect the trash
+sla_lookup,will it be done this week
+sla_lookup,batti kab lagegi
+sla_lookup,काम में कितने दिन लगते हैं
+sla_lookup,લાઈટ ક્યારે ચાલુ થશે
+routing_lookup,who takes care of water pipes
+routing_lookup,which office should i visit
+routing_lookup,gadde kaun bharta hai
+routing_lookup,स्ट्रीट लाइट किसके जिम्मे है
+routing_lookup,ગટર માટે કોને કહેવું
+no_response,it has been three weeks and still nothing
+no_response,my councillor does not listen
+no_response,sab ignore kar rahe hai
+no_response,कोई मदद नहीं कर रहा
+no_response,વારંવાર કહ્યું પણ કોઈ આવતું નથી
+verify_fix,they say completed but the hole is still there
+verify_fix,not happy with the repair
+verify_fix,complaint wapas open karni hai
+verify_fix,शिकायत गलत बंद कर दी
+verify_fix,સમારકામ ખરાબ છે
+support_issue,can my family support my report
+support_issue,this problem is already listed
+support_issue,main kaise support karu
+how_it_works,tell me the steps after submitting
+how_it_works,who decides which contractor
+how_it_works,uske baad kya hota hai
+how_it_works,શિકાયત પછી કોણ જુએ છે
+records,which ward representative is best
+records,show me performance of officers
+records,contractor kitna late hai
+records,ठेकेदार का रिकॉर्ड
+privacy,will my number be visible to officials
+privacy,can i use it without signing in
+privacy,kisi ko pata to nahi chalega
+privacy,મારો ફોન નંબર ગુપ્ત રહેશે
+account,how do i change my name
+account,password change karna hai
+account,मेरा अकाउंट नहीं खुल रहा
+officials,our municipality wants to use this
+officials,main thekedar hu kaise judu
+officials,હું વોર્ડ સભ્ય છું
+off_topic,how old are you
+off_topic,stock market today
+off_topic,kuch mazedar batao
+off_topic,આજે સોનાનો ભાવ
+problem,there are holes all over our street
+problem,no light at the corner since monday
+problem,the bin is full and stinking
+problem,pipe burst near the market
+problem,sadak pe paani bhar gaya hai
+problem,mohalle me bahut gandagi hai
+problem,तीन दिन से कचरा नहीं उठा
+problem,खंभे की लाइट बंद पड़ी है
+problem,અમારી શેરીમાં લાઈટ નથી
+problem,પાણીની લાઈન તૂટી ગઈ છે

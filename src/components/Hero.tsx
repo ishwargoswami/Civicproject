@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { BackgroundBeams } from './ui/BackgroundBeams';
 import { TextGenerateEffect } from './ui/TextGenerateEffect';
+import { TAGLINE } from '../utils/brand';
 
 const Hero = () => {
   return (
@@ -22,7 +23,7 @@ const Hero = () => {
           </div>
 
           <TextGenerateEffect
-            words="Report neighbourhood problems with proof, not paperwork"
+            words={TAGLINE}
             className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white max-w-4xl mx-auto"
           />
 

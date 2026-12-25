@@ -1,4 +1,4 @@
-# Civic Platform
+# Theek Hua?
 
 A full-stack civic proof-and-escalation platform connecting citizens, government officials, and administrators to report neighbourhood issues with photos, rally neighbour support, track transparent status timelines, and verify fixes with before/after proof.
 
@@ -13,7 +13,7 @@ A full-stack civic proof-and-escalation platform connecting citizens, government
 - **Report without an account**: photo, map pin, and a tracking code to follow the report. Nearby open reports are shown first, to avoid duplicates.
 - **Support**: one person, one voice. Supporters are told about every step.
 - **Timeline**: every status change, who made it, and photos from citizens.
-- **"Is it really fixed?"**: officials mark an issue as fixed; it closes only when the reporter confirms. A "no" reopens it.
+- **"Theek hua?" (Is it really fixed?)**: officials mark an issue as fixed; it closes only when the reporter confirms. A "no" reopens it.
 - **Official complaint number**: link a report to the complaint filed with the city.
 - **Notifications**: in the app and by email, for reporters and supporters.
 - **Moderation**: report and block, with a review queue for administrators.
@@ -122,7 +122,8 @@ flowchart LR
   API --> PQ["photo_quality.py (Laplacian Blur, Brightness, Res)"]
   API --> RT["routing.py (GMC/AMC Seeded Table)"]
   API --> LOG["AIDecisionLog (SHA-256 input_hash, accepted flag)"]
-  CHAT["Grounded Assistant (/api/chatbot/message/send/)"] --> DB["Live User Issues, SLA Constants, Routing"]
+  CHAT["Assistant (/api/chatbot/message/send/)"] --> INT["intents.py (what is being asked)"] --> DB["Live issues, handover chain, records, routing"]
+  FIN["Repair photo"] --> PM["photo_match.py (same picture as before?)"]
 ```
 
 ### How It Works
@@ -132,7 +133,12 @@ flowchart LR
 3. **500m Duplicate Check (`similarity.py`):** Compares draft text via hybrid word/character TF-IDF cosine similarity against open issues (`OPEN_STATUSES`) within `500m` using Haversine coordinates, returning top 3 matches with similarity score, distance, and supporter count (`Support theirs`).
 4. **Photo Quality & EXIF Strip (`photo_quality.py`):** Uses Pillow to compute Laplacian variance blur score, brightness, and resolution — returning **advisory warnings only** (never blocks valid uploads). All issue photo uploads strip EXIF/GPS camera metadata cleanly while keeping orientation.
 5. **Department Routing (`routing.py`):** Deterministic municipal table for **Gandhinagar (GMC)** and **Ahmedabad (AMC)** with public source URLs and `checked_date`. Unknown cities return `null` honestly without fabricating officers or phone numbers.
-6. **Grounded Assistant (`assistant.py`):** Queries live database records for the signed-in user (`my issues`), nearby open issues, `CANONICAL_CATEGORY_SPECS` SLA targets, and municipal routing across English/Hindi/Gujarati/Hinglish intents. External LLMs remain behind an optional off-by-default stub (`providers.py`, `AI_EXTERNAL_LLM_ENABLED=false`).
+6. **Assistant (`intents.py`, `assistant.py`, `assistant_texts.py`):** A small local model decides what is being asked, in English, Hindi, Gujarati or Hinglish. The answers are fixed sentences filled with live data: who has a report and for how long, problems near a place, an area summary, repair targets, departments. It remembers the last topic, asks when it is not sure, and shows the 112 emergency number when something sounds dangerous. It cannot invent facts, and it cannot hold a free conversation like a large language model.
+   - Teach it: add a question to `backend/ai/data/chat_examples.csv`, then run `python manage.py test ai.test_assistant`.
+   - Score on 85 questions it never saw (`chat_eval.csv`): the first guess is right for 67, and the right one is among the first three for 76. When it is not sure it offers those three as buttons. The questions were written by the developers, not collected from real users. Do not copy them into the examples.
+   - In the admin, chat messages with the intent `unsure` show what people asked and it did not understand.
+7. **Repair photo check (`photo_match.py`, `issues/repair_photos.py`):** Warns the people who check a repair when the photo is the same picture as in the report, or was used for another repair. It finds copies, not bad repairs, and it never blocks or closes anything.
+8. **Voice typing (`VoiceInput.tsx`):** Uses the speech recognition built into the browser, in Gujarati, Hindi and English. Browsers without it show no microphone.
 
 ### Evaluation & Retraining
 

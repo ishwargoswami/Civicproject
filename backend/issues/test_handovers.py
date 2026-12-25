@@ -289,6 +289,16 @@ class QueueAndRecordTests(Base):
         first.refresh_from_db()
         self.assertFalse(first.priority_confirmed)
 
+    def test_equal_jobs_go_in_the_order_they_were_reported(self):
+        day = timezone.now().replace(hour=6, minute=0)
+        jobs = [self.with_abc() for _ in range(6)]
+        for minute, job in enumerate(jobs):
+            Issue.objects.filter(pk=job.pk).update(created_at=day.replace(minute=minute))
+        places = [APIClient().get(f'/api/issues/{job.pk}/').data['queue']['position'] for job in jobs]
+        self.assertEqual(places, [1, 2, 3, 4, 5, 6])
+        queue = APIClient().get(f'/api/issues/?organization={self.abc.pk}').data['results']
+        self.assertEqual([row['id'] for row in queue], [str(job.pk) for job in jobs])
+
     def test_giving_out_work_confirms_how_urgent_it_is(self):
         issue = self.issue()
         self.take(self.officer, issue)

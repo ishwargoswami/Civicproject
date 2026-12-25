@@ -23,7 +23,7 @@ def send_email(to, subject, text, html=None):
     try:
         if settings.BREVO_API_KEY:
             payload = {
-                'sender': {'name': 'Civic Platform', 'email': settings.DEFAULT_FROM_EMAIL},
+                'sender': {'name': settings.APP_NAME, 'email': settings.DEFAULT_FROM_EMAIL},
                 'to': [{'email': to}],
                 'subject': subject,
                 'textContent': text,

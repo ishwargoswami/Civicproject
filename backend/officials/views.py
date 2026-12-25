@@ -61,7 +61,7 @@ class DashboardStatsView(APIView):
 
 
 class QueueView(generics.ListAPIView):
-    """Issues to work on: most urgent first, then the earliest deadline."""
+    """Issues to work on: most urgent first, then the earliest deadline, then the first report."""
 
     serializer_class = IssueSerializer
     permission_classes = [IsOfficialOrAdmin]
@@ -71,7 +71,7 @@ class QueueView(generics.ListAPIView):
 
     def get_queryset(self):
         return issues_for(self.request.user).filter(is_hidden=False).order_by(
-            PRIORITY_ORDER, F('sla_due_at').asc(nulls_last=True), 'pk'
+            PRIORITY_ORDER, F('sla_due_at').asc(nulls_last=True), 'created_at', 'pk'
         )
 
 
