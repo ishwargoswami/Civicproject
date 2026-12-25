@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://theekhua.vercel.app/sitemap.xml

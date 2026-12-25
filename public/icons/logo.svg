@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- A garbage bin with a road through it, and the tick for "theek hua". -->
+  <path fill="#3B82F6" d="M16.5 6.5V6A3 3 0 0 1 19.5 3h3A3 3 0 0 1 25.5 6v.5H35A2.75 2.75 0 0 1 35 12H7A2.75 2.75 0 0 1 7 6.5ZM19 6.5h4V6a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5Z" fill-rule="evenodd"/>
+  <path fill="#3B82F6" d="M7.5 15H19.4L14.6 43H13a3 3 0 0 1-3-2.75ZM22.6 15H34.5L33.63 24.76A11.6 11.6 0 0 0 25.55 32.18Z"/>
+  <path fill="#FBBF24" d="M20.5 17H21.5L21.7 21H20.3ZM20.1 25H21.9L22.2 30.5H19.8ZM19.6 35H22.4L22.8 42.5H19.2Z"/>
+  <circle cx="36.5" cy="36" r="9.5" fill="#22C55E"/>
+  <path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m32 36.3 3.3 3.3 6-6.6"/>
+</svg>

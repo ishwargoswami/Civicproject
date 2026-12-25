@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Github, Linkedin, Heart } from 'lucide-react';
+import { Github, Linkedin } from 'lucide-react';
 import { APP_NAME, TAGLINE } from '../utils/brand';
+import Logo from './ui/Logo';
 
 const Footer = () => {
   const socialLinks = [
@@ -35,7 +36,7 @@ const Footer = () => {
           {/* Brand Section */}
           <div className="md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
-              <Heart className="h-6 w-6 text-blue-500" />
+              <Logo className="h-7 w-7" />
               <span className="text-lg font-bold text-white">{APP_NAME}</span>
             </div>
             <p className="text-gray-400 mb-6">

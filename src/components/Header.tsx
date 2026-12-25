@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, Heart } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppSelector } from '../store';
 import { APP_NAME } from '../utils/brand';
+import Logo from './ui/Logo';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -29,7 +30,7 @@ const Header = () => {
               to="/"
               className="flex items-center space-x-2 hover:opacity-80 transition-opacity min-h-[44px] min-w-0"
             >
-              <Heart className="h-7 w-7 sm:h-8 sm:w-8 text-blue-500 shrink-0" />
+              <Logo className="h-8 w-8 sm:h-9 sm:w-9" />
               <span className="text-base sm:text-xl font-bold text-white truncate">
                 {APP_NAME}
               </span>

@@ -1,15 +1,12 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import CategoriesSection from '../components/CategoriesSection';
-import Footer from '../components/Footer';
-import Header from '../components/Header';
-import Hero from '../components/Hero';
-import Impact from '../components/Impact';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { FullPageSpinner } from '../components/ui/Feedback';
+import LandingPage from '../pages/LandingPage';
 import NotFoundPage from '../pages/NotFoundPage';
+import PageMeta from '../seo/PageMeta';
 import { useAppDispatch, useAppSelector } from '../store';
 import { getCurrentUser } from '../store/slices/authSlice';
 
@@ -33,18 +30,6 @@ const Settings = lazy(() => import('../pages/Settings'));
 const TermsPage = lazy(() => import('../pages/TermsPage'));
 const TrackRecords = lazy(() => import('../pages/TrackRecords'));
 const TrackReport = lazy(() => import('../pages/TrackReport'));
-
-const LandingPage: React.FC = () => (
-  <div className="min-h-screen bg-black text-white">
-    <Header />
-    <main>
-      <Hero />
-      <Impact />
-      <CategoriesSection />
-    </main>
-    <Footer />
-  </div>
-);
 
 const UnauthorizedPage: React.FC = () => (
   <div className="min-h-screen bg-black flex items-center justify-center text-center px-4">
@@ -91,6 +76,7 @@ const AppRouter: React.FC = () => {
 
   return (
     <BrowserRouter>
+      <PageMeta />
       <ErrorBoundary>
         <Suspense fallback={<FullPageSpinner />}>
           <Routes>
