@@ -4,7 +4,7 @@ A full-stack civic proof-and-escalation platform connecting citizens, government
 
 ## Live Links
 
-- **Frontend (Vercel)**: https://civic-platform-pink.vercel.app
+- **Frontend (Vercel)**: https://theekhua.vercel.app
 - **Backend API (Render)**: https://civic-platform-api-fgiy.onrender.com/api
 - **Health Check**: https://civic-platform-api-fgiy.onrender.com/
 

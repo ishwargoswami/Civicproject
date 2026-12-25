@@ -1,10 +1,10 @@
-const CACHE_NAME = 'civic-platform-v3';
-const RUNTIME_CACHE = 'civic-platform-runtime-v3';
+const CACHE_NAME = 'civic-platform-v4';
+const RUNTIME_CACHE = 'civic-platform-runtime-v4';
 
 // Assets to cache on install
 const STATIC_ASSETS = [
   '/',
-  '/index.html',
+  '/app.html',
   '/manifest.json',
   '/icons/icon-192x192.svg',
   '/icons/icon-512x512.svg',
@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
               return cachedResponse;
             }
             // Return offline page
-            return caches.match('/index.html');
+            return caches.match('/app.html');
           });
         })
     );
