@@ -12,7 +12,6 @@ import {
   Menu,
   Search,
   X,
-  Heart,
   Check,
   CheckCheck,
   ClipboardList,
@@ -27,6 +26,7 @@ import {
 } from '../../store/slices/notificationsSlice';
 import { getInitials } from '../../utils/formatters';
 import { APP_NAME, TAGLINE } from '../../utils/brand';
+import Logo from '../ui/Logo';
 
 /** Where people who handle issues do their work. */
 const WORK_PAGES: Partial<Record<User['role'], { name: string; href: string }>> = {
@@ -124,7 +124,7 @@ const DashboardLayout: React.FC = () => {
             }}
             className="flex items-center space-x-2 hover:opacity-80 transition-opacity cursor-pointer min-h-[44px]"
           >
-            <Heart className="h-7 w-7 text-blue-500 shrink-0" />
+            <Logo className="h-8 w-8" />
             <span className="text-lg font-bold text-white">{APP_NAME}</span>
           </button>
           <button

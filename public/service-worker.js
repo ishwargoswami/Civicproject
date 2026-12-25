@@ -6,8 +6,8 @@ const STATIC_ASSETS = [
   '/',
   '/app.html',
   '/manifest.json',
-  '/icons/icon-192x192.svg',
-  '/icons/icon-512x512.svg',
+  '/icons/logo.svg',
+  '/icons/app-icon.svg',
 ];
 
 // Install event - cache static assets. A new version waits until the person

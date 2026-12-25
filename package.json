@@ -9,7 +9,6 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "lint": "eslint .",
     "preview": "vite preview",
-    "generate-icons": "node scripts/create-pwa-icons.js",
     "test": "vitest run"
   },
   "engines": {

@@ -1,6 +1,5 @@
 backend
 docs
-scripts/create-pwa-icons.js
 render.yaml
 .env
 .env.*
