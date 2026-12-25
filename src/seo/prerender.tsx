@@ -2,6 +2,7 @@
 import { renderToString } from 'react-dom/server';
 import { Provider } from 'react-redux';
 import { StaticRouter } from 'react-router-dom';
+import Join from '../pages/Join';
 import LandingPage from '../pages/LandingPage';
 import PrivacyPage from '../pages/PrivacyPage';
 import TermsPage from '../pages/TermsPage';
@@ -9,7 +10,7 @@ import { store } from '../store';
 import { LISTED_PAGES, pageUrl } from './pages';
 import { structuredData } from './structuredData';
 
-const PAGES = { '/': LandingPage, '/terms': TermsPage, '/privacy': PrivacyPage };
+const PAGES = { '/': LandingPage, '/join': Join, '/terms': TermsPage, '/privacy': PrivacyPage };
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');

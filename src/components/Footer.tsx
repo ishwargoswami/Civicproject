@@ -23,6 +23,7 @@ const Footer = () => {
       links: [
         { label: 'Report Issue', to: '/dashboard/issues/new' },
         { label: 'Track a Report', to: '/dashboard/track' },
+        { label: 'For Officials and Contractors', to: '/join' },
         { label: 'Terms of Service', to: '/terms' },
         { label: 'Privacy Policy', to: '/privacy' },
       ],

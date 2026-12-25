@@ -18,13 +18,14 @@ from rest_framework import filters, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
 from accounts.models import Organization, User
 from core.permissions import is_official_or_admin, is_platform_admin
-from core.throttles import CommentThrottle, IssueReportThrottle
+from core.throttles import CommentThrottle, IssueReportThrottle, LinkReplyThrottle
 
-from . import handovers, notify, records, services, workflow
+from . import handovers, notify, records, reply_links, services, workflow
 from .area import (
     area_filters,
     parse_area,
@@ -43,6 +44,7 @@ from .models import (
     IssueSubscription,
     IssueSupport,
 )
+from .photo_spot import photo_at
 from .serializers import (
     IssueCategorySerializer,
     IssueCommentSerializer,
@@ -53,7 +55,6 @@ from .serializers import (
     IssueVerificationSerializer,
     NearbyIssueSerializer,
 )
-from .uploads import validate_uploaded_image
 
 STATS_CACHE_SECONDS = 60
 
@@ -148,7 +149,9 @@ class IssueViewSet(ModelViewSet):
     ordering = ['-created_at']
 
     # Actions that guests may call; each one checks the report key itself.
-    GUEST_ACTIONS = {'create', 'verify', 'official_reference', 'record_step', 'fixed'}
+    GUEST_ACTIONS = {
+        'create', 'verify', 'official_reference', 'record_step', 'fixed', 'reply_link',
+    }
 
     @property
     def actor(self):
@@ -327,9 +330,7 @@ class IssueViewSet(ModelViewSet):
             note=request.data.get('note', ''),
             assigned_to=find_official(assignee) if assignee not in (None, '') else None,
             official_token=request.data.get('official_token'),
-            after_photo=validate_uploaded_image(
-                request.FILES.get('after_photo'), field_name='after_photo'
-            ),
+            after_photo=photo_at(issue, request, 'after_photo'),
         )
         data = self._detail(issue)
         return Response({
@@ -347,7 +348,7 @@ class IssueViewSet(ModelViewSet):
             issue,
             actor=self.actor,
             actually_fixed=actually_fixed,
-            photo=request.FILES.get('photo'),
+            photo=photo_at(issue, request),
             note=request.data.get('note', ''),
         )
         data = self._detail(issue)
@@ -397,9 +398,9 @@ class IssueViewSet(ModelViewSet):
     @action(detail=True, methods=['post'])
     def finish(self, request, pk=None):
         issue = self.get_object()
-        photo = validate_uploaded_image(request.FILES.get('photo'), field_name='photo')
         workflow.finish_work(
-            issue, user=request.user, photo=photo, note=request.data.get('note'))
+            issue, user=request.user, photo=photo_at(issue, request),
+            note=request.data.get('note'))
         return self._moved(issue)
 
     @action(detail=True, methods=['post'], url_path='send-back')
@@ -438,10 +439,21 @@ class IssueViewSet(ModelViewSet):
         """The reporter closes their report because the problem is gone."""
         issue = self.get_object()
         workflow.mark_fixed_by_reporter(
-            issue, actor=self.actor, photo=request.FILES.get('photo'),
+            issue, actor=self.actor, photo=photo_at(issue, request),
             note=request.data.get('note'),
         )
         return self._moved(issue)
+
+    @action(detail=True, methods=['post', 'delete'], url_path='reply-link')
+    def reply_link(self, request, pk=None):
+        """POST makes the private link and shows its key once; DELETE cancels it."""
+        issue = self.get_object()
+        if request.method == 'DELETE':
+            reply_links.cancel_link(issue, actor=self.actor)
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        key, link = reply_links.create_link(issue, actor=self.actor)
+        return Response(
+            {'key': key, 'expires_at': link.expires_at}, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'], url_path='official-reference')
     def official_reference(self, request, pk=None):
@@ -499,6 +511,36 @@ class IssueViewSet(ModelViewSet):
             IssueCommentSerializer(comment, context=self.get_serializer_context()).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class LinkReplyView(APIView):
+    """One report, for whoever got its private link. The key travels in a header,
+    so it never ends up in a server log."""
+
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get_throttles(self):
+        return [LinkReplyThrottle()] if self.request.method == 'POST' else []
+
+    @staticmethod
+    def _answer(issue):
+        seen = issues_for(None).get(pk=issue.pk)
+        return Response({
+            'issue': IssueSerializer(seen, context={'actor': Actor()}).data,
+            'answers': reply_links.possible_answers(issue),
+        })
+
+    def get(self, request):
+        return self._answer(
+            reply_links.find_issue(request.headers.get(reply_links.REPLY_KEY_HEADER)))
+
+    def post(self, request):
+        key = request.headers.get(reply_links.REPLY_KEY_HEADER)
+        return self._answer(reply_links.give_answer(
+            key, answer=request.data.get('answer'), note=request.data.get('note'),
+            photo=photo_at(reply_links.find_issue(key), request),
+        ))
 
 
 def compute_public_stats(area=None):

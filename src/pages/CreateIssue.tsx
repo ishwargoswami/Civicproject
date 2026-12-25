@@ -1,30 +1,29 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   MapPin,
   AlertTriangle,
-  Camera,
-  X,
   Loader2,
   Navigation,
   CheckCircle2,
   Info,
 } from 'lucide-react';
 import { useAppSelector } from '../store';
-import { issuesAPI } from '../services/realApi';
 import type { CreatedIssue } from '../types/issue';
 import { getApiErrorMessage } from '../utils/apiError';
-import { saveGuestReport } from '../utils/guestReports';
+import { getWaiting, newReportId, sendOrKeep, sendWaiting } from '../utils/outbox';
 import { getAreaChoice, setMyArea } from '../utils/myArea';
 import NearbyIssues from '../components/issues/NearbyIssues';
 import ReportSubmitted from '../components/issues/ReportSubmitted';
+import ReportKept from '../components/outbox/ReportKept';
 import { aiAPI, AISuggestionResponse } from '../services/ai';
 import AISuggestionCard from '../components/issues/AISuggestionCard';
 import { applySuggestionToForm } from '../utils/aiSuggestion';
 import { CANONICAL_CATEGORIES } from '../utils/issueStatus';
-import { compressImages } from '../utils/imageCompression';
+import { PhotosInput } from '../components/ui/PhotoInput';
+import type { Spot, SpotPhoto } from '../utils/spotPhoto';
 import PinPickerMap from '../components/maps/PinPickerMap';
 import VoiceInput from '../components/ui/VoiceInput';
 import { appendSpeech } from '../utils/speech';
@@ -44,14 +43,20 @@ const resolveInitialCategory = (param: string | null): string =>
 const CreateIssue: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // Words the person already told the assistant.
-  const told = (useLocation().state as { description?: string } | null)?.description ?? '';
+  // Words the person already told the assistant, or shared from another app.
+  const told =
+    (useLocation().state as { description?: string } | null)?.description ??
+    [searchParams.get('description'), searchParams.get('url')].filter(Boolean).join('\n').slice(0, 5000);
   const user = useAppSelector((state) => state.auth?.user);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const draftId = searchParams.get('draft');
+  // Stays the same when the person presses the button again.
+  const reportId = useRef(draftId ?? newReportId());
+  const [isKept, setIsKept] = useState(false);
   const [submitted, setSubmitted] = useState<{ issue: CreatedIssue; isSaved: boolean } | null>(null);
 
   const [formData, setFormData] = useState({
-    title: '',
+    title: (searchParams.get('title') ?? '').slice(0, 200),
     description: told,
     category: resolveInitialCategory(searchParams.get('category')),
     priority: 'medium',
@@ -68,9 +73,7 @@ const CreateIssue: React.FC = () => {
   const [addressEditedAfterPin, setAddressEditedAfterPin] = useState(false);
   const [geocodeNote, setGeocodeNote] = useState('');
   const [isGeocoding, setIsGeocoding] = useState(false);
-  const [images, setImages] = useState<File[]>([]);
-  const imagePreviews = useMemo(() => images.map((file) => URL.createObjectURL(file)), [images]);
-  const [imageError, setImageError] = useState('');
+  const [photos, setPhotos] = useState<SpotPhoto[]>([]);
   const [locationError, setLocationError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isGettingLocation, setIsGettingLocation] = useState(false);
@@ -89,11 +92,6 @@ const CreateIssue: React.FC = () => {
   } | null>(null);
   const addressEditedRef = useRef(false);
   const pinRequestSeqRef = useRef(0);
-
-  useEffect(
-    () => () => imagePreviews.forEach((url) => URL.revokeObjectURL(url)),
-    [imagePreviews],
-  );
 
   useEffect(() => {
     return () => {
@@ -115,7 +113,7 @@ const CreateIssue: React.FC = () => {
 
     const trimmedTitle = formData.title.trim();
     const trimmedDesc = formData.description.trim();
-    const primaryPhoto = images[0] || null;
+    const primaryPhoto = photos[0]?.file ?? null;
 
     if (trimmedTitle.length + trimmedDesc.length < 4 && !primaryPhoto) {
       setAiSuggestion(null);
@@ -197,8 +195,29 @@ const CreateIssue: React.FC = () => {
     formData.location.address,
     formData.location.latitude,
     formData.location.longitude,
-    images,
+    photos,
   ]);
+
+  // A saved report that the server refused, opened to correct it.
+  useEffect(() => {
+    if (!draftId) return;
+    let isCurrent = true;
+    getWaiting(draftId)
+      .then((item) => {
+        if (!item || !isCurrent) return;
+        const { images, location, ...rest } = item.report;
+        setFormData({
+          ...rest,
+          location: { ...location, accuracy_m: location.accuracy_m ?? null, area: location.area ?? '' },
+        });
+        setPhotos(images);
+        setSubmitError(item.problem);
+      })
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, [draftId]);
 
   const hasConfirmedPin = isValidCoordinatePair(
     formData.location.latitude,
@@ -335,6 +354,31 @@ const CreateIssue: React.FC = () => {
     scheduleReverseGeocode(latitude, longitude, requestSeq, 400);
   };
 
+  const setPinFromGps = ({ latitude, longitude, accuracy }: Spot) => {
+    if (!isValidCoordinatePair(latitude, longitude)) {
+      setLocationError(
+        'Your device returned an invalid location. Please retry or drop a pin manually on the map.',
+      );
+      return;
+    }
+    const requestSeq = ++pinRequestSeqRef.current;
+    addressEditedRef.current = false;
+    setAddressEditedAfterPin(false);
+    setPinSource('gps');
+    setLocationError('');
+    setFormData((prev) => ({
+      ...prev,
+      location: {
+        ...prev.location,
+        latitude,
+        longitude,
+        accuracy_m:
+          Number.isFinite(accuracy) && accuracy >= 0 ? Math.round(accuracy * 10) / 10 : null,
+      },
+    }));
+    scheduleReverseGeocode(latitude, longitude, requestSeq, 0);
+  };
+
   const getCurrentLocation = () => {
     setLocationError('');
     setGeocodeNote('');
@@ -347,38 +391,9 @@ const CreateIssue: React.FC = () => {
     setIsGettingLocation(true);
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude, accuracy } = position.coords;
+      ({ coords }) => {
         setIsGettingLocation(false);
-
-        if (!isValidCoordinatePair(latitude, longitude)) {
-          setLocationError(
-            'Your device returned an invalid location. Please retry or drop a pin manually on the map.',
-          );
-          return;
-        }
-
-        const requestSeq = ++pinRequestSeqRef.current;
-        const normalizedAccuracy =
-          typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy >= 0
-            ? Math.round(accuracy * 10) / 10
-            : null;
-
-        addressEditedRef.current = false;
-        setAddressEditedAfterPin(false);
-        setPinSource('gps');
-
-        setFormData((prev) => ({
-          ...prev,
-          location: {
-            ...prev.location,
-            latitude,
-            longitude,
-            accuracy_m: normalizedAccuracy,
-          },
-        }));
-
-        scheduleReverseGeocode(latitude, longitude, requestSeq, 0);
+        setPinFromGps(coords);
       },
       (error) => {
         setIsGettingLocation(false);
@@ -388,17 +403,10 @@ const CreateIssue: React.FC = () => {
     );
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setImageError('');
-
-    if (files.length + images.length > 5) {
-      setImageError('You can upload at most 5 photos per issue.');
-      return;
-    }
-
-    e.target.value = '';
-    setImages([...images, ...files]);
+  const handlePhotosChange = (next: SpotPhoto[]) => {
+    // The camera already knows where the person stands, so that becomes the pin.
+    if (next.length > photos.length && !hasConfirmedPin) setPinFromGps(next[next.length - 1].spot);
+    setPhotos(next);
     setAiDismissed(false);
   };
 
@@ -425,11 +433,6 @@ const CreateIssue: React.FC = () => {
     }));
   };
 
-  const removeImage = (index: number) => {
-    setImages(images.filter((_, i) => i !== index));
-    setImageError('');
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -442,24 +445,18 @@ const CreateIssue: React.FC = () => {
     setSubmitError('');
     setIsSubmitting(true);
     try {
-      const { data } = await issuesAPI.createIssue({
-        ...formData,
-        images: await compressImages(images),
-      });
-      const isSaved =
-        !data.guest_key ||
-        saveGuestReport({
-          id: data.id,
-          key: data.guest_key,
-          code: data.tracking_code,
-          title: data.title,
-        });
+      const result = await sendOrKeep(reportId.current, { ...formData, images: photos });
       const { latitude, longitude, area } = formData.location;
       // Somebody who never chose a place most likely lives near what they report.
       if (!getAreaChoice().area && latitude !== null && longitude !== null) {
         setMyArea({ name: area.trim() || 'your report', latitude, longitude });
       }
-      setSubmitted({ issue: data, isSaved });
+      if (result === 'kept') {
+        setIsKept(true);
+        void sendWaiting(); // the signal may be back already
+      } else {
+        setSubmitted(result);
+      }
     } catch (error) {
       setSubmitError(getApiErrorMessage(error, 'Your issue could not be saved. Please try again.'));
     } finally {
@@ -468,6 +465,7 @@ const CreateIssue: React.FC = () => {
   };
 
   if (submitted) return <ReportSubmitted {...submitted} />;
+  if (isKept) return <ReportKept id={reportId.current} title={formData.title} />;
 
   return (
     <div className="p-4 sm:p-6 pb-24 sm:pb-8 max-w-4xl mx-auto">
@@ -504,15 +502,6 @@ const CreateIssue: React.FC = () => {
         onSubmit={handleSubmit}
         className="bg-white/5 border border-white/10 rounded-xl p-5 sm:p-8 space-y-6"
       >
-        {submitError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300"
-          >
-            {submitError}
-          </div>
-        )}
-
         {/* Title */}
         <div>
           <label htmlFor="title" className="block text-sm font-medium text-gray-300 mb-2">
@@ -744,55 +733,23 @@ const CreateIssue: React.FC = () => {
           category={formData.category}
         />
 
-        {/* Image Upload */}
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
-            Photos (Optional)
-          </label>
+          <h2 className="block text-sm font-medium text-gray-300 mb-1">Photos (optional)</h2>
           <p className="text-gray-400 text-sm mb-4">
-            Upload up to 5 photos to help illustrate the issue
+            Take up to 5 photos at the place itself. To keep reports honest, pictures from your
+            gallery cannot be added.
           </p>
-
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-2">
-            {imagePreviews.map((preview, index) => (
-              <div key={index} className="relative">
-                <img
-                  src={preview}
-                  alt={`Preview ${index + 1}`}
-                  className="w-full h-24 object-cover rounded-lg"
-                />
-                <button
-                  type="button"
-                  onClick={() => removeImage(index)}
-                  aria-label={`Remove photo ${index + 1}`}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 transition-colors"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-
-            {images.length < 5 && (
-              <label className="w-full h-24 border-2 border-dashed border-white/20 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-white/40 transition-colors">
-                <Camera className="h-6 w-6 text-gray-400 mb-1" />
-                <span className="text-gray-400 text-xs">Add Photo</span>
-                <input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-              </label>
-            )}
-          </div>
-
-          {imageError && (
-            <p role="alert" className="text-red-400 text-sm mt-2">
-              {imageError}
-            </p>
-          )}
+          <PhotosInput label="Take a photo" photos={photos} max={5} onChange={handlePhotosChange} />
         </div>
+
+        {submitError && (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          >
+            {submitError}
+          </p>
+        )}
 
         {/* Submit Button */}
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:space-x-4 pt-2">

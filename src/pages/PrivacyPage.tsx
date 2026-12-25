@@ -23,7 +23,10 @@ const PrivacyPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-white">Information We Collect</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              With an account we store your name, your email address for sign-in and updates, and the phone number, address and bio you choose to add. With a report we store its text, photos and map pin. If you report without an account, we do not ask who you are. Your browser keeps a private key that proves the report is yours.
+              With an account we store your name, your email address for sign-in and updates, and the phone number, address and bio you choose to add. With a report we store its text, photos and map pin. If you report without an account, we do not ask who you are. Your browser keeps a private key that proves the report is yours. A report you write without internet stays only on your phone until it is sent. If you turn on phone notifications, we store the address your browser gives us for this phone, and its maker (for example Google or Apple) delivers them without being able to read them. Turn them off in Settings at any time.
+            </p>
+            <p className="text-sm text-gray-300 leading-relaxed">
+              If you ask to join as an official or contractor, we store what you write in that form. Only administrators read it, to check that you work there. Once you are approved, your name, position, area and how long you keep each issue are public.
             </p>
             <p className="text-sm text-gray-300 leading-relaxed">
               Questions you send to the assistant are stored with its answers, so a chat can continue and mistakes can be corrected. If you chose an area, its name and rough position go along with the question. Voice typing is done by your browser. Some browsers, such as Chrome, send the sound to their own maker to turn it into text. Our server never receives the sound.
@@ -33,7 +36,7 @@ const PrivacyPage: React.FC = () => {
           <section className="space-y-2">
             <h2 className="text-lg font-semibold text-white">How Location &amp; Contact Data Are Protected</h2>
             <p className="text-sm text-gray-300 leading-relaxed">
-              Others see your first name, the first letter of your last name, and the issue pin. Your email address, phone number and official complaint number are never public. Camera and location details hidden inside photos are removed when you upload them. Location capture only runs when you choose to share GPS coordinates or place a pin on the map.
+              Others see your first name, the first letter of your last name, and the issue pin. Your email address, phone number and official complaint number are never public. Camera and location details hidden inside photos are removed when you send them. We ask for your location only when you choose to share it or when you take a photo. With a photo, we use it once to check that the photo was taken at the place, and do not save it. If the report has no pin yet, it becomes the pin, which is public.
             </p>
           </section>
 

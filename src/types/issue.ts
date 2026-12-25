@@ -40,6 +40,7 @@ export type ChainAction =
   | 'delay'
   | 'remind'
   | 'record'
+  | 'reply_link'
   | 'mark_fixed';
 
 export interface Issue {
@@ -88,6 +89,8 @@ export interface IssueDetail extends Issue {
   handovers: Handover[];
   queue: { position: number; total: number } | null;
   actions: ChainAction[];
+  /** Only the reporter is told that a private reply link works, and until when. */
+  reply_link_until: string | null;
 }
 
 /** Returned once, when a report is filed. `guest_key` is only set for guests. */
@@ -102,6 +105,8 @@ export interface StatusHistoryEntry {
   actor_name: string;
   actor_role: string | null;
   note: string;
+  /** Said through the reporter's private link, so by nobody we have checked. */
+  via_link: boolean;
   created_at: string;
 }
 

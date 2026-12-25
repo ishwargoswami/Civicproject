@@ -8,12 +8,17 @@ export const FAQ = [
   {
     question: 'How do I report a problem?',
     answer:
-      'Open "Report an Issue", add a photo, put the pin on the place and choose a category. You get a tracking code to follow the report. If someone has already reported the same problem nearby, you can support that report instead.',
+      'Open "Report an Issue", take a photo at the place, put the pin on the place and choose a category. You get a tracking code to follow the report. If someone has already reported the same problem nearby, you can support that report instead.',
   },
   {
     question: 'Do I need an account, and does it cost anything?',
     answer:
       'No. Reporting, browsing and tracking are free and work without an account. You need a free account only to support or comment on reports.',
+  },
+  {
+    question: 'Can I add a photo from my gallery?',
+    answer:
+      'No. Photos are taken with the camera in the app, at the place of the problem, and we check that the phone was there. This makes it harder to use old or fake pictures. You can also report without a photo.',
   },
   {
     question: 'How do I check the status of my report?',
@@ -24,6 +29,11 @@ export const FAQ = [
     question: 'Who decides that a problem is fixed?',
     answer:
       'Normally the person who reported it. When someone marks a report as fixed, Theek Hua? asks "Theek hua?" (Is it really fixed?). A yes from the reporter closes it. A no opens it again.',
+  },
+  {
+    question: 'I am an official or a contractor. How do I join?',
+    answer:
+      'Create a free account, then open "For Officials and Contractors" at the bottom of the page and tell us where you work. We check it before you get access.',
   },
   {
     question: 'Is Theek Hua? a government website?',

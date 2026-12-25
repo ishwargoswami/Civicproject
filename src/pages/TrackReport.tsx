@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { issuesAPI } from '../services/realApi';
+import WaitingReports from '../components/outbox/WaitingReports';
 import { inputClass, panelClass, primaryButton } from '../components/ui/styles';
 import { getApiErrorMessage } from '../utils/apiError';
 import { listGuestReports } from '../utils/guestReports';
@@ -54,6 +55,8 @@ const TrackReport: React.FC = () => {
         </form>
         {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
       </div>
+
+      <WaitingReports />
 
       {reports.length > 0 && (
         <div className={panelClass}>

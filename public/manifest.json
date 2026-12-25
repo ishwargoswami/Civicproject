@@ -2,23 +2,36 @@
   "name": "Theek Hua? - Report local problems",
   "short_name": "Theek Hua?",
   "description": "Report it. Track it. Confirm it's fixed.",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/dashboard",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#3B82F6",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icons/app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icons/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/icons/app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ],
   "categories": [
@@ -34,9 +47,9 @@
       "url": "/dashboard/issues/new",
       "icons": [
         {
-          "src": "/icons/app-icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/icons/app-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     },
@@ -47,9 +60,9 @@
       "url": "/dashboard/track",
       "icons": [
         {
-          "src": "/icons/app-icon.svg",
-          "sizes": "any",
-          "type": "image/svg+xml"
+          "src": "/icons/app-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
         }
       ]
     }

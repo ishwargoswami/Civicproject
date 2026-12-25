@@ -3,6 +3,7 @@ import { issuesAPI } from '../../services/realApi';
 import type { IssueDetail } from '../../types/issue';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { inputClass, panelClass, primaryButton } from '../ui/styles';
+import SwachhataTip from './SwachhataTip';
 
 /** Links this report to the complaint filed in the city's own system. */
 const OfficialReference: React.FC<{
@@ -44,6 +45,11 @@ const OfficialReference: React.FC<{
         Did you also complain to the city? Save the number they gave you, so follow-ups can quote
         it. Only you and officials can see it.
       </p>
+      {issue.category === 'garbage' && !issue.official_token && (
+        <div className="mb-3">
+          <SwachhataTip />
+        </div>
+      )}
       <form onSubmit={save} className="flex flex-col sm:flex-row gap-3">
         <input
           aria-label="Official complaint number"

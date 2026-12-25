@@ -14,6 +14,8 @@ const CHAT_HIDDEN_ROUTES = [
   '/login',
   '/register',
   '/forgot-password',
+  '/join',
+  '/reply',
   '/dashboard/issues/new',
   '/dashboard/events/create',
   '/dashboard/settings',

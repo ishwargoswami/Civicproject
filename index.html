@@ -15,7 +15,7 @@
     <link rel="icon" type="image/svg+xml" sizes="any" href="/icons/logo.svg" />
     
     <!-- Apple Touch Icon -->
-    <link rel="apple-touch-icon" href="/icons/app-icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/app-icon-180.png" />
     
     <!-- Apple Mobile Web App -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -27,17 +27,17 @@
     <meta name="theme-color" content="#3B82F6" />
     <meta name="background-color" content="#000000" />
     <meta name="msapplication-TileColor" content="#3B82F6" />
-    <meta name="msapplication-TileImage" content="/icons/app-icon.svg" />
+    <meta name="msapplication-TileImage" content="/icons/app-icon-192.png" />
     
     <!-- Link previews -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Theek Hua? | Report local problems" />
     <meta property="og:description" content="Report a local problem in a minute, follow what happens, and check that it is really fixed. No account needed." />
 
-    <!-- Fonts -->
+    <!-- Fonts. Loaded on the side, so a weak signal never holds the page back. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   </head>
   <body class="font-['Inter'] antialiased">
     <noscript>You need to enable JavaScript to run this app.</noscript>

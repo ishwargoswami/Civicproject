@@ -4,6 +4,7 @@ import { NotificationSettings as Preferences, notificationsAPI } from '../../ser
 import { getApiErrorMessage } from '../../utils/apiError';
 import { ErrorNotice, Spinner } from '../ui/Feedback';
 import { panelClass } from '../ui/styles';
+import PhoneNotifications from './PhoneNotifications';
 
 const OPTIONS: { key: keyof Preferences; label: string; hint: string }[] = [
   {
@@ -41,6 +42,9 @@ const NotificationSettings: React.FC = () => {
     <div className={panelClass}>
       <ErrorNotice message={saveError} />
       <ul className="divide-y divide-white/10">
+        <li>
+          <PhoneNotifications />
+        </li>
         {OPTIONS.map(({ key, label, hint }) => (
           <li key={key}>
             <label className="flex items-start gap-3 py-4 cursor-pointer">

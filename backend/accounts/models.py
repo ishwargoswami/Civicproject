@@ -141,6 +141,50 @@ class User(ServiceArea, AbstractUser):
         return self.role == 'admin'
     
 
+class JoinRequest(ServiceArea):
+    """Somebody asking to work here as an official or for a contractor.
+
+    An administrator checks the proof. Approving is the only thing that gives access.
+    """
+
+    KIND_CHOICES = User.OFFICE_CHOICES + Organization.KIND_CHOICES
+    STATUS_CHOICES = [('waiting', 'Waiting'), ('approved', 'Approved'), ('rejected', 'Rejected')]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='join_requests')
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    position = models.CharField(max_length=100, blank=True, default='')
+    organization_name = models.CharField(
+        max_length=150, help_text='The office of an official, or the name of the contractor'
+    )
+    # Words, never a document: uploads here can be opened by anyone with the address.
+    proof = models.CharField(max_length=500)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='waiting')
+    note = models.CharField(max_length=500, blank=True, default='')
+    decided_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'join_requests'
+        ordering = ['-created_at', '-pk']
+        indexes = [models.Index(fields=['status', 'created_at'], name='join_request_queue_idx')]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'], condition=models.Q(status='waiting'),
+                name='one_waiting_join_request',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.organization_name}: {self.get_kind_display()} ({self.status})'
+
+    @property
+    def is_official(self):
+        return self.kind in dict(User.OFFICE_CHOICES)
+
+
 class UserProfile(models.Model):
     """Extended profile information for users"""
     

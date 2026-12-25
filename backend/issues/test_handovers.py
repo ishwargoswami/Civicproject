@@ -26,6 +26,11 @@ def photo():
     return SimpleUploadedFile('done.jpg', data.getvalue(), 'image/jpeg')
 
 
+def spot(place, accuracy=10):
+    """Where the phone says it was when it took the photo."""
+    return f'{place[0]},{place[1]},{accuracy}'
+
+
 class Base(TestCase):
     def setUp(self):
         cache.clear()
@@ -53,6 +58,8 @@ class Base(TestCase):
 
     def act(self, user, issue, action, status=200, **data):
         kind = 'multipart' if 'photo' in data else 'json'
+        if 'photo' in data:
+            data.setdefault('photo_spot', spot((issue.latitude, issue.longitude)))
         res = self.client_for(user).post(f'/api/issues/{issue.pk}/{action}/', data, format=kind)
         self.assertEqual(res.status_code, status, res.data)
         return res.data
@@ -239,7 +246,7 @@ class WithoutOfficialsTests(Base):
         issue, guest = self.report()
         self.assertEqual(
             APIClient().post(f'/api/issues/{issue.pk}/fixed/').status_code, 403)
-        res = guest.post(f'/api/issues/{issue.pk}/fixed/', {'photo': photo()})
+        res = guest.post(f'/api/issues/{issue.pk}/fixed/', {'photo': photo(), 'photo_spot': spot(AHMEDABAD)})
         self.assertEqual((res.status_code, res.data['status']), (200, 'closed'), res.data)
         self.assertEqual(APIClient().get('/api/issues/stats/').data['confirmed_fixes'], 1)
         self.assertEqual(guest.post(f'/api/issues/{issue.pk}/fixed/').status_code, 400)

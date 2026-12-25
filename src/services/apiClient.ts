@@ -4,6 +4,13 @@ import { guestKeyForUrl } from '../utils/guestReports';
 // Production sets VITE_API_BASE_URL; localhost is only the development fallback.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** 'guest' leaves the account out. 'account' never falls back to being a guest. */
+    sendAs?: 'guest' | 'account';
+  }
+}
+
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 const apiClient = axios.create({ baseURL: API_BASE_URL });
@@ -25,8 +32,19 @@ export function clearSession() {
   localStorage.removeItem('refreshToken');
 }
 
+/** Whose session this phone holds. Works without internet, unlike asking the server. */
+export function sessionUserId(): number | null {
+  try {
+    const claims = (localStorage.getItem('token') ?? '').split('.')[1];
+    const id = Number(JSON.parse(atob(claims.replace(/-/g, '+').replace(/_/g, '/'))).user_id);
+    return Number.isInteger(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = config.sendAs === 'guest' ? null : localStorage.getItem('token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   const guestKey = guestKeyForUrl(config.url);
   if (guestKey) config.headers['X-Report-Key'] = guestKey;
@@ -85,7 +103,7 @@ apiClient.interceptors.response.use(
     clearSession();
     onSessionEnded();
     // Reading issues and reporting are public, so try again as a guest.
-    if (hadToken && !config.url?.startsWith('/auth/')) {
+    if (hadToken && config.sendAs !== 'account' && !config.url?.startsWith('/auth/')) {
       delete config.headers.Authorization;
       return apiClient(config);
     }

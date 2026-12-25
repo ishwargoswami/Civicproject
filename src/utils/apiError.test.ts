@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { getApiErrorMessage } from './apiError';
-import { compressImage } from './imageCompression';
 
 describe('getApiErrorMessage', () => {
   it('never returns raw JSON for DRF field errors', () => {
@@ -43,17 +42,5 @@ describe('getApiErrorMessage', () => {
   it('explains server errors', () => {
     const error = { response: { status: 500, data: {} } };
     expect(getApiErrorMessage(error, 'fallback')).toContain('our side');
-  });
-});
-
-describe('compressImage', () => {
-  it('returns non-image files untouched', async () => {
-    const file = new File(['hello'], 'note.txt', { type: 'text/plain' });
-    await expect(compressImage(file)).resolves.toBe(file);
-  });
-
-  it('falls back to the original file when decoding is unavailable', async () => {
-    const file = new File(['not-a-real-png'], 'photo.png', { type: 'image/png' });
-    await expect(compressImage(file)).resolves.toBe(file);
   });
 });

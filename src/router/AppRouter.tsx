@@ -9,6 +9,7 @@ import NotFoundPage from '../pages/NotFoundPage';
 import PageMeta from '../seo/PageMeta';
 import { useAppDispatch, useAppSelector } from '../store';
 import { getCurrentUser } from '../store/slices/authSlice';
+import { keepPushInStep } from '../utils/push';
 
 // Loaded when first opened, so a phone on slow data does not download the
 // dashboards and the map just to report a pothole.
@@ -20,12 +21,14 @@ const Dashboard = lazy(() => import('../pages/Dashboard'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
 const IssueDetail = lazy(() => import('../pages/IssueDetail'));
 const Issues = lazy(() => import('../pages/Issues'));
+const Join = lazy(() => import('../pages/Join'));
 const LoginForm = lazy(() => import('../components/auth/LoginForm'));
 const Maps = lazy(() => import('../pages/Maps'));
 const Notifications = lazy(() => import('../pages/Notifications'));
 const OfficialDashboard = lazy(() => import('../pages/OfficialDashboard'));
 const PrivacyPage = lazy(() => import('../pages/PrivacyPage'));
 const RegisterForm = lazy(() => import('../components/auth/RegisterForm'));
+const Reply = lazy(() => import('../pages/Reply'));
 const Settings = lazy(() => import('../pages/Settings'));
 const TermsPage = lazy(() => import('../pages/TermsPage'));
 const TrackRecords = lazy(() => import('../pages/TrackRecords'));
@@ -67,10 +70,22 @@ const RequireAccount: React.FC = () => (
 const AppRouter: React.FC = () => {
   const dispatch = useAppDispatch();
   const isChecking = useAppSelector((state) => state.auth.isChecking);
+  const isSignedIn = useAppSelector((state) => state.auth.user !== null);
 
   useEffect(() => {
-    if (localStorage.getItem('token')) void dispatch(getCurrentUser());
-  }, [dispatch]);
+    if (isSignedIn) return;
+    const checkSession = () => {
+      if (localStorage.getItem('token')) void dispatch(getCurrentUser());
+    };
+    checkSession();
+    // Opened without internet, the app could not ask who this is.
+    window.addEventListener('online', checkSession);
+    return () => window.removeEventListener('online', checkSession);
+  }, [dispatch, isSignedIn]);
+
+  useEffect(() => {
+    if (!isChecking) void keepPushInStep();
+  }, [isChecking, isSignedIn]);
 
   if (isChecking) return <FullPageSpinner />;
 
@@ -83,6 +98,8 @@ const AppRouter: React.FC = () => {
             <Route path="/" element={<LandingPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/join" element={<Join />} />
+            <Route path="/reply" element={<Reply />} />
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
             <Route element={<SignedOutOnly />}>
               <Route path="/login" element={<LoginForm />} />
