@@ -1,24 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RefreshCw } from 'lucide-react';
+import { isUpdateWaiting } from '../../utils/pwaInstall';
 
 const PWAUpdatePrompt: React.FC = () => {
   const [showPrompt, setShowPrompt] = useState(false);
-  const [registration, setRegistration] = useState<ServiceWorkerRegistration | null>(null);
 
   useEffect(() => {
-    const handleUpdate = () => {
-      setShowPrompt(true);
-      
-      // Get the registration
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistration().then(reg => {
-          if (reg) {
-            setRegistration(reg);
-          }
-        });
-      }
-    };
+    const handleUpdate = () => setShowPrompt(true);
+    if (isUpdateWaiting()) handleUpdate();
 
     window.addEventListener('pwa-update-available', handleUpdate);
 
@@ -27,20 +17,17 @@ const PWAUpdatePrompt: React.FC = () => {
     };
   }, []);
 
-  const handleUpdate = () => {
-    if (registration && registration.waiting) {
-      // Tell the service worker to skip waiting
-      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      
-      // Reload the page when the new service worker takes over
-      let refreshing = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
-      });
+  const handleUpdate = async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration?.waiting) {
+      // Another tab has already switched to the new version.
+      window.location.reload();
+      return;
     }
+    navigator.serviceWorker.addEventListener('controllerchange', () => window.location.reload(), {
+      once: true,
+    });
+    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
   };
 
   const handleDismiss = () => {
@@ -57,7 +44,7 @@ const PWAUpdatePrompt: React.FC = () => {
         initial={{ opacity: 0, y: -50 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -50 }}
-        className="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50"
+        className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 left-4 md:left-auto md:w-96 z-50"
       >
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-2xl p-4 border border-gray-200 dark:border-gray-700">
           <div className="flex items-start space-x-3">
@@ -72,7 +59,7 @@ const PWAUpdatePrompt: React.FC = () => {
                 Update Available
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-300 mb-3">
-                A new version of the app is available. Update now for the latest features and improvements.
+                A new version is ready. Finish what you are writing first, because the page opens again.
               </p>
 
               <div className="flex space-x-2">

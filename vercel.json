@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/join",
+      "destination": "/join/index.html"
+    },
+    {
       "source": "/terms",
       "destination": "/terms/index.html"
     },
@@ -13,7 +17,7 @@
       "destination": "/privacy/index.html"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|icons/).*)",
       "destination": "/app.html"
     }
   ],

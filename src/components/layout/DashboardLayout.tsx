@@ -23,9 +23,11 @@ import {
   fetchNotifications,
   markAllAsRead,
   markAsRead,
+  notificationPath,
 } from '../../store/slices/notificationsSlice';
 import { getInitials } from '../../utils/formatters';
 import { APP_NAME, TAGLINE } from '../../utils/brand';
+import OutboxBar from '../outbox/OutboxBar';
 import Logo from '../ui/Logo';
 
 /** Where people who handle issues do their work. */
@@ -66,6 +68,18 @@ const DashboardLayout: React.FC = () => {
     document.addEventListener('visibilitychange', refresh);
     return () => document.removeEventListener('visibilitychange', refresh);
   }, [dispatch, userId]);
+
+  // From the service worker, when a phone notification arrives or is tapped.
+  useEffect(() => {
+    const worker = navigator.serviceWorker;
+    if (!worker) return;
+    const handleMessage = ({ data }: MessageEvent) => {
+      if (data?.type === 'NEWS' && userId) void dispatch(fetchNotifications(10));
+      if (data?.type === 'OPEN') navigate(data.path);
+    };
+    worker.addEventListener('message', handleMessage);
+    return () => worker.removeEventListener('message', handleMessage);
+  }, [dispatch, navigate, userId]);
 
   useEffect(() => {
     if (!notificationsOpen) return;
@@ -337,11 +351,7 @@ const DashboardLayout: React.FC = () => {
                             }`}
                           >
                             <Link
-                              to={
-                                item.issueId
-                                  ? `/dashboard/issues/${item.issueId}`
-                                  : '/dashboard/notifications'
-                              }
+                              to={notificationPath(item) ?? '/dashboard/notifications'}
                               onClick={() => {
                                 setNotificationsOpen(false);
                                 if (!item.isRead) void dispatch(markAsRead(item.id));
@@ -419,6 +429,7 @@ const DashboardLayout: React.FC = () => {
 
         {/* Page content */}
         <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto safe-pb">
+          <OutboxBar />
           {/* A fresh page for each address. An exit animation here would mount the
               next page twice, and so send all of its requests twice. */}
           <div key={location.pathname} className="min-h-full">

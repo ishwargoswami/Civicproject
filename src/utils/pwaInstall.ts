@@ -127,6 +127,18 @@ class PWAInstaller {
 // Singleton instance
 export const pwaInstaller = new PWAInstaller();
 
+const CHECK_GAP_MS = 60 * 60 * 1000;
+
+let updateWaiting = false;
+
+/** For a screen that appears after the event was already sent. */
+export const isUpdateWaiting = () => updateWaiting;
+
+function announceUpdate() {
+  updateWaiting = true;
+  window.dispatchEvent(new CustomEvent('pwa-update-available'));
+}
+
 /**
  * Register service worker
  */
@@ -143,15 +155,17 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 
     devLog('[PWA] Service Worker registered:', registration.scope);
 
-    // Check for updates periodically
-    setInterval(() => {
-      registration.update();
-    }, 60 * 60 * 1000); // Check every hour
+    // An installed app stays open for days, so look for a new version whenever
+    // the person comes back to it, at most once an hour.
+    let lastCheck = Date.now();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < CHECK_GAP_MS) return;
+      lastCheck = Date.now();
+      registration.update().catch(() => {}); // no internet: next time
+    });
 
     // A new version may already have been waiting before this page opened.
-    if (registration.waiting && navigator.serviceWorker.controller) {
-      window.dispatchEvent(new CustomEvent('pwa-update-available'));
-    }
+    if (registration.waiting && navigator.serviceWorker.controller) announceUpdate();
 
     // Handle service worker updates
     registration.addEventListener('updatefound', () => {
@@ -161,7 +175,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
           if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
             // New service worker available
             devLog('[PWA] New version available');
-            window.dispatchEvent(new CustomEvent('pwa-update-available'));
+            announceUpdate();
           }
         });
       }

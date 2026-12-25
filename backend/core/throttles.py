@@ -45,5 +45,13 @@ class CommentThrottle(IdentityThrottle):
     scope = 'comment'
 
 
+class JoinRequestThrottle(IdentityThrottle):
+    scope = 'join_request'
+
+
+class LinkReplyThrottle(IdentityThrottle):
+    scope = 'link_reply'
+
+
 class ContentReportThrottle(IdentityThrottle):
     scope = 'content_report'

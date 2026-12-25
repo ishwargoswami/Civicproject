@@ -1,13 +1,16 @@
 import React, { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAsync } from '../../hooks/useAsync';
 import { officialsAPI } from '../../services/officialsApi';
 import { issuesAPI } from '../../services/realApi';
 import type { ChainAction, HandoverStep, IssueDetail } from '../../types/issue';
 import { getApiErrorMessage } from '../../utils/apiError';
 import { STEP_LABELS } from '../../utils/chain';
+import type { SpotPhoto } from '../../utils/spotPhoto';
 import { ErrorNotice, Spinner } from '../ui/Feedback';
 import PhotoInput from '../ui/PhotoInput';
 import { inputClass, primaryButton, secondaryButton, selectClass } from '../ui/styles';
+import ReplyLinkPanel from './ReplyLinkPanel';
 
 interface FormSpec {
   button: string;
@@ -18,7 +21,10 @@ interface FormSpec {
   photo?: 'optional' | 'required';
 }
 
-const FORMS: Record<ChainAction, FormSpec> = {
+/** Every step but the private link, which has a panel of its own. */
+type FormAction = Exclude<ChainAction, 'reply_link'>;
+
+const FORMS: Record<FormAction, FormSpec> = {
   take: {
     button: 'Take this on',
     help: 'Your name is shown and your time starts now.',
@@ -105,7 +111,11 @@ const HolderSelect: React.FC<{
   if (options.length === 0) {
     return (
       <p className="text-sm text-amber-200">
-        Nobody suitable has joined for this area yet. An administrator can add them.
+        Nobody suitable has joined for this area yet. They can ask to join on the{' '}
+        <Link to="/join" className="underline">
+          page for officials and contractors
+        </Link>
+        .
       </p>
     );
   }
@@ -128,14 +138,14 @@ const HolderSelect: React.FC<{
 };
 
 const ActionForm: React.FC<{
-  action: ChainAction;
+  action: FormAction;
   issue: IssueDetail;
   onDone: () => void;
   onCancel: () => void;
 }> = ({ action, issue, onDone, onCancel }) => {
   const spec = FORMS[action];
   const [note, setNote] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<SpotPhoto | null>(null);
   const [holder, setHolder] = useState('');
   const [step, setStep] = useState<HandoverStep>('officer');
   const [priority, setPriority] = useState<string>(issue.priority);
@@ -274,6 +284,12 @@ const ActionForm: React.FC<{
   );
 };
 
+function buttonLabel(action: ChainAction, issue: IssueDetail): string {
+  if (action === 'reply_link') return 'Ask an office to answer';
+  if (action === 'take' && issue.with_now?.organization) return 'Take it back';
+  return FORMS[action].button;
+}
+
 /** Only what the server says this person may do now. */
 const ChainActions: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ issue, onDone }) => {
   const [active, setActive] = useState<ChainAction | null>(null);
@@ -289,13 +305,12 @@ const ChainActions: React.FC<{ issue: IssueDetail; onDone: () => void }> = ({ is
             onClick={() => setActive(active === action ? null : action)}
             className={secondaryButton}
           >
-            {action === 'take' && issue.with_now?.organization
-              ? 'Take it back'
-              : FORMS[action].button}
+            {buttonLabel(action, issue)}
           </button>
         ))}
       </div>
-      {active && (
+      {active === 'reply_link' && <ReplyLinkPanel issue={issue} onChange={onDone} />}
+      {active && active !== 'reply_link' && (
         <ActionForm
           key={active}
           action={active}

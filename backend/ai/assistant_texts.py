@@ -66,6 +66,7 @@ BUTTONS = {
     'sign_in': ('Sign in', 'साइन इन करें', 'સાઇન ઇન કરો', 'Sign in kare'),
     'sign_up': ('Create an account', 'खाता बनाएं', 'ખાતું બનાવો', 'Account banaye'),
     'reset': ('Reset password', 'पासवर्ड बदलें', 'પાસવર્ડ બદલો', 'Password reset kare'),
+    'join': ('Ask to join', 'जुड़ने का अनुरोध करें', 'જોડાવા વિનંતી કરો', 'Join request bheje'),
     'settings': ('Settings', 'सेटिंग्स', 'સેટિંગ્સ', 'Settings'),
     'privacy': ('Privacy page', 'गोपनीयता पेज', 'ગોપનીયતા પેજ', 'Privacy page'),
     'share': ('Share on WhatsApp', 'WhatsApp पर भेजें', 'WhatsApp પર મોકલો', 'WhatsApp par bheje'),
@@ -450,13 +451,16 @@ TEXTS = {
         'Password bhul gaye? "Password reset kare" dabaye. Password, profile aur email Settings me badal sakte hai.',
     ),
     'officials': (
-        'Welcome! Create a normal account first. The site administrator then checks who you are and gives you '
-        'the right access: ward representative, officer or contractor. You get your own page with the work waiting for you.',
-        'स्वागत है! पहले एक साधारण खाता बनाएं। फिर साइट एडमिन आपकी पहचान जांचकर सही अनुमति देते हैं: '
+        'Welcome! Create a normal account first, then press "Ask to join" and tell us where you work. The site administrator '
+        'checks it and gives you the right access: ward representative, officer or contractor. You get your own page with the work waiting for you.',
+        'स्वागत है! पहले एक साधारण खाता बनाएं, फिर "जुड़ने का अनुरोध करें" दबाकर बताएं कि आप कहां काम करते हैं। '
+        'साइट एडमिन इसे जांचकर सही अनुमति देते हैं: '
         'वार्ड प्रतिनिधि, अधिकारी या ठेकेदार। आपको अपना पेज मिलता है जिसमें आपका बाकी काम दिखता है।',
-        'સ્વાગત છે! પહેલાં સામાન્ય ખાતું બનાવો. પછી સાઇટ એડમિન તમારી ઓળખ ચકાસીને યોગ્ય પરવાનગી આપે છે: '
+        'સ્વાગત છે! પહેલાં સામાન્ય ખાતું બનાવો, પછી "જોડાવા વિનંતી કરો" દબાવીને જણાવો કે તમે ક્યાં કામ કરો છો. '
+        'સાઇટ એડમિન તે ચકાસીને યોગ્ય પરવાનગી આપે છે: '
         'વોર્ડ પ્રતિનિધિ, અધિકારી કે કોન્ટ્રાક્ટર. તમને પોતાનું પેજ મળે છે જેમાં તમારું બાકી કામ દેખાય છે.',
-        'Swagat hai! Pehle ek normal account banaye. Phir site admin aapki pehchan check karke sahi access dete hai: '
+        'Swagat hai! Pehle ek normal account banaye, phir "Join request bheje" dabakar bataye ki aap kaha kaam karte hai. '
+        'Site admin ise check karke sahi access dete hai: '
         'ward representative, officer ya contractor. Aapko apna page milta hai jisme aapka baaki kaam dikhta hai.',
     ),
     'off_topic': (

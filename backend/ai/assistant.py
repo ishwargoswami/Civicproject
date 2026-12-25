@@ -522,6 +522,7 @@ def account(chat):
 def officials(chat):
     if chat.user is None:
         chat.button('sign_up', '/register')
+    chat.button('join', '/join')
     chat.ask('how_it_works')
     return chat.say('officials')
 

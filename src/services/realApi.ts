@@ -12,6 +12,7 @@ import type {
   TrackRecord,
   Verification,
 } from '../types/issue';
+import { formatSpot, isSpotPhoto, type SpotPhoto } from '../utils/spotPhoto';
 
 /** Drops empty values and "all", which mean "no filter" on the screens. */
 export function cleanParams(params: object): Record<string, unknown> {
@@ -25,7 +26,10 @@ export function cleanParams(params: object): Record<string, unknown> {
 export function toFormData(fields: Record<string, unknown>): FormData {
   const form = new FormData();
   for (const [key, value] of Object.entries(fields)) {
-    if (value instanceof Blob) form.append(key, value);
+    if (isSpotPhoto(value)) {
+      form.append(key, value.file);
+      form.append('photo_spot', formatSpot(value.spot));
+    } else if (value instanceof Blob) form.append(key, value);
     else if (value !== undefined && value !== null && value !== '') form.append(key, String(value));
   }
   return form;
@@ -75,7 +79,7 @@ export interface NewIssue {
     area?: string;
     address: string;
   };
-  images: File[];
+  images: SpotPhoto[];
 }
 
 export const issuesAPI = {
@@ -104,7 +108,15 @@ export const issuesAPI = {
     fields: Record<string, unknown>,
   ) => apiClient.post<IssueDetail>(`/issues/${id}/${action}/`, toFormData(fields)),
 
-  createIssue: ({ location, images, ...fields }: NewIssue) => {
+  makeReplyLink: (id: string) =>
+    apiClient.post<{ key: string; expires_at: string }>(`/issues/${id}/reply-link/`),
+
+  cancelReplyLink: (id: string) => apiClient.delete(`/issues/${id}/reply-link/`),
+
+  createIssue: (
+    { location, images, ...fields }: NewIssue,
+    { submissionKey, ...config }: { submissionKey?: string; sendAs?: 'guest' | 'account'; timeout?: number } = {},
+  ) => {
     const { latitude, longitude, accuracy_m, area, address } = location;
     const hasPin =
       Number.isFinite(latitude) &&
@@ -117,9 +129,13 @@ export const issuesAPI = {
       accuracy_m: hasPin && Number.isFinite(accuracy_m) ? accuracy_m : null,
       area: area?.trim(),
       address,
+      submission_key: submissionKey,
     });
-    images.forEach((image) => form.append('images', image));
-    return apiClient.post<CreatedIssue>('/issues/', form);
+    images.forEach(({ file, spot }) => {
+      form.append('images', file);
+      form.append('photo_spot', formatSpot(spot));
+    });
+    return apiClient.post<CreatedIssue>('/issues/', form, config);
   },
 
   updateIssue: (id: string, changes: { priority: string }) =>
@@ -138,13 +154,13 @@ export const issuesAPI = {
   getVerifications: (id: string) =>
     apiClient.get<Verification[]>(`/issues/${id}/verifications/`),
 
-  verify: (id: string, answer: { actually_fixed: boolean; photo?: File; note?: string }) =>
+  verify: (id: string, answer: { actually_fixed: boolean; photo: SpotPhoto | null; note?: string }) =>
     apiClient.post<{ message: string; issue: IssueDetail }>(
       `/issues/${id}/verify/`,
       toFormData(answer),
     ),
 
-  updateStatus: (id: string, change: { status: string; note?: string; after_photo?: File }) =>
+  updateStatus: (id: string, change: { status: string; note?: string; after_photo: SpotPhoto | null }) =>
     apiClient.post<{ issue: IssueDetail }>(`/issues/${id}/update_status/`, toFormData(change)),
 
   setOfficialReference: (id: string, reference: string) =>
@@ -164,11 +180,33 @@ export const issuesAPI = {
     apiClient.post<IssueComment>(`/issues/${id}/add_comment/`, { content }),
 };
 
+export type LinkAnswer = 'started' | 'done';
+
+export interface LinkedReport {
+  issue: Issue;
+  /** What the holder of the link may say now. Empty when there is nothing to answer. */
+  answers: LinkAnswer[];
+}
+
+/** For somebody without an account who got a private link. The key goes in a header only. */
+export const replyAPI = {
+  open: (key: string) =>
+    apiClient.get<LinkedReport>('/issues/reply/', { headers: { 'X-Reply-Key': key } }),
+  answer: (key: string, fields: { answer: LinkAnswer; note: string; photo: SpotPhoto | null }) =>
+    apiClient.post<LinkedReport>('/issues/reply/', toFormData(fields), {
+      headers: { 'X-Reply-Key': key },
+    }),
+};
+
 export const notificationsAPI = {
   getNotifications: (limit: number) => apiClient.get('/notifications/', { params: { limit } }),
   markAsRead: (id: string) => apiClient.patch(`/notifications/${id}/read/`),
   markAllAsRead: () => apiClient.patch('/notifications/read-all/'),
   getSettings: () => apiClient.get<NotificationSettings>('/notifications/settings/'),
+  getPushKey: () => apiClient.get<{ publicKey: string }>('/notifications/push/'),
+  addPhone: (address: PushSubscriptionJSON) => apiClient.post('/notifications/push/', address),
+  removePhone: (endpoint: string) =>
+    apiClient.delete('/notifications/push/', { data: { endpoint } }),
   updateSettings: (settings: Partial<NotificationSettings>) =>
     apiClient.patch<NotificationSettings>('/notifications/settings/', settings),
 };

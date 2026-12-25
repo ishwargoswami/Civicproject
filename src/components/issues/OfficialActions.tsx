@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { issuesAPI } from '../../services/realApi';
 import type { IssueDetail, IssueStatus } from '../../types/issue';
 import { getApiErrorMessage } from '../../utils/apiError';
+import type { SpotPhoto } from '../../utils/spotPhoto';
 import { ErrorNotice } from '../ui/Feedback';
 import PhotoInput from '../ui/PhotoInput';
 import { inputClass, panelClass, primaryButton, selectClass } from '../ui/styles';
@@ -20,7 +21,7 @@ const OfficialActions: React.FC<{
   const available = options.filter((option) => option.value !== issue.status);
   const [status, setStatus] = useState<string>(available[0].value);
   const [note, setNote] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photo, setPhoto] = useState<SpotPhoto | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -32,7 +33,7 @@ const OfficialActions: React.FC<{
       await issuesAPI.updateStatus(issue.id, {
         status,
         note: note.trim(),
-        after_photo: status === 'resolved' && photo ? photo : undefined,
+        after_photo: status === 'resolved' ? photo : null,
       });
       onDone();
     } catch (cause) {

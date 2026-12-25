@@ -8,6 +8,10 @@ def _members(organization):
     return set(organization.members.filter(is_active=True).values_list('pk', flat=True))
 
 
+def _holders(step):
+    return (_members(step.organization) if step.organization else {step.user_id}) - {None}
+
+
 def _followers(issue, *, exclude):
     ids = set(
         IssueSubscription.objects.filter(
@@ -41,11 +45,13 @@ STATUS_MESSAGES = {
 }
 
 
-def status_changed(issue, *, actor, note='', skip=None):
+def status_changed(issue, *, actor, note='', skip=None, via_link=False):
     """``skip`` is someone who is being told about this change separately."""
     message = STATUS_MESSAGES[issue.status]
     if note:
         message = f'{message} Note: {note}'
+    if via_link:
+        message = f'{message} This came through the private link, not from a verified official.'
     recipients = _followers(issue, exclude=actor) - {skip}
     # A failed repair goes back to the contractor, who does not follow the issue.
     holder = issue.handovers.filter(ended_at=None).select_related('organization').first()
@@ -83,11 +89,32 @@ def work_given(issue, *, organization, actor):
 
 
 def reminder(issue, *, step, actor):
-    recipients = _members(step.organization) if step.organization else {step.user_id}
     _send(
-        issue, recipients - {None, actor.pk}, kind='issue_assigned',
+        issue, _holders(step) - {actor.pk}, kind='issue_assigned',
         title=f'Reminder: {issue.title}',
         message=f'The target date has passed and {issue.supporter_count} people support this.',
+    )
+
+
+def late_for_holder(issue, *, step):
+    target = f'The target date was {step.target_at:%d %b %Y}'
+    if step.expected_on:
+        target += f', and your new date, {step.expected_on:%d %b %Y}, has passed too'
+    _send(
+        issue, _holders(step), kind='issue_assigned',
+        title=f'Past the target date: {issue.title}',
+        message=f'{target}. If something is holding it up, open it and explain the delay.',
+    )
+
+
+def late_for_giver(issue, *, step, giver):
+    reason = f' Reason given: {step.delay_reason}' if step.delay_reason else ''
+    _send(
+        issue, {giver.pk}, kind='issue_assigned',
+        title=f'Still not done: {issue.title}',
+        message=f'{step.holder_name} has had this since {step.started_at:%d %b %Y}. '
+                f'The target date was {step.target_at:%d %b %Y}.{reason}'
+                ' Open it to send a reminder.',
     )
 
 

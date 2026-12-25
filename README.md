@@ -15,7 +15,8 @@ A full-stack civic proof-and-escalation platform connecting citizens, government
 - **Timeline**: every status change, who made it, and photos from citizens.
 - **"Theek hua?" (Is it really fixed?)**: officials mark an issue as fixed; it closes only when the reporter confirms. A "no" reopens it.
 - **Official complaint number**: link a report to the complaint filed with the city.
-- **Notifications**: in the app and by email, for reporters and supporters.
+- **Notifications**: in the app, on the phone (also when the app is closed) and by email, for reporters and supporters.
+- **Reports without internet**: saved on the phone with their photos and sent when the app is open and online again.
 - **Moderation**: report and block, with a review queue for administrators.
 - **Map, assistant and installable web app (PWA)**.
 
@@ -60,6 +61,9 @@ python manage.py runserver
 ```
 Runs at `http://localhost:8000/api/`.
 
+To try the work pages of an official, a contractor and an administrator, run `python manage.py demo_accounts`. It adds
+demo sign-ins and a few demo reports, and prints the sign-ins. It refuses to run against a live site.
+
 ## Key Environment Variables
 
 - **Frontend (`.env` / Vercel)**: `VITE_API_BASE_URL`
@@ -76,6 +80,22 @@ Runs at `http://localhost:8000/api/`.
 - **Backend**: Deploy `render.yaml` as a Render Blueprint (PostgreSQL + Gunicorn).
 - **Frontend**: Deploy root via Vercel (`vercel.json` handles SPA routing and headers) with `VITE_API_BASE_URL` pointing to your Render `/api` URL.
 
+## The Installed App
+
+Each build lists its own files in the service worker (`scripts/prerender.js` fills in `public/service-worker.js`), so every
+page opens without internet and phones notice each release. Reports themselves always come from the API.
+
+**Reports written offline** wait in the phone's own storage (`src/utils/outbox.ts`) and are sent when the app is open and
+has internet. Each carries a one-time key, so sending again after a lost answer never makes a second report
+(`create_issue` in `backend/issues/services.py`). Comments, support and repair answers still need internet.
+
+**Phone notifications** use Web Push and need no account or setup: the signing key comes from `SECRET_KEY`
+(`backend/notifications/push.py`). People switch them on per phone. On an iPhone they work only after the app is added to
+the home screen.
+
+`public/icons/app-icon.svg` is the icon; the PNG copies exist because iPhones do not
+accept SVG, so make them again when the SVG changes.
+
 ## Who Has an Issue
 
 Each issue moves along a chain: ward representative, municipal or panchayat officer, contractor or city team, and
@@ -85,11 +105,21 @@ Rules live in `backend/issues/workflow.py`; only `backend/issues/handovers.py` w
 It also works before any office joins: the reporter can note which office they told (shown as their word, never counted
 in anyone's track record) and can close the report once it is repaired.
 
-To add partners, use the Django admin (`/admin/`):
+**Partners join by asking.** `/join` explains it and holds the form. An administrator (an account with role `admin`) sees
+the requests under Administration and approves or rejects them. Approving sets the role, office or organization, and
+area; nothing else gives access. You can still change these by hand in the Django admin (`/admin/`).
 
-1. **Contractor or city team**: create an Organization and set its area. Then edit the member's account: role
-   `contractor`, their organization, and verified.
-2. **Official**: set role `official`, office (representative or officer), a service area, and verified.
+**Late work is followed up.** When a target date passes, whoever has the issue is told. Two days later, whoever gave it to
+them is told too. The free host has no scheduler, so visits trigger this check, at most every 15 minutes. With a
+scheduler, run `python manage.py send_late_alerts` hourly and set `LATE_ALERT_EVERY_MINUTES=0`.
+
+**Offices without an account can answer.** The reporter makes a private link (valid for 30 days) and sends it. Whoever has
+it can say that work started, or that it is done with a photo. The answer is always marked as not from a verified
+official, counts in nobody's track record, and the reporter still confirms the fix. See `backend/issues/reply_links.py`.
+
+**Photos are taken live, at the place.** Reports and repairs offer the camera, never the gallery. Each photo is sent with
+the phone's position, which must be within 200 m of the pin (plus what the phone is unsure of) and is not stored. See
+`backend/issues/photo_spot.py`. Someone with a changed app can still fake this, so the reporter's check stays the real proof.
 
 A reporter only suggests how urgent an issue is. It moves up a work queue once an official sets or confirms it.
 
@@ -103,7 +133,8 @@ npm test            # Frontend tests
 
 cd backend
 python manage.py test                       # Backend tests
-python manage.py send_notification_emails   # Send queued emails; run every few minutes
+python manage.py send_notification_emails   # Send queued phone notifications and emails; run every few minutes
+python manage.py send_late_alerts           # Tell people about work past its target date
 python manage.py drop_retired_tables        # List tables of removed features (--delete drops them)
 ```
 

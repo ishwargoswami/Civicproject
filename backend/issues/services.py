@@ -25,7 +25,6 @@ from .models import (
     IssueVerification,
 )
 from .repair_photos import look_at_repair_photo
-from .uploads import validate_uploaded_image
 
 
 def lock(issue):
@@ -34,9 +33,43 @@ def lock(issue):
     issue.refresh_from_db()
 
 
+def _already_sent(submission_hash, reported_by):
+    """The report a phone sends for the second time, or None."""
+    issue = Issue.objects.filter(submission_hash=submission_hash).first()
+    if issue is None:
+        return None
+    if issue.reported_by_id != (reported_by.pk if reported_by else None):
+        raise ValidationError('This report was already sent.')
+    guest_key = ''
+    if reported_by is None:
+        # The first key never arrived and only its hash is stored, so make a new one.
+        guest_key = generate_guest_key()
+        Issue.objects.filter(pk=issue.pk).update(guest_key_hash=keyed_hash(guest_key))
+    return issue, guest_key
+
+
+def create_issue(*, submission_key='', reported_by, **details):
+    """Create a report. Returns ``(issue, guest_key)``; the key is '' for accounts.
+    The same ``submission_key`` never creates a second report."""
+    if not submission_key:
+        return _create_issue(reported_by=reported_by, **details)
+    submission_hash = keyed_hash(submission_key)
+    known = _already_sent(submission_hash, reported_by)
+    if known:
+        return known
+    try:
+        return _create_issue(
+            reported_by=reported_by, submission_hash=submission_hash, **details)
+    except IntegrityError:
+        # Both copies arrived at the same moment and the other one was first.
+        known = _already_sent(submission_hash, reported_by)
+        if known:
+            return known
+        raise
+
+
 @transaction.atomic
-def create_issue(*, reported_by, category, images=(), **fields):
-    """Create a report. Returns ``(issue, guest_key)``; the key is '' for accounts."""
+def _create_issue(*, reported_by, category, images=(), **fields):
     category = resolve_category(category)
     lat, lng = fields.get('latitude'), fields.get('longitude')
     if lat is not None and lng is not None and float(lat) == float(lng) == 0.0:
@@ -79,10 +112,11 @@ def claim_guest_issue(issue, *, actor):
 @transaction.atomic
 def transition_issue_status(
     issue, *, to_status, actor=None, note='', assigned_to=None,
-    official_token=None, after_photo=None, tell=True,
+    official_token=None, after_photo=None, tell=True, via_link=False,
 ):
     """Change status, always writing history. ``tell=False`` leaves the followers to
-    the caller, for a step that is part of a larger change."""
+    the caller, for a step that is part of a larger change. ``via_link`` marks the
+    word of somebody without an account, see reply_links.py."""
     if to_status not in dict(Issue.STATUS_CHOICES):
         raise ValidationError(
             f'Invalid status "{to_status}". '
@@ -115,13 +149,14 @@ def transition_issue_status(
         to_status=to_status,
         actor=actor,
         note=(note or '').strip(),
+        via_link=via_link,
     )
     handovers.follow_status(issue, to_status, actor=actor)
     if assigned_to is not None and issue.is_open:
         handovers.give_to_official(issue, assigned_to, recorded_by=actor)
     if tell:
         notify.status_changed(
-            issue, actor=actor, note=history.note,
+            issue, actor=actor, note=history.note, via_link=via_link,
             skip=assigned_to.pk if newly_assigned else None,
         )
     if newly_assigned:
@@ -289,7 +324,7 @@ def verify_issue_resolution(issue, *, actor, actually_fixed, photo=None, note=''
         user=actor.user,
         cycle=cycle,
         actually_fixed=actually_fixed,
-        photo=validate_uploaded_image(photo, field_name='photo'),
+        photo=photo,
         note=note,
     )
     if not actually_fixed:

@@ -28,7 +28,11 @@ function toEntries(history: StatusHistoryEntry[], checks: Verification[]): Entry
       key: `s${item.id}`,
       at: item.created_at,
       title: STATUS_LABELS[item.to_status],
-      by: item.actor_role === 'official' ? `${item.actor_name}, official` : item.actor_name,
+      by: item.via_link
+        ? 'through the private link, not a verified official'
+        : item.actor_role === 'official'
+          ? `${item.actor_name}, official`
+          : item.actor_name,
       // A reopened issue repeats the note of the check that reopened it.
       note: checks.some((check) => check.note === item.note) ? '' : item.note,
       dot: DOT[item.to_status] ?? 'bg-red-400',

@@ -147,7 +147,12 @@ const IssueDetail: React.FC = () => {
         )}
       </header>
 
-      <FixCheck key={`check-${issue.updated_at}`} issue={issue} onDone={reload} />
+      <FixCheck
+        key={`check-${issue.updated_at}`}
+        issue={issue}
+        isUnverified={history.filter((item) => item.to_status === 'resolved').pop()?.via_link}
+        onDone={reload}
+      />
 
       <section className={`${panelClass} space-y-6`}>
         <p className="text-gray-200 whitespace-pre-wrap break-words">{issue.description}</p>

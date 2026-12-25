@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Copy } from 'lucide-react';
 import type { CreatedIssue } from '../../types/issue';
+import SwachhataTip from './SwachhataTip';
 import { panelClass, primaryButton, secondaryButton } from '../ui/styles';
 
 const ReportSubmitted: React.FC<{ issue: CreatedIssue; isSaved: boolean }> = ({
@@ -10,7 +11,10 @@ const ReportSubmitted: React.FC<{ issue: CreatedIssue; isSaved: boolean }> = ({
 }) => {
   const [isCopied, setIsCopied] = useState(false);
   const top = useRef<HTMLDivElement>(null);
-  useEffect(() => top.current?.scrollIntoView(), []);
+  // Braces matter: newer browsers return a promise here, which React must not get.
+  useEffect(() => {
+    top.current?.scrollIntoView();
+  }, []);
 
   const issuePath = `/dashboard/issues/${issue.id}`;
 
@@ -47,6 +51,7 @@ const ReportSubmitted: React.FC<{ issue: CreatedIssue; isSaved: boolean }> = ({
               : 'Your browser did not let us remember this report, so keep the code to follow it. To confirm fixes later, report while signed in.'}
           </p>
         )}
+        {issue.category === 'garbage' && <SwachhataTip />}
         <div className="flex flex-col sm:flex-row justify-center gap-3">
           <Link to={issuePath} className={primaryButton}>
             View your report

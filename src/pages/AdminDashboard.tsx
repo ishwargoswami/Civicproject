@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAsync } from '../hooks/useAsync';
 import { moderationAPI } from '../services/realApi';
+import JoinRequests from '../components/admin/JoinRequests';
 import AIInsightsPanel from '../components/issues/AIInsightsPanel';
 import CityStats from '../components/issues/CityStats';
 import { ErrorNotice, Pagination, Spinner } from '../components/ui/Feedback';
@@ -100,6 +101,7 @@ const AdminDashboard: React.FC = () => (
   <div className="p-4 sm:p-6 pb-24 max-w-6xl mx-auto space-y-8">
     <h1 className="text-2xl sm:text-3xl font-bold text-white">Administration</h1>
     <CityStats everywhere />
+    <JoinRequests />
     <ModerationQueue />
     <AIInsightsPanel />
   </div>

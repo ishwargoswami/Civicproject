@@ -20,7 +20,7 @@ MAX_NOTE = 500
 MAX_DELAY = timedelta(days=365)
 
 
-def _clean(text, *, required=''):
+def clean_note(text, *, required=''):
     text = str(text or '').strip()
     if required and not text:
         raise ValidationError(required)
@@ -38,6 +38,11 @@ def _works_for(user, step):
 
 def _holds(user, step):
     return bool(step and user and (step.user_id == user.pk or _works_for(user, step)))
+
+
+def in_the_app(issue, step):
+    """Somebody with a checked account is responsible, so nobody else speaks for them."""
+    return bool(issue.assigned_to_id or (step and step.source == 'app'))
 
 
 def _may_direct(user, issue, step):
@@ -88,6 +93,7 @@ def allowed_actions(issue, actor, step):
         'delay': is_open and on_app and _holds(user, step),
         'remind': is_open and _may_remind(user, issue, step),
         'record': is_open and reporter and not on_app,
+        'reply_link': is_open and reporter and not in_the_app(issue, step),
         'mark_fixed': is_open and reporter,
     }
     return [name for name, allowed in rules.items() if allowed]
@@ -129,14 +135,14 @@ def forward_to_official(issue, *, user, official, note=''):
            'Only whoever has the issue can forward it.')
     if official.pk == user.pk:
         raise ValidationError('Choose somebody else.')
-    services.assign_issue(issue, assignee=official, actor=user, note=_clean(note))
+    services.assign_issue(issue, assignee=official, actor=user, note=clean_note(note))
 
 
 @transaction.atomic
 def give_to_organization(issue, *, user, organization, note='', priority=None):
     _begin(issue, lambda step: step and _may_direct(user, issue, step) and _may_give_work(user),
            'Only the officer who has the issue can give out the work.')
-    note = _clean(note)
+    note = clean_note(note)
     if priority:
         services.change_priority(issue, priority=priority, actor=user)
     handovers.open_step(
@@ -156,7 +162,7 @@ def give_to_organization(issue, *, user, organization, note='', priority=None):
 def start_work(issue, *, user, note=''):
     step = _begin(issue, lambda step: _works_for(user, step),
                   'This work belongs to another organisation.')
-    note = _clean(note)
+    note = clean_note(note)
     place = handovers.queue_position(issue, step.organization_id)
     if place and place['position'] > 1 and not note:
         raise ValidationError(
@@ -172,7 +178,7 @@ def finish_work(issue, *, user, photo, note=''):
     if photo is None:
         raise ValidationError('Add a photo of the finished work.')
     services.transition_issue_status(
-        issue, to_status='resolved', actor=user, note=_clean(note), after_photo=photo
+        issue, to_status='resolved', actor=user, note=clean_note(note), after_photo=photo
     )
 
 
@@ -180,7 +186,7 @@ def finish_work(issue, *, user, photo, note=''):
 def send_back(issue, *, user, note):
     step = _begin(issue, lambda step: _works_for(user, step),
                   'This work belongs to another organisation.')
-    note = _clean(note, required='Say why you are sending it back.')
+    note = clean_note(note, required='Say why you are sending it back.')
     message = f'{step.organization.name} sent it back: {note}'
     if issue.assigned_to:
         handovers.give_to_official(
@@ -201,12 +207,13 @@ def explain_delay(issue, *, user, reason, expected_on):
     """A public reason and a new date. The target itself does not move."""
     step = _begin(issue, lambda step: step and step.source == 'app' and _holds(user, step),
                   'Only whoever has the issue can explain a delay.')
-    reason = _clean(reason, required='Say what is holding this up.')
+    reason = clean_note(reason, required='Say what is holding this up.')
     today = timezone.localdate()
     if expected_on is None or not today < expected_on <= today + MAX_DELAY:
         raise ValidationError('Choose a new date within the next year.')
     step.delay_reason, step.expected_on = reason, expected_on
-    step.save(update_fields=['delay_reason', 'expected_on'])
+    step.holder_alerted_at = None  # tell them again if the new date passes too
+    step.save(update_fields=['delay_reason', 'expected_on', 'holder_alerted_at'])
     message = f'Delayed until {expected_on:%d %b %Y}: {reason}'
     services.record(issue, 'delayed', message, user)
     notify.issue_changed(issue, actor=user, message=message)
@@ -239,7 +246,7 @@ def record_by_reporter(issue, *, actor, step, told_on, note=''):
     if current and started_at < current.started_at:
         raise ValidationError('This cannot be earlier than the step before it.')
     new = handovers.open_step(
-        issue, step=step, source='reporter', recorded_by=actor.user, note=_clean(note),
+        issue, step=step, source='reporter', recorded_by=actor.user, note=clean_note(note),
         started_at=min(max(started_at, issue.created_at), timezone.now()),
     )
     notify.issue_changed(
@@ -258,5 +265,5 @@ def mark_fixed_by_reporter(issue, *, actor, photo=None, note=''):
         note='The reporter found it repaired.',
     )
     return services.verify_issue_resolution(
-        issue, actor=actor, actually_fixed=True, photo=photo, note=_clean(note)
+        issue, actor=actor, actually_fixed=True, photo=photo, note=clean_note(note)
     )

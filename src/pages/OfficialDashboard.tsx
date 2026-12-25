@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAppSelector } from '../store';
 import { useAsync } from '../hooks/useAsync';
 import { OfficialQueue, officialsAPI } from '../services/officialsApi';
+import PushInvite from '../components/notifications/PushInvite';
 import IssueCard from '../components/issues/IssueCard';
 import { ErrorNotice, Pagination, Spinner, StatTile } from '../components/ui/Feedback';
 import { panelClass, primaryButton, secondaryButton } from '../components/ui/styles';
@@ -57,6 +58,7 @@ const WorkQueue: React.FC = () => {
         </p>
       </div>
 
+      <PushInvite />
       <ErrorNotice message={stats.error} onRetry={stats.reload} />
       {numbers && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">

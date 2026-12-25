@@ -11,7 +11,13 @@ export interface Notification {
   isRead: boolean;
   createdAt: string;
   issueId: string | null;
+  /** The page to open when it is not about one issue. */
+  data?: { path?: string };
 }
+
+/** Where a notification leads, or nothing when it only informs. */
+export const notificationPath = (item: Notification): string | undefined =>
+  item.issueId ? `/dashboard/issues/${item.issueId}` : item.data?.path;
 
 interface NotificationsState {
   notifications: Notification[];

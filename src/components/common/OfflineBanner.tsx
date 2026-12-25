@@ -1,75 +1,48 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { WifiOff, Wifi } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Wifi, WifiOff } from 'lucide-react';
 
+const SHOW_MS = { offline: 8000, online: 3000 };
+
+/** Says so when the internet goes or comes back, then gets out of the way of the menu. */
 const OfflineBanner: React.FC = () => {
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [showBanner, setShowBanner] = useState(false);
+  const [notice, setNotice] = useState<'offline' | 'online' | null>(
+    navigator.onLine ? null : 'offline',
+  );
 
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      setShowBanner(true);
-      // Hide the "back online" banner after 3 seconds
-      setTimeout(() => setShowBanner(false), 3000);
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-      setShowBanner(true);
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    // Show banner immediately if offline
-    if (!navigator.onLine) {
-      setShowBanner(true);
-    }
-
+    const goneOffline = () => setNotice('offline');
+    const backOnline = () => setNotice('online');
+    window.addEventListener('offline', goneOffline);
+    window.addEventListener('online', backOnline);
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('offline', goneOffline);
+      window.removeEventListener('online', backOnline);
     };
   }, []);
 
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), SHOW_MS[notice]);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  if (!notice) return null;
+  const Icon = notice === 'offline' ? WifiOff : Wifi;
   return (
-    <AnimatePresence>
-      {showBanner && (
-        <motion.div
-          initial={{ opacity: 0, y: -100 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -100 }}
-          className="fixed top-0 left-0 right-0 z-50"
-        >
-          <div
-            className={`${
-              isOnline
-                ? 'bg-green-500'
-                : 'bg-orange-500'
-            } text-white px-4 py-3 shadow-lg`}
-          >
-            <div className="max-w-7xl mx-auto flex items-center justify-center space-x-2">
-              {isOnline ? (
-                <>
-                  <Wifi className="w-5 h-5" />
-                  <span className="font-medium">Back online!</span>
-                </>
-              ) : (
-                <>
-                  <WifiOff className="w-5 h-5" />
-                  <span className="font-medium">
-                    You're offline. Some features may be limited.
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div
+      role="status"
+      className={`fixed top-0 inset-x-0 z-50 safe-pt pointer-events-none text-white shadow-lg ${
+        notice === 'offline' ? 'bg-orange-700' : 'bg-green-700'
+      }`}
+    >
+      <p className="px-4 py-3 flex items-center justify-center gap-2 text-sm font-medium">
+        <Icon className="h-5 w-5 shrink-0" />
+        {notice === 'offline'
+          ? 'No internet. A new report is saved on your phone and sent later.'
+          : 'You are back online.'}
+      </p>
+    </div>
   );
 };
 
 export default OfflineBanner;
-

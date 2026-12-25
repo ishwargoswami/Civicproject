@@ -409,7 +409,7 @@ class AIEndToEndIntegrationTests(TestCase):
                     'title': 'Pothole test',
                     'description': 'Road pothole test',
                     'category': 'road_pothole',
-                    'before_photo': tiny_jpg,
+                    'images': [tiny_jpg],
                 },
                 format='multipart',
             )

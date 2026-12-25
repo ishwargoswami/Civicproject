@@ -340,6 +340,7 @@ class CoreLoopIssueTests(TestCase):
                     'actually_fixed': 'false',
                     'note': 'Still dark at night',
                     'photo': _make_png_file('still-dark.png'),
+                    'photo_spot': '23.2156,72.6369,10',
                 },
                 format='multipart',
             )
@@ -453,7 +454,7 @@ class CoreLoopIssueTests(TestCase):
                     'title': 'Bad upload',
                     'description': 'Should fail',
                     'category': 'garbage',
-                    'before_photo': bad_file,
+                    'images': [bad_file],
                 },
                 format='multipart',
             )
@@ -465,7 +466,10 @@ class CoreLoopIssueTests(TestCase):
                     'title': 'Good upload',
                     'description': 'Valid PNG',
                     'category': 'garbage',
-                    'before_photo': _make_png_file('valid.png'),
+                    'images': [_make_png_file('valid.png')],
+                    'photo_spot': ['23.2156,72.6369,10'],
+                    'latitude': 23.2156,
+                    'longitude': 72.6369,
                 },
                 format='multipart',
             )

@@ -84,12 +84,22 @@ STATUS_CHOICES = [
 # is the repair time of the category (sla_days above).
 STEP_TARGET_DAYS = {'representative': 2, 'officer': 3}
 
+# Whoever gave the work hears about it this long after the target date.
+GIVER_ALERT_AFTER_DAYS = 2
+
+# How long a private reply link works.
+REPLY_LINK_DAYS = 30
+
 OPEN_STATUSES = ('reported', 'assigned', 'in_progress', 'reopened')
 OFFICIAL_ROLES = ('official', 'admin')
 
 MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024  # 5 MB
 ALLOWED_IMAGE_FORMATS = {'JPEG', 'PNG', 'WEBP'}
 ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+
+# How far from the pin a photo may be taken, on top of what the phone itself is unsure of.
+MAX_PHOTO_DISTANCE_M = 200
+MAX_PHOTO_INACCURACY_M = 200
 
 # Ceilings that keep one request from loading an entire city.
 MAX_NEARBY_RADIUS_M = 5000

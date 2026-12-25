@@ -126,6 +126,9 @@ class Issue(models.Model):
         blank=True,
         related_name='reported_issues',
     )
+    # Hash of the one-time key of the phone that sent this, so that sending the same
+    # report again after a lost answer does not make a second one.
+    submission_hash = models.CharField(max_length=64, null=True, unique=True, editable=False)
     guest_key_hash = models.CharField(
         max_length=64, blank=True, default='', editable=False
     )
@@ -242,6 +245,8 @@ class IssueStatusHistory(models.Model):
         related_name='issue_status_changes',
     )
     note = models.TextField(blank=True, default='')
+    # Said through the reporter's private link, so by nobody we have checked.
+    via_link = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -434,6 +439,9 @@ class Handover(models.Model):
     expected_on = models.DateField(null=True, blank=True)
     reminder_count = models.PositiveSmallIntegerField(default=0)
     last_reminder_at = models.DateTimeField(null=True, blank=True)
+    # Set by late_alerts.py, so each person is told once.
+    holder_alerted_at = models.DateTimeField(null=True, blank=True)
+    giver_alerted_at = models.DateTimeField(null=True, blank=True)
 
     ended_at = models.DateTimeField(null=True, blank=True)
     outcome = models.CharField(max_length=10, choices=OUTCOME_CHOICES, blank=True, default='')
@@ -452,6 +460,10 @@ class Handover(models.Model):
         indexes = [
             models.Index(fields=['organization', 'ended_at'], name='handover_org_idx'),
             models.Index(fields=['user', 'ended_at'], name='handover_user_idx'),
+            models.Index(
+                fields=['target_at'], condition=models.Q(ended_at__isnull=True),
+                name='handover_open_target_idx',
+            ),
         ]
 
     def __str__(self):
@@ -464,3 +476,17 @@ class Handover(models.Model):
         if self.user:
             return self.user.full_name
         return self.get_step_display()
+
+
+class ReplyLink(models.Model):
+    """A private address through which somebody without an account may answer.
+
+    One for each issue: a new link replaces the old one. Only a hash of its key is kept.
+    """
+
+    issue = models.OneToOneField(Issue, on_delete=models.CASCADE, related_name='reply_link')
+    key_hash = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'issue_reply_links'

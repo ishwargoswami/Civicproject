@@ -33,7 +33,7 @@ const Hero = () => {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.5 }}
           >
-            Broken roads, uncollected garbage, blocked drains, or dead streetlights — upload a photo,
+            Broken roads, uncollected garbage, blocked drains, or dead streetlights — take a photo,
             rally neighbours behind the same issue, track every status update, and verify the fix with before/after proof.
           </motion.p>
 

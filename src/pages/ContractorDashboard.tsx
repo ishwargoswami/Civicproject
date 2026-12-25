@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import IssueCard from '../components/issues/IssueCard';
+import PushInvite from '../components/notifications/PushInvite';
 import { ErrorNotice, Pagination, Spinner } from '../components/ui/Feedback';
 import { panelClass, secondaryButton } from '../components/ui/styles';
 import { useAsync } from '../hooks/useAsync';
@@ -54,7 +55,10 @@ const ContractorDashboard: React.FC = () => {
         </p>
       </div>
       {isReady ? (
-        <JobQueue />
+        <>
+          <PushInvite />
+          <JobQueue />
+        </>
       ) : (
         <p className={`${panelClass} text-gray-200`}>
           Your account is waiting for approval. An administrator links it to your organisation.

@@ -1,5 +1,7 @@
 """DRF serializers for the issues core loop."""
 import math
+
+from django.utils import timezone
 from rest_framework import serializers
 
 from . import handovers
@@ -12,11 +14,13 @@ from .models import (
     IssueStatusHistory,
     IssueTimeline,
     IssueVerification,
+    ReplyLink,
 )
 from .categories import resolve_category
 from .identity import Actor
 from .services import create_issue, verification_state
 from .workflow import allowed_actions
+from .photo_spot import check_spots
 from .uploads import validate_uploaded_image
 from core.permissions import is_official_or_admin
 
@@ -114,6 +118,7 @@ class IssueStatusHistorySerializer(serializers.ModelSerializer):
             'actor_name',
             'actor_role',
             'note',
+            'via_link',
             'created_at',
         ]
         read_only_fields = fields
@@ -279,7 +284,7 @@ class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer)
             'created_at', 'updated_at', 'resolved_at',
         ]
         read_only_fields = [
-            'status', 'assigned_to', 'after_photo', 'official_token',
+            'status', 'assigned_to', 'before_photo', 'after_photo', 'official_token',
             'sla_due_at', 'supporter_count', 'is_hidden', 'resolved_at',
         ]
 
@@ -314,9 +319,6 @@ class IssueSerializer(IssueLocationValidationMixin, serializers.ModelSerializer)
             data['official_token'] = ''
         return data
 
-    def validate_before_photo(self, value):
-        return validate_uploaded_image(value, field_name='before_photo')
-
 
 class IssueDetailSerializer(IssueSerializer):
     """Adds the fix check, the chain and what the viewer may do next."""
@@ -325,9 +327,11 @@ class IssueDetailSerializer(IssueSerializer):
     handovers = HandoverSerializer(many=True, read_only=True)
     queue = serializers.SerializerMethodField()
     actions = serializers.SerializerMethodField()
+    reply_link_until = serializers.SerializerMethodField()
 
     class Meta(IssueSerializer.Meta):
-        fields = IssueSerializer.Meta.fields + ['verification', 'handovers', 'queue', 'actions']
+        fields = IssueSerializer.Meta.fields + [
+            'verification', 'handovers', 'queue', 'actions', 'reply_link_until']
 
     def get_verification(self, obj):
         return verification_state(obj, self._actor())
@@ -345,6 +349,13 @@ class IssueDetailSerializer(IssueSerializer):
     def get_actions(self, obj):
         return allowed_actions(obj, self._actor(), self._step(obj))
 
+    def get_reply_link_until(self, obj):
+        """Until when the private link works. Only the reporter learns that there is one."""
+        if not self._actor().is_reporter_of(obj):
+            return None
+        return ReplyLink.objects.filter(
+            issue=obj, expires_at__gt=timezone.now()).values_list('expires_at', flat=True).first()
+
 
 class NearbyIssueSerializer(IssueSerializer):
     """Issue serializer including distance_m for /api/issues/nearby/."""
@@ -359,9 +370,18 @@ class IssueCreateSerializer(IssueLocationValidationMixin, serializers.ModelSeria
     """Validates a new report from an account or a guest."""
 
     category = CategoryReferenceField()
-    before_photo = serializers.ImageField(required=False, allow_null=True)
     images = serializers.ListField(
         child=serializers.ImageField(),
+        write_only=True,
+        required=False,
+        max_length=5,
+    )
+    # Made by the phone, which sends the same one again when it got no answer.
+    submission_key = serializers.CharField(
+        write_only=True, required=False, min_length=32, max_length=64)
+    # Where each photo was taken, in the same order. Checked, never stored.
+    photo_spot = serializers.ListField(
+        child=serializers.CharField(max_length=80),
         write_only=True,
         required=False,
         max_length=5,
@@ -372,15 +392,23 @@ class IssueCreateSerializer(IssueLocationValidationMixin, serializers.ModelSeria
         fields = [
             'title', 'description', 'category', 'priority',
             'latitude', 'longitude', 'accuracy_m', 'area', 'address',
-            'before_photo', 'tags', 'images',
+            'tags', 'images', 'photo_spot', 'submission_key',
         ]
         extra_kwargs = {'description': {'max_length': 5000}}
 
-    def validate_before_photo(self, value):
-        return validate_uploaded_image(value, field_name='before_photo')
-
     def validate_images(self, values):
         return [validate_uploaded_image(image, field_name='images') for image in values]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        spots = attrs.pop('photo_spot', [])
+        if attrs.get('images'):
+            if attrs.get('latitude') is None:
+                raise serializers.ValidationError('Put the pin on the place of the photo.')
+            check_spots(
+                len(attrs['images']), spots,
+                latitude=attrs['latitude'], longitude=attrs['longitude'])
+        return attrs
 
     def save_report(self):
         """Store the report. Returns ``(issue, guest_key)``."""

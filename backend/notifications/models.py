@@ -35,6 +35,9 @@ class Notification(models.Model):
     # Email queue: rows waiting for deliver_pending_emails().
     email_pending = models.BooleanField(default=False)
     email_attempts = models.PositiveSmallIntegerField(default=0)
+    # Phone queue: rows waiting for deliver_pending_pushes(). Tried once, because the
+    # notification is in the app anyway and an old one is of no use.
+    push_pending = models.BooleanField(default=False)
     
     # Related Objects
     content_type = models.CharField(max_length=50, blank=True)  # currently always 'issue'
@@ -64,6 +67,10 @@ class Notification(models.Model):
                 fields=['created_at'], condition=models.Q(email_pending=True),
                 name='notif_email_queue_idx',
             ),
+            models.Index(
+                fields=['created_at'], condition=models.Q(push_pending=True),
+                name='notif_push_queue_idx',
+            ),
         ]
     
     def __str__(self):
@@ -75,6 +82,23 @@ class Notification(models.Model):
             self.is_read = True
             self.read_at = timezone.now()
             self.save()
+
+
+class PushSubscription(models.Model):
+    """One phone or browser that wants notifications."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='push_subscriptions')
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=120)
+    auth = models.CharField(max_length=40)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'push_subscriptions'
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'Phone of {self.user.full_name}'
 
 
 class NotificationSettings(models.Model):

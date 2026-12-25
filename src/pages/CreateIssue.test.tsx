@@ -28,6 +28,8 @@ describe('CreateIssue location capture and payload', () => {
     expect(html).toContain('Area / Locality');
     expect(html).toContain('Address or Nearby Landmark');
     expect(html).toContain('pb-24');
+    expect(html).toContain('Take a photo');
+    expect(html).not.toContain('type="file"');
   });
 
   it('sends accuracy_m, area, and valid single-axis zero coordinates while omitting sentinel (0,0)', async () => {

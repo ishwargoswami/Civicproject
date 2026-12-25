@@ -28,6 +28,11 @@ export const LISTED_PAGES: Record<string, PageInfo> = {
     title: `Track a report | ${APP_NAME}`,
     description: 'Enter your tracking code to see who has your report and what happened so far.',
   },
+  '/join': {
+    title: `For officials and contractors | ${APP_NAME}`,
+    description:
+      'Ward members, municipal officers, city teams and contractors: see the local problems in your area in one list and show what you repaired. Free to join.',
+  },
   '/terms': {
     title: `Terms of Service | ${APP_NAME}`,
     description: `The rules for using ${APP_NAME}`,

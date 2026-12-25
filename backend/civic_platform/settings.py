@@ -7,6 +7,7 @@ from decouple import config
 from datetime import timedelta
 from urllib.parse import urlparse, parse_qs
 import os
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -80,6 +81,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'issues.late_alerts.LateAlertMiddleware',
 ]
 
 ROOT_URLCONF = 'civic_platform.urls'
@@ -236,6 +238,8 @@ REST_FRAMEWORK = {
         'issue_report': '30/hour',
         'comment': '20/min',
         'content_report': '20/hour',
+        'join_request': '20/hour',
+        'link_reply': '20/hour',
     },
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
@@ -287,6 +291,7 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
     'x-report-key',  # proves a guest filed a report, see issues/identity.py
+    'x-reply-key',  # opens one report to whoever got its private link, see issues/reply_links.py
 ]
 
 # Email Configuration
@@ -305,6 +310,13 @@ RESEND_API_KEY = config('RESEND_API_KEY', default='')
 APP_NAME = 'Theek Hua?'
 # Where emails link back to.
 FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:5173').rstrip('/')
+
+# The free host has no scheduler, so visits also trigger the check for late work,
+# at most this often. 0 turns it off, for example when a scheduler runs
+# ``manage.py send_late_alerts``. Tests call it themselves.
+LATE_ALERT_EVERY_MINUTES = config(
+    'LATE_ALERT_EVERY_MINUTES', default=0 if 'test' in sys.argv else 15, cast=int
+)
 
 # File Upload Settings
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024  # 10MB
